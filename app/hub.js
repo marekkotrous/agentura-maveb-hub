@@ -889,8 +889,19 @@ function mavebHub(ctx) {
 		var cfg = $.WKWebViewConfiguration.alloc.init;
 		cfg.userContentController.addScriptMessageHandlerName(most, 'hub');
 		var ramec = $.NSMakeRect(0, 0, sirka, vyska);
-		var win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(ramec, 1 | 2 | 4 | 8, 2, false);
+		// titled | closable | miniaturizable | resizable | fullSizeContentView
+		var win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(ramec, 1 | 2 | 4 | 8 | 32768, 2, false);
 		win.title = titulek;
+		win.titlebarAppearsTransparent = true;
+		win.titleVisibility = 1; // skrytý titulek
+		try {
+			var lista = $.NSToolbar.alloc.initWithIdentifier('EyesHubLista');
+			lista.showsBaselineSeparator = false;
+			win.toolbar = lista;
+			win.toolbarStyle = 3; // unified – vyšší lišta, tlačítka okna svisle uprostřed
+		} catch (e) { log('toolbar: ' + e); }
+		win.collectionBehavior = 128; // podpora režimu celé obrazovky
+		win.setFrameAutosaveName('EyesHubOkno');
 		win.releasedWhenClosed = false;
 		win.minSize = $.NSMakeSize(980, 660);
 		win.delegate = most;
@@ -902,7 +913,7 @@ function mavebHub(ctx) {
 		stav.web = web;
 		hlavniMenu();
 		$.NSApp.setActivationPolicy(0);
-		win.center;
+		if (!$.NSUserDefaults.standardUserDefaults.objectForKey('NSWindow Frame EyesHubOkno')) win.center;
 		$.NSApp.activateIgnoringOtherApps(true);
 		win.makeKeyAndOrderFront(null);
 		log('okno otevřeno: ' + titulek + ' (verze ' + ctx.verze + ')');
@@ -1246,6 +1257,6 @@ function mavebHub(ctx) {
 	if (!N.excel) N.excel = VYCHOZI_EXCEL;
 	if (!N.freeloSablona) N.freeloSablona = VYCHOZI_SABLONA;
 	if (!UI_APLIKACE) throw new Error('Chybí rozhraní aplikace. Spusť aplikaci znovu, stáhne se aktualizace.');
-	var vysledek = okno(UI_APLIKACE, NAZEV, 1180, 820, obsluhaAplikace);
+	var vysledek = okno(UI_APLIKACE, NAZEV, 1240, 840, obsluhaAplikace);
 	return vysledek && vysledek.restart ? 'restart' : undefined;
 }
