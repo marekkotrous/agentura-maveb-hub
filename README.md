@@ -1,6 +1,6 @@
-# Oko
+# Eyes Hub
 
-Interní aplikace agentury maveb pro Mac (dříve maveb Hub). Založí nový projekt na jedno spuštění:
+Interní aplikace agentury maveb pro Mac. Založí nový projekt na jedno spuštění:
 
 1. přidělí další číslo zakázky (`0264-26`) a zapíše ho do tabulky *Čísla projektů.xlsx*,
 2. založí projekt ve Freelu ze šablony, přiřadí mu klienta (podle IČO z Fakturoidu) a budget,
@@ -14,7 +14,7 @@ V Terminálu jednou spusť:
 curl -fsSL https://raw.githubusercontent.com/marekkotrous/agentura-maveb-hub/main/install.sh | bash
 ```
 
-Aplikace se objeví v `~/Applications/Oko.app`. Při prvním spuštění projde průvodce nastavením (Freelo, Fakturoid, Microsoft 365, tabulka). Klíče a hesla se ukládají do Klíčenky macOS, ne do tohoto repozitáře.
+Aplikace se objeví v `~/Applications/Eyes Hub.app`. Při prvním spuštění projde průvodce nastavením (Freelo, Fakturoid, Microsoft 365, tabulka). Klíče a hesla se ukládají do Klíčenky macOS, ne do tohoto repozitáře.
 
 ## Aktualizace
 

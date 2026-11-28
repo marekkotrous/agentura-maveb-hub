@@ -1,8 +1,18 @@
 {
-	"verze": "1.1.0",
+	"verze": "1.1.1",
 	"soubor": "app/hub.js",
-	"sha256": "2131a6bfeb8924fd6d8a88daf8abb24055e83ca671951e46ee471be6c7c3a7a2",
+	"sha256": "e694c22c48e21d3c3559b24b79ace31a0747b7ab49351a9364e810e26f2dc039",
 	"historie": [
+		{
+			"verze": "1.1.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Aplikace se jmenuje Eyes Hub. Pro nový název v Docku stačí jednou znovu spustit instalační příkaz – nastavení i klíče zůstanou."
+				]
+			]
+		},
 		{
 			"verze": "1.1.0",
 			"datum": "2026-11-28",

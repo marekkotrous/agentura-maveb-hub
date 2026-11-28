@@ -1,5 +1,5 @@
-// Oko – spouštěč a centrum aktualizací
-// Tento soubor se při instalaci jednou zkompiluje do aplikace „Oko.app“.
+// Eyes Hub – spouštěč a centrum aktualizací
+// Tento soubor se při instalaci jednou zkompiluje do aplikace „Eyes Hub.app“.
 // Samotnou aplikaci (hub.js) stahuje z GitHubu a sám ji aktualizuje.
 
 ObjC.import('Foundation');
@@ -7,7 +7,7 @@ ObjC.import('Foundation');
 var app = Application.currentApplication();
 app.includeStandardAdditions = true;
 
-var NAZEV = 'Oko';
+var NAZEV = 'Eyes Hub';
 var REPO = 'marekkotrous/agentura-maveb-hub';
 var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
 var DIR = $.NSHomeDirectory().js + '/Library/Application Support/maveb Hub'; // interní složka s nastavením (název zůstává kvůli kompatibilitě)
