@@ -1102,7 +1102,7 @@ function mavebHub(ctx) {
 		var c = null;
 		try { c = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
 		if (!obnovit && c && c.cas && Date.now() - c.cas < 3600 * 1000) return c.projekty;
-		var projekty = projektyFreeloCache(obnovit).map(function (p) { return { id: p.id, name: p.name, date_add: p.date_add }; });
+		var projekty = projektyFreelo().map(function (p) { return { id: p.id, name: p.name, date_add: p.date_add }; });
 		zapis(cesta, JSON.stringify({ cas: Date.now(), projekty: projekty }));
 		return projekty;
 	}

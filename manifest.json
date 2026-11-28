@@ -1,8 +1,18 @@
 {
-	"verze": "1.8.2",
+	"verze": "1.8.3",
 	"soubor": "dist/hub.js",
-	"sha256": "bb61b854eb50e625401357256a13e88430c1cbe9a1334c9868e170cc43f89a86",
+	"sha256": "e74fb38030d28fe732b1e202ee260d0f5539991b3447675136d0ca6f4a15e7a2",
 	"historie": [
+		{
+			"verze": "1.8.3",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Dashboard hlásil chybu „Maximum call stack size exceeded“ (chyba v mezipaměti projektů z 1.8.1)."
+				]
+			]
+		},
 		{
 			"verze": "1.8.2",
 			"datum": "2026-11-28",
