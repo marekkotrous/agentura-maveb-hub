@@ -1,9 +1,23 @@
 {
-	"verze": "1.21.0",
+	"verze": "1.21.1",
 	"soubor": "dist/hub.js",
-	"sha256": "7ac6b8b30d1cc9c8d3bd4de056189d444936bc667a950313af39debdfb9883fe",
-	"podpis": "MEYCIQCLOkVfQGxIA7Gn2320mAejoeTvuKnYhSAtOG9fDMcvKgIhAKn6L/CJ68ugmRUkW0r1YwHL73gfHX6QfJJecMfwZy1r",
+	"sha256": "716e966852fdc4fc462a75cff1c4045bd5fe8e2fe45e050855bde3b11149654f",
+	"podpis": "MEQCIEVfNaul/vVjaOPH02f3NUIEa+T0bpu+MqCSyotdguP7AiALtRT49whKNExs3ejpqUATOiFzR6V/bDAIp5a8u3g/MQ==",
 	"historie": [
+		{
+			"verze": "1.21.1",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Klienti: sloupce Natrackováno a Efektivita (z projektů s budgetem), řaditelné"
+				],
+				[
+					"opraveno",
+					"Okno se po přepnutí plochy nebo kliknutí na ikonu v Docku dá dopředu a aplikace si už sama nebere fokus při načítání na pozadí"
+				]
+			]
+		},
 		{
 			"verze": "1.21.0",
 			"datum": "2026-11-29",

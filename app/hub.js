@@ -886,12 +886,19 @@ function mavebHub(ctx) {
 							odpoved = { id: z && z.id, ok: false, chyba: String((e && e.message) || e) };
 						}
 						if (stav.zavreno) return;
-						$.NSApp.activateIgnoringOtherApps(true);
-						stav.win.makeKeyAndOrderFront(null);
 						try {
 							stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved(' + JSON.stringify(odpoved === undefined ? null : odpoved) + ');1', hotovo);
 						} catch (e) { log('odpověď selhala: ' + e); }
 					}
+				},
+				// klik na ikonu v Docku nebo přepnutí do aplikace: okno vždy dopředu
+				'handleReopen:withReply:': {
+					types: ['void', ['id', 'id']],
+					implementation: function () { if (!stav.zavreno) { $.NSApp.activateIgnoringOtherApps(true); stav.win.makeKeyAndOrderFront(null); } }
+				},
+				'aplikaceAktivni:': {
+					types: ['void', ['id']],
+					implementation: function () { if (!stav.zavreno && stav.win && !stav.win.isMiniaturized) stav.win.orderFrontRegardless; }
 				},
 				'handleQuit:withReply:': {
 					types: ['void', ['id', 'id']],
@@ -1013,6 +1020,8 @@ function mavebHub(ctx) {
 		hlavniMenu();
 		try {
 			$.NSAppleEventManager.sharedAppleEventManager.setEventHandlerAndSelectorForEventClassAndEventID(most, 'handleQuit:withReply:', 0x61657674, 0x71756974);
+			$.NSAppleEventManager.sharedAppleEventManager.setEventHandlerAndSelectorForEventClassAndEventID(most, 'handleReopen:withReply:', 0x61657674, 0x72617070);
+			$.NSNotificationCenter.defaultCenter.addObserverSelectorNameObject(most, 'aplikaceAktivni:', 'NSApplicationDidBecomeActiveNotification', $());
 		} catch (e) { log('quit handler: ' + e); }
 		$.NSApp.setActivationPolicy(0);
 		if (!$.NSUserDefaults.standardUserDefaults.objectForKey('NSWindow Frame EyesHubOkno')) win.center;

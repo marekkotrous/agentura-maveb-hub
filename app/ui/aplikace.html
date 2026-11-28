@@ -141,8 +141,8 @@ html.tmavy .segment span.volba.aktivni { background: #262626; }
 .seznam { background: var(--karta); border: 1px solid var(--linka); border-radius: 14px; overflow: hidden; }
 .pr-radek { display: grid; grid-template-columns: 1fr 150px 130px 32px; gap: 12px; align-items: center; padding: 5px 14px; min-height: 38px; border-bottom: 1px solid var(--linka); cursor: pointer; }
 .pr-radek:hover { background: var(--mekke); }
-.kl-radek { grid-template-columns: minmax(0,1fr) 190px 140px 110px; }
-.kl-hlava { display: grid; grid-template-columns: minmax(0,1fr) 190px 140px 110px; gap: 12px; padding: 8px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--sede); border-bottom: 1px solid var(--linka); background: var(--mekke); }
+.kl-radek { grid-template-columns: minmax(0,1fr) 170px 130px 96px 86px 96px; }
+.kl-hlava { display: grid; grid-template-columns: minmax(0,1fr) 170px 130px 96px 86px 96px; gap: 12px; padding: 8px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--sede); border-bottom: 1px solid var(--linka); background: var(--mekke); }
 .kl-hlava .vpravo, .kl-castka { text-align: right; }
 
 .pb-radek { grid-template-columns: minmax(0,1fr) 250px 130px 110px; }
@@ -1123,6 +1123,8 @@ html.tmavy .oko i { background: #fff; }
 			var v;
 			if (K.razeni === 'obrat') v = a.letos - b.letos || a.loni - b.loni;
 			else if (K.razeni === 'projekty') v = a.aktivniProjekty - b.aktivniProjekty || a.projektu - b.projektu;
+			else if (K.razeni === 'trackovano') v = (a.minuty || 0) - (b.minuty || 0);
+			else if (K.razeni === 'efektivita') { var ea = a.efektivita == null ? -1 : a.efektivita, eb = b.efektivita == null ? -1 : b.efektivita; v = ea - eb; }
 			else if (K.razeni === 'nazev') v = -a.kratky.localeCompare(b.kratky, 'cs');
 			else { var x = a.aktivita ? a.aktivita.d : '', y = b.aktivita ? b.aktivita.d : ''; v = x < y ? -1 : x > y ? 1 : 0; }
 			return v * K.smer;
@@ -1132,7 +1134,7 @@ html.tmavy .oko i { background: #fff; }
 			return '<span class="raditko' + (vpravo ? ' vpravo' : '') + (akt ? ' aktivni' : '') + '" data-razeni="' + klic + '">' + text +
 				'<span class="ms">' + (akt ? (K.smer < 0 ? '&#xe5cf;' : '&#xe5ce;') : '&#xe5cf;') + '</span></span>';
 		};
-		var hlava = '<div class="kl-hlava">' + sl('nazev', 'Klient') + sl('aktivita', 'Naposledy') + sl('obrat', 'Letos bez DPH', 1) + sl('projekty', 'Projekty', 1) + '</div>';
+		var hlava = '<div class="kl-hlava">' + sl('nazev', 'Klient') + sl('aktivita', 'Naposledy') + sl('obrat', 'Letos bez DPH', 1) + sl('trackovano', 'Natrackováno', 1) + sl('efektivita', 'Efektivita', 1) + sl('projekty', 'Projekty', 1) + '</div>';
 		$('klSeznam').innerHTML = vyber.length ? hlava + vyber.map(function (k) {
 			var a = k.aktivita;
 			var akt = a ? '<div class="aktivita" title="' + esc(a.text) + ' · ' + kratkeDatum(a.d) + '"><span class="ms">' + (a.typ === 'faktura' ? '&#xef6e;' : '&#xe2c8;') + '</span><b>' + predCasem(a.d) + '</b><span class="t">' + esc(a.typ === 'faktura' ? 'faktura' : 'projekt') + '</span></div>' : '<div class="aktivita"><span class="t">—</span></div>';
@@ -1145,6 +1147,9 @@ html.tmavy .oko i { background: #fff; }
 				'<div style="min-width:0"><div class="pr-nazev">' + esc(k.kratky) + znacky + '</div>' +
 				'<div class="pr-kontakt">' + esc([k.name !== k.kratky ? k.name : '', k.ico ? 'IČO ' + k.ico : ''].filter(Boolean).join(' · ') || ' ') + '</div></div>' +
 				akt + castka +
+				'<div class="kl-proj">' + (k.minuty ? '<b>' + hhmm(k.minuty) + '</b> h' : '—') + '</div>' +
+				'<div class="kl-proj" title="' + (k.bPocet ? 'budget ' + kc(k.bBudget) + ' / natrackováno ' + kc(k.bNaklad) + ' (' + k.bPocet + ' s budgetem)' : 'žádný projekt s budgetem') + '">' +
+				(k.efektivita == null ? '—' : '<b style="color:' + (k.efektivita >= 100 ? 'var(--zelena)' : k.efektivita >= 90 ? '#EA7B2C' : 'var(--cervena)') + '">' + k.efektivita + ' %</b>') + '</div>' +
 				'<div class="kl-proj">' + (k.aktivniProjekty ? '<b>' + k.aktivniProjekty + '</b> aktivní' : k.projektu ? k.projektu + ' celkem' : '—') + '</div></div>';
 		}).join('') : '<div class="prazdne" style="padding:20px">Žádní klienti.</div>';
 	}
@@ -1862,14 +1867,14 @@ html.tmavy .oko i { background: #fff; }
 		hub('prehledPoptavky').then(function (p) {
 			$('kPoptavky').textContent = p.tento;
 			trend('tPoptavky', p.tento, p.minulyKDni, 'oproti stejnému dni minulého měsíce');
-			$('dbStavy').innerHTML = p.stavy.map(function (s) { return '<span>' + esc(s.nazev) + ' <b>' + s.pocet + '</b></span>'; }).join('') +
+			$('dbStavy').innerHTML = (p.stavy || []).map(function (s) { return '<span>' + esc(s.nazev) + ' <b>' + s.pocet + '</b></span>'; }).join('') +
 				(p.web ? '<span>z webu <b>' + p.web + '</b></span>' : '') + (!p.tento ? '<span>Tento měsíc zatím žádná poptávka</span>' : '');
 		}, function (e) { $('dbStavy').innerHTML = '<span>' + esc(e.chyba) + '</span>'; });
 		hub('prehledTym').then(function (t) {
 			var c = { dnes: 0, tyden: 0, mesic: 0 };
 			var bunka = function (m) { return '<td' + (m ? '' : ' class="nula"') + '>' + (m ? hhmm(m) : '0:00') + '</td>'; };
 			$('tymTab').innerHTML = '<tr><th>Kdo</th><th>Dnes</th><th>Tento týden</th><th>Tento měsíc</th></tr>' +
-				t.lide.map(function (l) {
+				(t.lide || []).map(function (l) {
 					c.dnes += l.dnes; c.tyden += l.tyden; c.mesic += l.mesic;
 					return '<tr><td><span class="osoba">' + avatarHtml(l.jmeno || '?', l.avatar, 24) + esc((l.jmeno || '').split(' ')[0] || '?') + (l.ja ? ' <span style="color:var(--sede);font-weight:400">(já)</span>' : '') + '</span></td>' + bunka(l.dnes) + bunka(l.tyden) + bunka(l.mesic) + '</tr>';
 				}).join('') +
