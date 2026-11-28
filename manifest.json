@@ -1,8 +1,26 @@
 {
-	"verze": "1.4.0",
-	"soubor": "app/hub.js",
-	"sha256": "2e16d9b5d6b9cdac8f309ab26658d59647488bcc0118fc3a307417cd126fe336",
+	"verze": "1.5.0",
+	"soubor": "dist/hub.js",
+	"sha256": "87bca3f7542b7c7f8fbd9a8ab4be1ffc1a59f8b8d98378042eaa7c66709a5fa8",
 	"historie": [
+		{
+			"verze": "1.5.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Nový projekt má vlastní okno: našeptávač klientů podle názvu i IČO (max. 20 výsledků, šipky a Enter), živý náhled toho, co se založí, a průběh zakládání krok za krokem."
+				],
+				[
+					"pridano",
+					"Nový klient přímo ve formuláři: IČO → údaje z ARES → uložení do Fakturoidu."
+				],
+				[
+					"upraveno",
+					"Výběr složky klienta na SharePointu přímo v okně. Dialogy se už neschovávají za ostatní okna."
+				]
+			]
+		},
 		{
 			"verze": "1.4.0",
 			"datum": "2026-11-28",

@@ -48,7 +48,10 @@ function mavebHub(ctx) {
 
 	/* ── Dialogy ── */
 
+	function popredi() { try { app.activate(); } catch (e) { } }
+
 	function zeptej(text, vychozi, skryte, tlacitka) {
+		popredi();
 		var b = tlacitka || ['Zrušit', 'Pokračovat'];
 		var r = app.displayDialog(text, {
 			defaultAnswer: vychozi || '', hiddenAnswer: !!skryte, withTitle: NAZEV,
@@ -57,12 +60,14 @@ function mavebHub(ctx) {
 		return { text: String(r.textReturned).trim(), tlacitko: r.buttonReturned };
 	}
 	function oznam(text, tlacitka, vychozi) {
+		popredi();
 		var b = tlacitka || ['OK'];
 		var o = { withTitle: NAZEV, buttons: b, defaultButton: vychozi || b[b.length - 1] };
 		if (b.indexOf('Zrušit') >= 0) o.cancelButton = 'Zrušit';
 		return app.displayDialog(text, o).buttonReturned;
 	}
 	function vyber(polozky, vyzva, vychozi) {
+		popredi();
 		var o = { withTitle: NAZEV, withPrompt: vyzva, OKButtonName: 'Vybrat', cancelButtonName: 'Zrušit' };
 		if (vychozi) o.defaultItems = [vychozi];
 		var r = app.chooseFromList(polozky, o);
@@ -314,10 +319,7 @@ function mavebHub(ctx) {
 		return r.data;
 	}
 
-	function slozkaKlienta(driveId, klient) {
-		var nazev = slug(klient).toLowerCase();
-		var it = polozka(driveId, null, nazev);
-		if (it) return it;
+	function slozkyKnihovny(driveId) {
 		var vse = [];
 		var url = '/drives/' + driveId + '/root/children?$select=id,name,folder&$top=999';
 		while (url) {
@@ -326,21 +328,37 @@ function mavebHub(ctx) {
 			vse = vse.concat((r.data.value || []).filter(function (x) { return x.folder; }));
 			url = r.data['@odata.nextLink'] || null;
 		}
-		var shoda = vse.filter(function (x) { return slug(x.name).toLowerCase() === nazev; })[0];
-		if (shoda) return shoda;
-		var nova = '➕ Založit novou složku „' + nazev + '“';
-		vse.sort(function (a, b) { return a.name.localeCompare(b.name, 'cs'); });
-		var v = vyber([nova].concat(vse.map(function (x) { return x.name; })),
-			'Složku klienta „' + klient + '“ jsem v knihovně ' + skupina(klient) + ' nenašel. Vyber ji, nebo založ novou:');
-		if (v === nova) {
-			if (N.sp.klientVzorUrl) {
-				if (!N.sp.klientVzor) { N.sp.klientVzor = najdiSlozku(N.sp.klientVzorUrl); ulozNastaveni(); }
-				var root = graph('GET', '/drives/' + driveId + '/root');
-				return kopiruj(N.sp.klientVzor, driveId, root.data.id, nazev);
-			}
-			return zajistiSlozku(driveId, null, nazev);
+		return vse;
+	}
+
+	// Bez dialogů: zjistí, jestli má klient složku. Vrací { nalezeno, nazev, navrh, knihovna, slozky }.
+	function infoSlozkyKlienta(kratky) {
+		if (!N.sp.web) { N.sp.web = najdiWeb(N.sp.webUrl); ulozNastaveni(); }
+		var knihovna = skupina(kratky);
+		var driveId = N.sp.web.knihovny[knihovna];
+		var navrh = slug(kratky).toLowerCase();
+		var it = polozka(driveId, null, navrh);
+		if (it) return { nalezeno: true, nazev: it.name, knihovna: knihovna };
+		var vse = slozkyKnihovny(driveId);
+		var shoda = vse.filter(function (x) { return slug(x.name).toLowerCase() === navrh; })[0];
+		if (shoda) return { nalezeno: true, nazev: shoda.name, knihovna: knihovna };
+		return {
+			nalezeno: false, navrh: navrh, knihovna: knihovna,
+			slozky: vse.map(function (x) { return x.name; }).sort(function (a, b) { return a.localeCompare(b, 'cs'); })
+		};
+	}
+
+	// volba = { nazev: 'ivar-cs', nova: false }
+	function slozkaKlienta(driveId, volba) {
+		var it = polozka(driveId, null, volba.nazev);
+		if (it) return it;
+		if (!volba.nova) throw new Error('Složka klienta „' + volba.nazev + '“ na SharePointu není.');
+		if (N.sp.klientVzorUrl) {
+			if (!N.sp.klientVzor) { N.sp.klientVzor = najdiSlozku(N.sp.klientVzorUrl); ulozNastaveni(); }
+			var root = graph('GET', '/drives/' + driveId + '/root');
+			return kopiruj(N.sp.klientVzor, driveId, root.data.id, volba.nazev);
 		}
-		return vse.filter(function (x) { return x.name === v; })[0];
+		return zajistiSlozku(driveId, null, volba.nazev);
 	}
 
 	// Zkopíruje složku (i s obsahem) pod nový název a počká, než SharePoint kopírování dokončí.
@@ -363,10 +381,10 @@ function mavebHub(ctx) {
 		return it;
 	}
 
-	function zalozSlozkuProjektu(nazev, klient, rok) {
+	function zalozSlozkuProjektu(nazev, kratky, rok, volba) {
 		if (!N.sp.web) { N.sp.web = najdiWeb(N.sp.webUrl); ulozNastaveni(); }
-		var driveId = N.sp.web.knihovny[skupina(klient)];
-		var k = slozkaKlienta(driveId, klient);
+		var driveId = N.sp.web.knihovny[skupina(kratky)];
+		var k = slozkaKlienta(driveId, volba);
 		var podklady = zajistiSlozku(driveId, k.id, 'podklady-maveb');
 		var roku = zajistiSlozku(driveId, podklady.id, rok);
 		if (polozka(driveId, roku.id, nazev)) throw new Error('Složka „' + nazev + '“ už na SharePointu existuje.');
@@ -658,109 +676,12 @@ function mavebHub(ctx) {
 
 	/* ── Nový projekt ── */
 
-	var HLEDAT_ZNOVU = '🔍 Hledat znovu';
-	var NOVY_KLIENT = '➕ Založit nového klienta';
-
-	function vyberKlienta() {
-		var dotaz = '';
-		while (true) {
-			dotaz = zeptej('Pro jakého klienta je projekt?\n\nNapiš část názvu nebo IČO:', dotaz, false, ['Zrušit', 'Nový klient', 'Hledat']);
-			if (dotaz.tlacitko === 'Nový klient') return novyKlient('');
-			dotaz = dotaz.text;
-			if (!dotaz) continue;
-			prubeh('Hledám ve Fakturoidu…');
-			var nalez = hledejKlienty(dotaz);
-			if (nalez.length === 1 && String(nalez[0].registration_no || '') === dotaz.replace(/\s/g, '')) return nalez[0];
-			var popisky = nalez.map(function (k) { return k.name + (k.registration_no ? '  ·  IČO ' + k.registration_no : ''); });
-			var text = nalez.length ? 'Nalezení klienti pro „' + dotaz + '“:' : 'Pro „' + dotaz + '“ jsem ve Fakturoidu nikoho nenašel.';
-			var v = vyber(popisky.concat([HLEDAT_ZNOVU, NOVY_KLIENT]), text, popisky[0] || HLEDAT_ZNOVU);
-			if (v === HLEDAT_ZNOVU) continue;
-			if (v === NOVY_KLIENT) return novyKlient(dotaz);
-			return nalez[popisky.indexOf(v)];
-		}
-	}
-
-	function hledejKlienty(dotaz) {
-		var vysledky = fakturoid('/accounts/' + N.fakturoid.slug + '/subjects/search.json?query=' + encodeURIComponent(dotaz)) || [];
-		// doplňkové hledání bez diakritiky (Fakturoid hledá přesně)
-		if (!vysledky.length && bezDiakritiky(dotaz) !== dotaz) {
-			vysledky = fakturoid('/accounts/' + N.fakturoid.slug + '/subjects/search.json?query=' + encodeURIComponent(bezDiakritiky(dotaz))) || [];
-		}
-		return vysledky.filter(function (k) { return k.type !== 'supplier'; }).slice(0, 30);
-	}
-
-	// Nový klient: podle IČO dotáhne údaje z ARES a založí ho ve Fakturoidu.
-	function novyKlient(predvyplneno) {
-		var ico = /^\d{6,8}$/.test(String(predvyplneno).replace(/\s/g, '')) ? String(predvyplneno).replace(/\s/g, '') : '';
-		ico = zeptej('Nový klient – IČO.\n\nÚdaje o firmě dotáhnu z registru ARES. U soukromé osoby nech prázdné.', ico).text.replace(/\s/g, '');
-		var k = { name: ico ? '' : predvyplneno };
-		if (ico) {
-			if (!/^\d{1,8}$/.test(ico)) throw new Error('IČO musí mít až 8 číslic.');
-			ico = ('0000000' + ico).slice(-8);
-			var existujici = hledejKlienty(ico).filter(function (x) { return String(x.registration_no || '') === ico; })[0];
-			if (existujici) {
-				oznam('Klient s IČO ' + ico + ' už ve Fakturoidu je: ' + existujici.name + '. Použiju ho.');
-				return existujici;
-			}
-			prubeh('Načítám údaje z ARES…');
-			var a = http('GET', 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/' + ico);
-			if (a.kod === 200 && a.data) {
-				var s = a.data.sidlo || {};
-				var cislo = [s.cisloDomovni, s.cisloOrientacni].filter(Boolean).join('/');
-				k = {
-					name: a.data.obchodniJmeno || '',
-					registration_no: ico,
-					vat_no: a.data.dic || '',
-					street: ((s.nazevUlice || s.nazevCastiObce || s.nazevObce || '') + ' ' + cislo).trim(),
-					city: s.nazevObce || '',
-					zip: s.psc ? String(s.psc) : '',
-					country: 'CZ'
-				};
-			} else {
-				oznam('V ARES jsem IČO ' + ico + ' nenašel. Doplň název ručně.');
-				k = { name: '', registration_no: ico };
-			}
-		}
-		k.name = zeptej('Oficiální název klienta:', k.name || '').text;
-		if (!k.name) throw new Error('Název klienta nesmí být prázdný.');
-		k.email = zeptej('E-mail pro faktury (nepovinné):', '').text;
-		oznam('Založím klienta ve Fakturoidu:\n\n' + k.name +
-			(k.registration_no ? '\nIČO ' + k.registration_no : '') + (k.vat_no ? ', DIČ ' + k.vat_no : '') +
-			(k.street ? '\n' + k.street + ', ' + k.zip + ' ' + k.city : '') + (k.email ? '\n' + k.email : ''),
-			['Zrušit', 'Založit klienta']);
-		var telo = { name: k.name, type: 'customer' };
-		['registration_no', 'vat_no', 'street', 'city', 'zip', 'country', 'email'].forEach(function (f) { if (k[f]) telo[f] = k[f]; });
-		var r = fakturoidPost('/accounts/' + N.fakturoid.slug + '/subjects.json', telo);
-		return r;
-	}
-
 	// Krátký název klienta pro tabulku, název projektu ve Freelu a SharePoint (IVAR CS spol. s r.o. → IVAR CS).
 	var PRAVNI_FORMA = /[,\s]+(spol\.?\s*s\s*r\.?\s*o\.?|s\.?\s*r\.?\s*o\.?|a\.\s*s\.?|as|k\.\s*s\.?|v\.\s*o\.\s*s\.?|z\.\s*s\.?|z\.\s*ú\.?|o\.\s*p\.\s*s\.?|s\.\s*p\.?|se|gmbh|ltd\.?|inc\.?|llc)\s*$/i;
 	function bezPravniFormy(n) {
 		var t = String(n).trim();
 		for (var i = 0; i < 3; i++) t = t.replace(PRAVNI_FORMA, '').trim();
 		return t.replace(/[,\s]+$/, '') || String(n).trim();
-	}
-
-	function kratkyNazev(klient, data) {
-		var ico = String(klient.registration_no || '').replace(/\s/g, '');
-		N.kratkeNazvy = N.kratkeNazvy || {};
-		var klic = ico || klient.name;
-		if (N.kratkeNazvy[klic]) return N.kratkeNazvy[klic];
-		var navrh = bezPravniFormy(klient.name);
-		// když už klient v tabulce je, použij jeho zápis z tabulky
-		Object.keys(data || {}).forEach(function (rok) {
-			var list = data[rok], sl = sloupce(list);
-			list.radky.slice(1).forEach(function (r) {
-				var k = String(r[sl.klient] || '').trim();
-				if (k && slug(k).toLowerCase() === slug(navrh).toLowerCase()) navrh = k;
-			});
-		});
-		var t = zeptej('Jak má klient vystupovat v tabulce, v názvu projektu ve Freelu a na SharePointu?\n\n' +
-			'Oficiální název: ' + klient.name + '\n\nZapamatuju si to, příště se u tohoto klienta už ptát nebudu.', navrh).text || navrh;
-		N.kratkeNazvy[klic] = t;
-		ulozNastaveni();
-		return t;
 	}
 
 	function freeloKlient(k) {
@@ -790,94 +711,216 @@ function mavebHub(ctx) {
 		}
 	}
 
-	function novyProjekt() {
-		var rok4 = String(new Date().getFullYear());
-		var rok2 = rok4.slice(2);
-		var predchozi = String(parseInt(rok4, 10) - 1);
+	/* ── Klienti z Fakturoidu (mezipaměť, aby byl našeptávač okamžitý) ── */
 
-		var nazev = zeptej('Název zakázky:', '').text;
-		if (!nazev) throw new Error('Název zakázky nesmí být prázdný.');
-		var klient = vyberKlienta();
-		var b = zeptej('Budget projektu v Kč (bez DPH).\n\nNech prázdné, pokud budget není.', '').text.replace(/[\s.,]|Kč/gi, '');
-		if (b && !/^\d+$/.test(b)) throw new Error('Budget musí být celé číslo v Kč, třeba 25000.');
-		var budget = b ? parseInt(b, 10) : 0;
+	function zkratKlienta(k) {
+		return {
+			id: k.id, name: k.name, ico: k.registration_no || '', dic: k.vat_no || '',
+			street: k.street || '', city: k.city || '', zip: k.zip || '', email: k.email || '', type: k.type || 'customer'
+		};
+	}
 
-		prubeh('Zjišťuji další číslo projektu…');
-		var data = excelCti([rok4, predchozi]);
-		var dalsi = dalsiCislo(data[rok4], rok2);
-		var kratky = kratkyNazev(klient, data);
-		var freeloNazev = kratky + ' / ' + nazev + ' / ' + dalsi.cislo;
-		var slozka = dalsi.cislo + '-' + slug(kratky).toUpperCase() + '-' + slug(nazev).toLowerCase();
-
-		oznam('Zkontroluj prosím:\n\n' +
-			'Číslo:  ' + dalsi.cislo + '\n' +
-			'Klient:  ' + kratky + (kratky !== klient.name ? '  (' + klient.name + ')' : '') + (klient.registration_no ? ', IČO ' + klient.registration_no : '') + '\n' +
-			'Budget:  ' + (budget ? kc(budget) : 'bez budgetu') + '\n\n' +
-			'Freelo:  ' + freeloNazev + '\n' +
-			'SharePoint:  ' + skupina(kratky) + ' / ' + slug(kratky).toLowerCase() + ' / podklady-maveb / ' + rok4 + ' /\n' + slozka + '  (' + podslozky().join(', ') + ')',
-			['Zrušit', 'Založit projekt']);
-
-		var hotovo = [], chyby = [];
-		var projektId = null, slozkaUrl = null;
-
-		// 1) Excel – rezervace čísla (číslo se těsně před zápisem ověří znovu)
-		try {
-			var cerstve = dalsiCislo(excelCti([rok4])[rok4], rok2);
-			if (cerstve.cislo !== dalsi.cislo) {
-				dalsi = cerstve;
-				freeloNazev = kratky + ' / ' + nazev + ' / ' + dalsi.cislo;
-				slozka = dalsi.cislo + '-' + slug(kratky).toUpperCase() + '-' + slug(nazev).toLowerCase();
+	function klientiZFakturoidu() {
+		var cesta = DIR + '/klienti.json';
+		var cache = null;
+		try { cache = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
+		var ted = new Date().toISOString();
+		var mapa = {};
+		if (cache && cache.klienti && cache.sync) {
+			cache.klienti.forEach(function (k) { mapa[k.id] = k; });
+			for (var p = 1; p <= 20; p++) {
+				var d = fakturoid('/accounts/' + N.fakturoid.slug + '/subjects.json?updated_since=' + encodeURIComponent(cache.sync) + '&page=' + p) || [];
+				d.forEach(function (k) { mapa[k.id] = zkratKlienta(k); });
+				if (d.length < 40) break;
 			}
-			excelZapis(rok4, dalsi.radek, nazev, dalsi.cislo, kratky);
-			hotovo.push('Číslo ' + dalsi.cislo + ' zapsané v tabulce');
-		} catch (e) {
-			oznam('Do tabulky se nepodařilo zapsat, projekt proto nezakládám.\n\n' + e.message);
-			return;
+		} else {
+			fakturoidKlienti().forEach(function (k) { mapa[k.id] = zkratKlienta(k); });
 		}
+		var klienti = Object.keys(mapa).map(function (i) { return mapa[i]; }).filter(function (k) { return k.type !== 'supplier'; });
+		zapis(cesta, JSON.stringify({ sync: ted, klienti: klienti }));
+		return klienti;
+	}
 
-		// 2) Freelo – projekt ze šablony, klient, budget
-		try {
-			prubeh('Zakládám projekt ve Freelu…');
-			var sablona = freelo('GET', '/project/' + N.freeloSablona);
-			var lide = ((sablona.workers) || []).map(function (w) { return w.id; });
-			var telo = { name: freeloNazev, currency_iso: 'CZK' };
-			if (lide.length) telo.users_ids = lide;
-			var p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, telo);
-			projektId = p.id;
-			hotovo.push('Projekt ve Freelu');
+	function aresKlient(ico) {
+		ico = ('0000000' + String(ico).replace(/\s/g, '')).slice(-8);
+		var a = http('GET', 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/' + ico);
+		if (a.kod === 404) throw new Error('IČO ' + ico + ' v registru ARES není. Zkontroluj ho, nebo vyplň údaje ručně.');
+		if (a.kod !== 200 || !a.data) throw new Error('ARES teď neodpovídá (' + a.kod + '). Vyplň údaje ručně.');
+		var s = a.data.sidlo || {};
+		var cislo = [s.cisloDomovni, s.cisloOrientacni].filter(Boolean).join('/');
+		return {
+			ico: ico, name: a.data.obchodniJmeno || '', dic: a.data.dic || '',
+			street: ((s.nazevUlice || s.nazevCastiObce || s.nazevObce || '') + ' ' + cislo).trim(),
+			city: s.nazevObce || '', zip: s.psc ? String(s.psc) : ''
+		};
+	}
+
+	/* ── Okno aplikace (WebKit) ── */
+
+	function hlavniMenu() {
+		var hlavni = $.NSMenu.alloc.init;
+		var aplikace = $.NSMenuItem.alloc.init;
+		hlavni.addItem(aplikace);
+		var am = $.NSMenu.alloc.init;
+		am.addItemWithTitleActionKeyEquivalent('Ukončit ' + NAZEV, 'terminate:', 'q');
+		aplikace.submenu = am;
+		var upravy = $.NSMenuItem.alloc.init;
+		hlavni.addItem(upravy);
+		var um = $.NSMenu.alloc.initWithTitle('Úpravy');
+		[['Zpět', 'undo:', 'z'], ['Vyjmout', 'cut:', 'x'], ['Kopírovat', 'copy:', 'c'], ['Vložit', 'paste:', 'v'], ['Vybrat vše', 'selectAll:', 'a']]
+			.forEach(function (i) { um.addItemWithTitleActionKeyEquivalent(i[0], i[1], i[2]); });
+		upravy.submenu = um;
+		$.NSApp.mainMenu = hlavni;
+	}
+
+	// Otevře okno s HTML a čeká, dokud se nezavře. obsluha(akce, data, stav) vyřizuje zprávy ze stránky.
+	function okno(html, titulek, sirka, vyska, obsluha) {
+		ObjC.import('Cocoa');
+		ObjC.import('WebKit');
+		var stav = { win: null, web: null, html: html };
+		var trida = 'EyesHubMost' + Date.now() + Math.floor(Math.random() * 1000);
+		ObjC.registerSubclass({
+			name: trida,
+			superclass: 'NSObject',
+			protocols: ['WKScriptMessageHandler', 'NSWindowDelegate'],
+			methods: {
+				'userContentController:didReceiveScriptMessage:': {
+					types: ['void', ['id', 'id']],
+					implementation: function (ucc, zprava) {
+						var z;
+						try { z = JSON.parse(ObjC.unwrap(zprava.body)); } catch (e) { return; }
+						var odpoved;
+						try {
+							odpoved = { id: z.id, ok: true, data: obsluha(z.akce, z.data || {}, stav) };
+						} catch (e) {
+							odpoved = { id: z.id, ok: false, chyba: String((e && e.message) || e) };
+						}
+						if (!stav.zavreno) {
+							$.NSApp.activateIgnoringOtherApps(true);
+							stav.win.makeKeyAndOrderFront(null);
+						}
+						if (stav.web) stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved && window.__odpoved(' + JSON.stringify(odpoved) + ')', null);
+					}
+				},
+				'windowWillClose:': {
+					types: ['void', ['id']],
+					implementation: function () { $.NSApp.stopModal; }
+				}
+			}
+		});
+		var most = $[trida].alloc.init;
+		var cfg = $.WKWebViewConfiguration.alloc.init;
+		cfg.userContentController.addScriptMessageHandlerName(most, 'hub');
+		var ramec = $.NSMakeRect(0, 0, sirka, vyska);
+		var win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(ramec, 1 | 2 | 4 | 8, 2, false);
+		win.title = titulek;
+		win.releasedWhenClosed = false;
+		win.minSize = $.NSMakeSize(560, 520);
+		win.delegate = most;
+		var web = $.WKWebView.alloc.initWithFrameConfiguration(ramec, cfg);
+		web.autoresizingMask = 2 | 16;
+		win.contentView = web;
+		web.loadHTMLStringBaseURL(html, $());
+		stav.win = win;
+		stav.web = web;
+		hlavniMenu();
+		$.NSApp.setActivationPolicy(0);
+		win.center;
+		$.NSApp.activateIgnoringOtherApps(true);
+		win.makeKeyAndOrderFront(null);
+		$.NSApp.runModalForWindow(win);
+		win.orderOut(null);
+	}
+
+	/* ── Nový projekt ── */
+
+	var UI_NOVY_PROJEKT = /*UI:novy-projekt.html*/ null;
+
+	function obsluhaNovehoProjektu(akce, d, stav) {
+		var rok4 = String(new Date().getFullYear()), rok2 = rok4.slice(2), predchozi = String(parseInt(rok4, 10) - 1);
+
+		if (akce === 'init') {
+			var data = excelCti([rok4, predchozi]);
+			var dalsi = dalsiCislo(data[rok4], rok2);
+			var vExcelu = {};
+			Object.keys(data).forEach(function (r) {
+				var sl = sloupce(data[r]);
+				data[r].radky.slice(1).forEach(function (x) { var k = String(x[sl.klient] || '').trim(); if (k) vExcelu[k] = 1; });
+			});
+			return {
+				verze: ctx.verze, rok: rok4, cislo: dalsi.cislo, klienti: klientiZFakturoidu(),
+				kratke: N.kratkeNazvy || {}, excelKlienti: Object.keys(vExcelu), podslozky: podslozky()
+			};
+		}
+		if (akce === 'ares') {
+			var ico = ('0000000' + String(d.ico)).slice(-8);
+			var ex = (fakturoid('/accounts/' + N.fakturoid.slug + '/subjects/search.json?query=' + ico) || [])
+				.filter(function (x) { return String(x.registration_no || '') === ico; })[0];
+			if (ex) return { existujici: zkratKlienta(ex) };
+			return aresKlient(ico);
+		}
+		if (akce === 'novyKlient') {
+			var telo = { name: d.name, type: 'customer', country: 'CZ' };
+			if (d.ico) telo.registration_no = ('0000000' + d.ico).slice(-8);
+			if (d.dic) telo.vat_no = d.dic;
+			if (d.street) telo.street = d.street;
+			if (d.city) telo.city = d.city;
+			if (d.zip) telo.zip = d.zip;
+			if (d.email) telo.email = d.email;
+			var novy = zkratKlienta(fakturoidPost('/accounts/' + N.fakturoid.slug + '/subjects.json', telo));
 			try {
-				var kid = freeloKlient(klient);
-				if (kid) { freelo('PUT', '/project/' + projektId + '/client', { client_id: kid }); hotovo.push('Klient přiřazený k projektu'); }
-			} catch (e) { chyby.push('Klient ve Freelu: ' + e.message); }
-			if (budget) {
+				var c = JSON.parse(cti(DIR + '/klienti.json') || 'null');
+				if (c && c.klienti) { c.klienti.push(novy); zapis(DIR + '/klienti.json', JSON.stringify(c)); }
+			} catch (e) { }
+			return novy;
+		}
+		if (akce === 'spKlient') return infoSlozkyKlienta(d.kratky);
+		if (akce === 'excel') {
+			var cerstve = dalsiCislo(excelCti([rok4])[rok4], rok2);
+			excelZapis(rok4, cerstve.radek, d.nazev, cerstve.cislo, d.kratky);
+			N.kratkeNazvy = N.kratkeNazvy || {};
+			N.kratkeNazvy[d.klicKratky] = d.kratky;
+			ulozNastaveni();
+			return { cislo: cerstve.cislo };
+		}
+		if (akce === 'freelo') {
+			var v = { kroky: [], chyby: [] };
+			var sablona = freelo('GET', '/project/' + N.freeloSablona);
+			var lide = (sablona.workers || []).map(function (w) { return w.id; });
+			var tp = { name: d.kratky + ' / ' + d.nazev + ' / ' + d.cislo, currency_iso: 'CZK' };
+			if (lide.length) tp.users_ids = lide;
+			var p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, tp);
+			v.projektId = p.id;
+			v.kroky.push('projekt ze šablony');
+			try {
+				var k = d.klient;
+				var kid = freeloKlient({ name: k.name, registration_no: k.ico, vat_no: k.dic, street: k.street, city: k.city, zip: k.zip, email: k.email });
+				if (kid) { freelo('PUT', '/project/' + p.id + '/client', { client_id: kid }); v.kroky.push('klient ' + k.name); }
+			} catch (e) { v.chyby.push('Klient: ' + e.message); }
+			if (d.budget) {
 				try {
-					freelo('POST', '/project/' + projektId + '/budget', { is_recurrent: false, budget: String(budget * 100) });
-					hotovo.push('Budget ' + kc(budget));
-				} catch (e) { chyby.push('Budget: ' + e.message); }
+					freelo('POST', '/project/' + p.id + '/budget', { is_recurrent: false, budget: String(d.budget * 100) });
+					v.kroky.push('budget ' + kc(d.budget));
+				} catch (e) { v.chyby.push('Budget: ' + e.message); }
 			}
-		} catch (e) { chyby.push('Freelo: ' + e.message); }
+			return v;
+		}
+		if (akce === 'sharepoint') return { url: zalozSlozkuProjektu(d.slozka, d.kratky, rok4, d.volba) };
+		if (akce === 'pin') {
+			freelo('POST', '/project/' + d.projektId + '/pinned-items', { link: d.url, title: 'Složka projektu na SharePointu' });
+			return true;
+		}
+		if (akce === 'otevri') { app.openLocation(d.url); return true; }
+		if (akce === 'znovu') { stav.web.loadHTMLStringBaseURL(stav.html, $()); return true; }
+		if (akce === 'zavrit') { stav.zavreno = true; stav.win.close; return true; }
+		throw new Error('Neznámá akce: ' + akce);
+	}
 
-		// 3) SharePoint – kopie vzorové složky
-		try {
-			prubeh('Vytvářím složku na SharePointu…');
-			slozkaUrl = zalozSlozkuProjektu(slozka, kratky, rok4);
-			hotovo.push('Složka na SharePointu');
-			if (projektId) {
-				try {
-					freelo('POST', '/project/' + projektId + '/pinned-items', { link: slozkaUrl, title: 'Složka projektu na SharePointu' });
-					hotovo.push('Odkaz na složku připnutý ve Freelu');
-				} catch (e) { chyby.push('Připnutí odkazu: ' + e.message); }
-			}
-		} catch (e) { chyby.push('SharePoint: ' + e.message); }
-
-		var text = 'Projekt ' + dalsi.cislo + ' je založený.\n\n✓ ' + hotovo.join('\n✓ ');
-		if (chyby.length) text += '\n\nNepovedlo se:\n✗ ' + chyby.join('\n✗ ') + '\n\nTyhle kroky prosím dodělej ručně.';
-		var tl = ['Hotovo'];
-		if (slozkaUrl) tl.unshift('Otevřít složku');
-		if (projektId) tl.unshift('Otevřít ve Freelu');
-		var v = oznam(text, tl, projektId ? 'Otevřít ve Freelu' : 'Hotovo');
-		if (v === 'Otevřít ve Freelu') app.openLocation('https://app.freelo.io/project/' + projektId);
-		if (v === 'Otevřít složku') app.openLocation(slozkaUrl);
+	function novyProjekt() {
+		if (!UI_NOVY_PROJEKT) throw new Error('Chybí rozhraní aplikace. Spusť Centrum aktualizací.');
+		// přihlášení k Microsoftu ještě před otevřením okna (může potřebovat prohlížeč)
+		microsoft();
+		okno(UI_NOVY_PROJEKT, NAZEV + ' – Nový projekt', 760, 820, obsluhaNovehoProjektu);
 	}
 
 	/* ── Hlavní nabídka ── */

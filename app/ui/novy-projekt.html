@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<style>
+:root {
+	--bg: #f4f3ef; --karta: #fff; --text: #16161a; --sede: #6d6d75; --linka: #e4e2dc;
+	--zluta: #ffc21a; --modra: #1aa3e8; --cervena: #ee4036; --zelena: #22b45e; --fokus: #1aa3e8;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+	font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+	color: var(--text); background: var(--bg); -webkit-user-select: none; user-select: none;
+}
+input, textarea { -webkit-user-select: text; user-select: text; }
+.obal { padding: 22px 26px 90px; max-width: 760px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.oci { display: grid; grid-template-columns: 9px 9px; gap: 3px; }
+.oci i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+.verze { color: var(--sede); font-size: 12px; margin-left: auto; }
+.cislo { font: 600 13px/1 ui-monospace, "SF Mono", Menlo, monospace; background: var(--text); color: #fff; padding: 7px 10px; border-radius: 8px; }
+.karta { background: var(--karta); border: 1px solid var(--linka); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
+.napoveda { color: var(--sede); font-size: 12px; margin-top: 5px; }
+.pole { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--linka); border-radius: 10px; background: #fff; color: var(--text); outline: none; transition: border-color .12s, box-shadow .12s; }
+.pole:focus { border-color: var(--fokus); box-shadow: 0 0 0 3px rgba(26,163,232,.18); }
+.radek { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.radek3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+.mezera { height: 14px; }
+.hledani { position: relative; }
+.hledani .pole { padding-left: 34px; }
+.lupa { position: absolute; left: 12px; top: 11px; width: 14px; height: 14px; border: 2px solid var(--sede); border-radius: 50%; }
+.lupa:after { content: ""; position: absolute; width: 2px; height: 6px; background: var(--sede); right: -4px; bottom: -6px; transform: rotate(-45deg); }
+.naseptavac { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--linka); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.12); overflow: hidden; z-index: 10; max-height: 420px; overflow-y: auto; display: none; }
+.naseptavac.otevreny { display: block; }
+.polozka { display: flex; align-items: baseline; gap: 10px; padding: 9px 14px; cursor: pointer; }
+.polozka .jm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.polozka .ico { color: var(--sede); font: 12px ui-monospace, Menlo, monospace; }
+.polozka.aktivni { background: #eef7fd; }
+.polozka mark { background: #fff1c2; color: inherit; border-radius: 3px; padding: 0 1px; }
+.polozka.nova { border-top: 1px solid var(--linka); color: var(--modra); font-weight: 600; }
+.prazdne { padding: 12px 14px; color: var(--sede); }
+.vybrany { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--linka); border-radius: 10px; background: #fafaf7; }
+.vybrany .jm { font-weight: 600; }
+.vybrany .detail { color: var(--sede); font-size: 12px; }
+.odkaz { color: var(--modra); cursor: pointer; font-weight: 500; margin-left: auto; white-space: nowrap; }
+.tlacitko { font: 600 14px/1 inherit; font-family: inherit; padding: 11px 18px; border-radius: 10px; border: 1px solid var(--linka); background: #fff; color: var(--text); cursor: pointer; }
+.tlacitko:hover { background: #f7f7f4; }
+.tlacitko.hlavni { background: var(--text); color: #fff; border-color: var(--text); }
+.tlacitko.hlavni:hover { background: #000; }
+.tlacitko:disabled { opacity: .35; cursor: default; }
+.tlacitka { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.nahled { font-size: 13px; }
+.nahled dt { color: var(--sede); font-size: 12px; margin-top: 10px; }
+.nahled dt:first-child { margin-top: 0; }
+.nahled dd { margin: 2px 0 0; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; word-break: break-all; }
+.nahled dd .cesta { color: var(--sede); }
+.lista { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(244,243,239,.92); backdrop-filter: blur(10px); border-top: 1px solid var(--linka); padding: 14px 26px; display: flex; align-items: center; gap: 12px; }
+.lista .info { color: var(--sede); font-size: 12px; flex: 1; }
+.chyba { background: #fdecea; color: #a5251c; border: 1px solid #f6c9c4; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; display: none; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+.chyba.vid { display: block; }
+.nacitani { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--sede); z-index: 50; }
+.oci-anim { display: flex; gap: 8px; }
+.oci-anim i { width: 14px; height: 14px; border-radius: 50%; animation: skok 1s infinite ease-in-out; }
+.oci-anim i:nth-child(2) { animation-delay: .12s; } .oci-anim i:nth-child(3) { animation-delay: .24s; } .oci-anim i:nth-child(4) { animation-delay: .36s; }
+@keyframes skok { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.skryte { display: none !important; }
+.kroky { list-style: none; padding: 0; margin: 0; }
+.kroky li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--linka); }
+.kroky li:last-child { border-bottom: 0; }
+.znak { width: 22px; height: 22px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; background: #d8d6cf; }
+.znak.bezi { background: transparent; border: 2px solid var(--modra); border-right-color: transparent; animation: toc .8s linear infinite; }
+.znak.ok { background: var(--zelena); } .znak.ne { background: var(--cervena); } .znak.preskoceno { background: #bbb; }
+@keyframes toc { to { transform: rotate(360deg); } }
+.kroky .pozn { color: var(--sede); font-size: 12px; -webkit-user-select: text; user-select: text; }
+.seznam-slozek { max-height: 220px; overflow-y: auto; border: 1px solid var(--linka); border-radius: 10px; margin-top: 10px; }
+.seznam-slozek .polozka { padding: 7px 12px; }
+.stitek { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 20px; background: #eef7fd; color: #0b6fa3; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="nacitani" id="nacitani">
+	<div class="oci-anim"><i style="background:var(--zluta)"></i><i style="background:var(--modra)"></i><i style="background:var(--cervena)"></i><i style="background:var(--zelena)"></i></div>
+	<div id="nacitaniText">Načítám číslo projektu a klienty…</div>
+</div>
+
+<div class="obal">
+	<header>
+		<div class="oci"><i style="background:var(--zluta)"></i><i style="background:var(--modra)"></i><i style="background:var(--cervena)"></i><i style="background:var(--zelena)"></i></div>
+		<h1 id="nadpis">Nový projekt</h1>
+		<span class="cislo" id="cislo">—</span>
+		<span class="verze" id="verze"></span>
+	</header>
+
+	<div class="chyba" id="chyba"></div>
+
+	<!-- FORMULÁŘ -->
+	<section id="formular">
+		<div class="karta">
+			<label class="popis" for="nazev">Název zakázky</label>
+			<input class="pole" id="nazev" placeholder="např. Stánek PIXLIP Thermia" autocomplete="off">
+		</div>
+
+		<div class="karta">
+			<label class="popis" for="hledat">Klient</label>
+			<div id="hledaniObal" class="hledani">
+				<span class="lupa"></span>
+				<input class="pole" id="hledat" placeholder="Hledej podle názvu nebo IČO…" autocomplete="off" spellcheck="false">
+				<div class="naseptavac" id="naseptavac"></div>
+			</div>
+			<div id="vybranyObal" class="skryte">
+				<div class="vybrany">
+					<div>
+						<div class="jm" id="vybranyJmeno"></div>
+						<div class="detail" id="vybranyDetail"></div>
+					</div>
+					<span class="odkaz" id="zmenitKlienta">Změnit</span>
+				</div>
+				<div class="mezera"></div>
+				<label class="popis" for="kratky">Krátký název klienta</label>
+				<input class="pole" id="kratky" autocomplete="off">
+				<div class="napoveda">Použije se v tabulce, v názvu projektu ve Freelu a na SharePointu. Ve Freelu zůstane klient s oficiálním názvem a IČO.</div>
+			</div>
+
+			<!-- nový klient -->
+			<div id="novyKlient" class="skryte">
+				<div class="radek">
+					<div>
+						<label class="popis" for="nkIco">IČO</label>
+						<input class="pole" id="nkIco" placeholder="8 číslic" autocomplete="off" inputmode="numeric">
+					</div>
+					<div style="display:flex;align-items:flex-end">
+						<button class="tlacitko" id="nkAres">Načíst z ARES</button>
+					</div>
+				</div>
+				<div class="mezera"></div>
+				<label class="popis" for="nkNazev">Oficiální název</label>
+				<input class="pole" id="nkNazev" autocomplete="off">
+				<div class="mezera"></div>
+				<div class="radek3">
+					<div><label class="popis" for="nkUlice">Ulice</label><input class="pole" id="nkUlice" autocomplete="off"></div>
+					<div><label class="popis" for="nkMesto">Město</label><input class="pole" id="nkMesto" autocomplete="off"></div>
+					<div><label class="popis" for="nkPsc">PSČ</label><input class="pole" id="nkPsc" autocomplete="off"></div>
+				</div>
+				<div class="mezera"></div>
+				<div class="radek">
+					<div><label class="popis" for="nkDic">DIČ</label><input class="pole" id="nkDic" autocomplete="off"></div>
+					<div><label class="popis" for="nkEmail">E-mail pro faktury</label><input class="pole" id="nkEmail" autocomplete="off"></div>
+				</div>
+				<div class="tlacitka">
+					<button class="tlacitko" id="nkZrusit">Zpět</button>
+					<button class="tlacitko hlavni" id="nkUlozit">Uložit do Fakturoidu</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="karta">
+			<label class="popis" for="budget">Budget <span style="font-weight:400;color:var(--sede)">(nepovinné)</span></label>
+			<div style="position:relative">
+				<input class="pole" id="budget" placeholder="0" autocomplete="off" inputmode="numeric" style="padding-right:44px">
+				<span style="position:absolute;right:14px;top:10px;color:var(--sede)">Kč</span>
+			</div>
+			<div class="napoveda">Bez DPH. Čerpá se podle natrackovaných hodin a sazby v projektu.</div>
+		</div>
+
+		<div class="karta nahled">
+			<label class="popis">Co se založí</label>
+			<dl id="nahled"></dl>
+		</div>
+	</section>
+
+	<!-- SLOŽKA KLIENTA NENALEZENA -->
+	<section id="slozkaKlienta" class="skryte">
+		<div class="karta">
+			<label class="popis" id="skTitulek"></label>
+			<div class="napoveda" id="skText" style="margin:0 0 12px"></div>
+			<button class="tlacitko hlavni" id="skNova"></button>
+			<div class="mezera"></div>
+			<div class="hledani">
+				<span class="lupa"></span>
+				<input class="pole" id="skHledat" placeholder="…nebo vyber existující složku" autocomplete="off" spellcheck="false">
+			</div>
+			<div class="seznam-slozek" id="skSeznam"></div>
+			<div class="tlacitka"><button class="tlacitko" id="skZpet">Zpět k formuláři</button></div>
+		</div>
+	</section>
+
+	<!-- PRŮBĚH -->
+	<section id="prubeh" class="skryte">
+		<div class="karta">
+			<ul class="kroky" id="kroky"></ul>
+		</div>
+		<div class="tlacitka" id="vysledekTlacitka"></div>
+	</section>
+</div>
+
+<div class="lista" id="lista">
+	<div class="info" id="listaInfo">Vyplň název zakázky a vyber klienta.</div>
+	<button class="tlacitko" id="zavrit">Zavřít</button>
+	<button class="tlacitko hlavni" id="zalozit" disabled>Založit projekt</button>
+</div>
+
+<script>
+(function () {
+	'use strict';
+
+	/* ── most do aplikace ── */
+	var poradi = 0, cekajici = {};
+	window.__odpoved = function (o) {
+		var c = cekajici[o.id]; delete cekajici[o.id];
+		if (!c) return;
+		if (o.ok) c.ok(o.data); else c.chyba(o);
+	};
+	function hub(akce, data) {
+		return new Promise(function (ok, chyba) {
+			var id = ++poradi;
+			cekajici[id] = { ok: ok, chyba: chyba };
+			// nech prohlížeč nejdřív překreslit (aplikace během práce stojí)
+			requestAnimationFrame(function () { setTimeout(function () {
+				window.webkit.messageHandlers.hub.postMessage(JSON.stringify({ id: id, akce: akce, data: data || {} }));
+			}, 30); });
+		});
+	}
+
+	function $(id) { return document.getElementById(id); }
+	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+	function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+	function slug(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+	var PRAVNI_FORMA = /[,\s]+(spol\.?\s*s\s*r\.?\s*o\.?|s\.?\s*r\.?\s*o\.?|a\.\s*s\.?|as|k\.\s*s\.?|v\.\s*o\.\s*s\.?|z\.\s*s\.?|z\.\s*ú\.?|o\.\s*p\.\s*s\.?|s\.\s*p\.?|se|gmbh|ltd\.?|inc\.?|llc)\s*$/i;
+	function bezPravniFormy(n) {
+		var t = String(n).trim();
+		for (var i = 0; i < 3; i++) t = t.replace(PRAVNI_FORMA, '').trim();
+		return t.replace(/[,\s]+$/, '') || String(n).trim();
+	}
+	var SKUPINY = [['A-F', 'ABCDEF'], ['G-L', 'GHIJKL'], ['M-R', 'MNOPQR'], ['S-Z', 'STUVWXYZ']];
+	function skupina(k) {
+		var p = norm(k).trim().charAt(0).toUpperCase();
+		for (var i = 0; i < SKUPINY.length; i++) if (SKUPINY[i][1].indexOf(p) >= 0) return SKUPINY[i][0];
+		return 'A-F';
+	}
+	function chyba(text) { var e = $('chyba'); e.textContent = text || ''; e.classList.toggle('vid', !!text); if (text) window.scrollTo(0, 0); }
+
+	var S = { klienti: [], kratke: {}, excelKlienti: [], cislo: '', rok: '', podslozky: [], klient: null, volbaSlozky: null };
+
+	/* ── načtení ── */
+	hub('init').then(function (d) {
+		S.klienti = d.klienti; S.kratke = d.kratke || {}; S.excelKlienti = d.excelKlienti || [];
+		S.cislo = d.cislo; S.rok = d.rok; S.podslozky = d.podslozky || [];
+		$('cislo').textContent = d.cislo;
+		$('verze').textContent = 'Eyes Hub ' + d.verze + ' · ' + d.klienti.length + ' klientů';
+		$('nacitani').classList.add('skryte');
+		$('nazev').focus();
+		prekresli();
+	}, function (e) {
+		$('nacitani').classList.add('skryte');
+		chyba('Nepodařilo se načíst data: ' + e.chyba);
+	});
+
+	/* ── našeptávač klientů ── */
+	var nalezeno = [], aktivni = 0;
+	function hledej(q) {
+		var n = norm(q).trim();
+		if (!n) return [];
+		var cisla = n.replace(/\s/g, '');
+		var slova = n.split(/\s+/);
+		var out = [];
+		S.klienti.forEach(function (k) {
+			var jm = norm(k.name), skore = -1;
+			if (/^\d+$/.test(cisla) && k.ico && k.ico.indexOf(cisla) >= 0) skore = k.ico.indexOf(cisla) === 0 ? 0 : 2;
+			else if (slova.every(function (s) { return jm.indexOf(s) >= 0; })) skore = jm.indexOf(n) === 0 ? 0 : (jm.indexOf(' ' + slova[0]) >= 0 ? 1 : 2);
+			if (skore >= 0) out.push({ k: k, s: skore });
+		});
+		out.sort(function (a, b) { return a.s - b.s || a.k.name.localeCompare(b.k.name, 'cs'); });
+		return out.slice(0, 20).map(function (x) { return x.k; });
+	}
+	function zvyrazni(text, q) {
+		var n = norm(q).trim(); if (!n) return esc(text);
+		var t = norm(text), i = t.indexOf(n);
+		if (i < 0) return esc(text);
+		return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + n.length)) + '</mark>' + esc(text.slice(i + n.length));
+	}
+	function vykresliNaseptavac() {
+		var q = $('hledat').value, box = $('naseptavac');
+		if (!q.trim()) { box.classList.remove('otevreny'); return; }
+		nalezeno = hledej(q);
+		if (aktivni > nalezeno.length) aktivni = 0;
+		var h = '';
+		if (!nalezeno.length) h += '<div class="prazdne">Klient „' + esc(q) + '“ ve Fakturoidu není.</div>';
+		nalezeno.forEach(function (k, i) {
+			h += '<div class="polozka' + (i === aktivni ? ' aktivni' : '') + '" data-i="' + i + '"><span class="jm">' + zvyrazni(k.name, q) + '</span>' +
+				(k.ico ? '<span class="ico">' + zvyrazni(k.ico, q.replace(/\s/g, '')) + '</span>' : '') + '</div>';
+		});
+		h += '<div class="polozka nova' + (aktivni === nalezeno.length ? ' aktivni' : '') + '" data-i="' + nalezeno.length + '">＋ Založit nového klienta' + (q.trim() ? ' „' + esc(q.trim()) + '“' : '') + '</div>';
+		box.innerHTML = h;
+		box.classList.add('otevreny');
+		var a = box.querySelector('.aktivni'); if (a) a.scrollIntoView({ block: 'nearest' });
+	}
+	$('hledat').addEventListener('input', function () { aktivni = 0; vykresliNaseptavac(); });
+	$('hledat').addEventListener('focus', vykresliNaseptavac);
+	$('hledat').addEventListener('keydown', function (e) {
+		var max = nalezeno.length;
+		if (e.key === 'ArrowDown') { aktivni = Math.min(max, aktivni + 1); vykresliNaseptavac(); e.preventDefault(); }
+		else if (e.key === 'ArrowUp') { aktivni = Math.max(0, aktivni - 1); vykresliNaseptavac(); e.preventDefault(); }
+		else if (e.key === 'Enter') { e.preventDefault(); zvol(aktivni); }
+		else if (e.key === 'Escape') { $('naseptavac').classList.remove('otevreny'); }
+	});
+	$('naseptavac').addEventListener('mousedown', function (e) {
+		var p = e.target.closest('.polozka'); if (!p) return;
+		e.preventDefault(); zvol(parseInt(p.getAttribute('data-i'), 10));
+	});
+	document.addEventListener('mousedown', function (e) { if (!e.target.closest('#hledaniObal')) $('naseptavac').classList.remove('otevreny'); });
+
+	function zvol(i) {
+		$('naseptavac').classList.remove('otevreny');
+		if (i >= nalezeno.length) { otevriNovehoKlienta($('hledat').value.trim()); return; }
+		vyberKlienta(nalezeno[i]);
+	}
+
+	function navrhKratkeho(k) {
+		var klic = k.ico || k.name;
+		if (S.kratke[klic]) return S.kratke[klic];
+		var navrh = bezPravniFormy(k.name);
+		S.excelKlienti.forEach(function (x) { if (slug(x).toLowerCase() === slug(navrh).toLowerCase()) navrh = x; });
+		return navrh;
+	}
+	function vyberKlienta(k) {
+		S.klient = k; S.volbaSlozky = null;
+		$('hledaniObal').classList.add('skryte');
+		$('novyKlient').classList.add('skryte');
+		$('vybranyObal').classList.remove('skryte');
+		$('vybranyJmeno').textContent = k.name;
+		$('vybranyDetail').textContent = [k.ico ? 'IČO ' + k.ico : 'bez IČO', [k.street, [k.zip, k.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+		$('kratky').value = navrhKratkeho(k);
+		prekresli();
+		$('budget').focus();
+	}
+	$('zmenitKlienta').addEventListener('click', function () {
+		S.klient = null;
+		$('vybranyObal').classList.add('skryte');
+		$('hledaniObal').classList.remove('skryte');
+		$('hledat').focus(); $('hledat').select();
+		prekresli();
+	});
+
+	/* ── nový klient ── */
+	function otevriNovehoKlienta(dotaz) {
+		chyba('');
+		$('hledaniObal').classList.add('skryte');
+		$('novyKlient').classList.remove('skryte');
+		['nkIco', 'nkNazev', 'nkUlice', 'nkMesto', 'nkPsc', 'nkDic', 'nkEmail'].forEach(function (i) { $(i).value = ''; });
+		var cisla = (dotaz || '').replace(/\s/g, '');
+		if (/^\d{6,8}$/.test(cisla)) { $('nkIco').value = cisla; nactiAres(); }
+		else { $('nkNazev').value = dotaz || ''; $('nkIco').focus(); }
+	}
+	function nactiAres() {
+		var ico = $('nkIco').value.replace(/\s/g, '');
+		if (!/^\d{1,8}$/.test(ico)) { chyba('IČO musí mít až 8 číslic.'); return; }
+		chyba('');
+		var b = $('nkAres'); b.disabled = true; b.textContent = 'Načítám…';
+		hub('ares', { ico: ico }).then(function (k) {
+			b.disabled = false; b.textContent = 'Načíst z ARES';
+			if (k.existujici) { vyberKlienta(k.existujici); return; }
+			$('nkIco').value = k.ico || ico; $('nkNazev').value = k.name || ''; $('nkUlice').value = k.street || '';
+			$('nkMesto').value = k.city || ''; $('nkPsc').value = k.zip || ''; $('nkDic').value = k.dic || '';
+			$('nkEmail').focus();
+		}, function (e) { b.disabled = false; b.textContent = 'Načíst z ARES'; chyba(e.chyba); $('nkNazev').focus(); });
+	}
+	$('nkAres').addEventListener('click', nactiAres);
+	$('nkIco').addEventListener('keydown', function (e) { if (e.key === 'Enter') nactiAres(); });
+	$('nkZrusit').addEventListener('click', function () {
+		chyba('');
+		$('novyKlient').classList.add('skryte');
+		$('hledaniObal').classList.remove('skryte');
+		$('hledat').focus();
+	});
+	$('nkUlozit').addEventListener('click', function () {
+		var k = { ico: $('nkIco').value.replace(/\s/g, ''), name: $('nkNazev').value.trim(), street: $('nkUlice').value.trim(), city: $('nkMesto').value.trim(), zip: $('nkPsc').value.trim(), dic: $('nkDic').value.trim(), email: $('nkEmail').value.trim() };
+		if (!k.name) { chyba('Vyplň oficiální název klienta.'); return; }
+		chyba('');
+		var b = $('nkUlozit'); b.disabled = true; b.textContent = 'Ukládám…';
+		hub('novyKlient', k).then(function (novy) {
+			b.disabled = false; b.textContent = 'Uložit do Fakturoidu';
+			if (!S.klienti.some(function (x) { return x.id === novy.id; })) S.klienti.push(novy);
+			vyberKlienta(novy);
+		}, function (e) { b.disabled = false; b.textContent = 'Uložit do Fakturoidu'; chyba(e.chyba); });
+	});
+
+	/* ── budget ── */
+	$('budget').addEventListener('input', function () {
+		var c = this.value.replace(/\D/g, '');
+		this.value = c ? Number(c).toLocaleString('cs-CZ') : '';
+		prekresli();
+	});
+	function budget() { return parseInt($('budget').value.replace(/\D/g, ''), 10) || 0; }
+
+	/* ── náhled ── */
+	function hodnoty() {
+		var kr = $('kratky').value.trim();
+		return {
+			nazev: $('nazev').value.trim(), kratky: kr,
+			freelo: kr + ' / ' + $('nazev').value.trim() + ' / ' + S.cislo,
+			slozka: S.cislo + '-' + slug(kr).toUpperCase() + '-' + slug($('nazev').value.trim()).toLowerCase(),
+			cesta: skupina(kr) + ' / ' + (S.volbaSlozky ? S.volbaSlozky.nazev : slug(kr).toLowerCase()) + ' / podklady-maveb / ' + S.rok + ' /'
+		};
+	}
+	function prekresli() {
+		var h = hodnoty(), pripraveno = h.nazev && S.klient && h.kratky;
+		$('zalozit').disabled = !pripraveno;
+		$('listaInfo').textContent = pripraveno ? 'Zkontroluj náhled a založ projekt.' : (!h.nazev ? 'Vyplň název zakázky.' : 'Vyber klienta.');
+		var x = function (v, z) { return v ? esc(v) : '<span style="color:#aaa">' + z + '</span>'; };
+		$('nahled').innerHTML =
+			'<dt>Tabulka · ' + esc(S.rok) + '</dt><dd>' + esc(S.cislo) + ' · ' + x(h.nazev, 'název zakázky') + ' · ' + x(h.kratky, 'klient') + '</dd>' +
+			'<dt>Projekt ve Freelu</dt><dd>' + (h.nazev && h.kratky ? esc(h.freelo) : '<span style="color:#aaa">…</span>') +
+			(budget() ? '<span class="stitek">budget ' + budget().toLocaleString('cs-CZ') + ' Kč</span>' : '') + '</dd>' +
+			'<dt>Složka na SharePointu</dt><dd><span class="cesta">' + (h.kratky ? esc(h.cesta) : '…') + '</span><br>' +
+			(h.nazev && h.kratky ? esc(h.slozka) : '<span style="color:#aaa">…</span>') +
+			(S.podslozky.length ? '<br><span class="cesta">└ ' + esc(S.podslozky.join(', ')) + '</span>' : '') + '</dd>';
+	}
+	['nazev', 'kratky'].forEach(function (i) { $(i).addEventListener('input', function () { if (i === 'kratky') S.volbaSlozky = null; prekresli(); }); });
+	$('nazev').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); (S.klient ? $('budget') : $('hledat')).focus(); } });
+	$('budget').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !$('zalozit').disabled) $('zalozit').click(); });
+
+	/* ── složka klienta ── */
+	var slozky = [];
+	function ukazVyberSlozky(info) {
+		slozky = info.slozky || [];
+		$('formular').classList.add('skryte'); $('lista').classList.add('skryte');
+		$('slozkaKlienta').classList.remove('skryte');
+		$('skTitulek').textContent = 'Složku klienta „' + info.navrh + '“ jsem v knihovně ' + info.knihovna + ' nenašel';
+		$('skText').textContent = 'Pokud je klient nový, založ mu složku. Pokud má složku pod jiným názvem, vyber ji ze seznamu.';
+		$('skNova').textContent = '＋ Založit novou složku „' + info.navrh + '“';
+		$('skNova').onclick = function () { S.volbaSlozky = { nazev: info.navrh, nova: true }; zpetKFormulari(); spust(); };
+		$('skHledat').value = ''; vykresliSlozky();
+		$('skHledat').focus();
+	}
+	function vykresliSlozky() {
+		var q = norm($('skHledat').value);
+		var h = '';
+		slozky.filter(function (s) { return !q || norm(s).indexOf(q) >= 0; }).slice(0, 200).forEach(function (s) {
+			h += '<div class="polozka" data-s="' + esc(s) + '"><span class="jm">' + esc(s) + '</span></div>';
+		});
+		$('skSeznam').innerHTML = h || '<div class="prazdne">Nic nenalezeno.</div>';
+	}
+	$('skHledat').addEventListener('input', vykresliSlozky);
+	$('skSeznam').addEventListener('click', function (e) {
+		var p = e.target.closest('.polozka'); if (!p) return;
+		S.volbaSlozky = { nazev: p.getAttribute('data-s'), nova: false };
+		zpetKFormulari(); spust();
+	});
+	function zpetKFormulari() {
+		$('slozkaKlienta').classList.add('skryte');
+		$('formular').classList.remove('skryte'); $('lista').classList.remove('skryte');
+		prekresli();
+	}
+	$('skZpet').addEventListener('click', zpetKFormulari);
+
+	/* ── založení ── */
+	$('zalozit').addEventListener('click', spust);
+	$('zavrit').addEventListener('click', function () { hub('zavrit'); });
+
+	function spust() {
+		chyba('');
+		var h = hodnoty();
+		if (!S.volbaSlozky) {
+			var b = $('zalozit'); b.disabled = true; b.textContent = 'Kontroluji SharePoint…';
+			hub('spKlient', { kratky: h.kratky }).then(function (info) {
+				b.textContent = 'Založit projekt'; b.disabled = false;
+				if (info.nalezeno) { S.volbaSlozky = { nazev: info.nazev, nova: false }; prekresli(); zalozit(); }
+				else ukazVyberSlozky(info);
+			}, function (e) { b.textContent = 'Založit projekt'; b.disabled = false; chyba('SharePoint: ' + e.chyba); });
+			return;
+		}
+		zalozit();
+	}
+
+	var KROKY = [
+		['excel', 'Číslo zakázky v tabulce'],
+		['freelo', 'Projekt ve Freelu (klient, budget)'],
+		['sharepoint', 'Složka na SharePointu'],
+		['pin', 'Odkaz na složku připnutý ve Freelu']
+	];
+	function krok(id, stav, pozn) {
+		var li = $('k-' + id);
+		li.querySelector('.znak').className = 'znak ' + stav;
+		li.querySelector('.znak').textContent = stav === 'ok' ? '✓' : stav === 'ne' ? '!' : stav === 'preskoceno' ? '–' : '';
+		if (pozn !== undefined) li.querySelector('.pozn').innerHTML = pozn;
+	}
+
+	function zalozit() {
+		var h = hodnoty(), k = S.klient;
+		$('formular').classList.add('skryte'); $('lista').classList.add('skryte');
+		$('prubeh').classList.remove('skryte');
+		$('nadpis').textContent = 'Zakládám projekt';
+		$('kroky').innerHTML = KROKY.map(function (x) {
+			return '<li id="k-' + x[0] + '"><span class="znak"></span><div><div>' + esc(x[1]) + '</div><div class="pozn"></div></div></li>';
+		}).join('');
+		var V = { cislo: S.cislo, projektId: null, url: null, chyby: 0 };
+
+		krok('excel', 'bezi');
+		hub('excel', { nazev: h.nazev, kratky: h.kratky, klicKratky: k.ico || k.name }).then(function (r) {
+			V.cislo = r.cislo; S.cislo = r.cislo; $('cislo').textContent = r.cislo;
+			h = hodnoty();
+			krok('excel', 'ok', esc(r.cislo) + ' · list ' + esc(S.rok));
+			krok('freelo', 'bezi');
+			return hub('freelo', { nazev: h.nazev, kratky: h.kratky, cislo: V.cislo, klient: k, budget: budget() }).then(function (f) {
+				V.projektId = f.projektId;
+				V.chyby += f.chyby.length;
+				krok('freelo', f.chyby.length ? 'ne' : 'ok', esc(h.freelo) + '<br>' + f.kroky.map(esc).join(' · ') + (f.chyby.length ? '<br><b>' + f.chyby.map(esc).join('<br>') + '</b>' : ''));
+			}, function (e) { V.chyby++; krok('freelo', 'ne', esc(e.chyba)); });
+		}, function (e) {
+			krok('excel', 'ne', esc(e.chyba) + '<br>Projekt jsem proto nezakládal.');
+			['freelo', 'sharepoint', 'pin'].forEach(function (x) { krok(x, 'preskoceno'); });
+			throw 'stop';
+		}).then(function () {
+			krok('sharepoint', 'bezi');
+			return hub('sharepoint', { slozka: h.slozka, kratky: h.kratky, volba: S.volbaSlozky }).then(function (r) {
+				V.url = r.url;
+				krok('sharepoint', 'ok', esc(h.cesta) + ' ' + esc(h.slozka));
+			}, function (e) { V.chyby++; krok('sharepoint', 'ne', esc(e.chyba)); });
+		}).then(function () {
+			if (!V.url || !V.projektId) { krok('pin', 'preskoceno'); return; }
+			krok('pin', 'bezi');
+			return hub('pin', { projektId: V.projektId, url: V.url }).then(function () { krok('pin', 'ok'); },
+				function (e) { V.chyby++; krok('pin', 'ne', esc(e.chyba)); });
+		}).then(function () { hotovo(V); }, function (e) { if (e !== 'stop') chyba(String(e && e.chyba || e)); hotovo(V); });
+	}
+
+	function hotovo(V) {
+		$('nadpis').textContent = V.chyby ? 'Hotovo, ale něco se nepovedlo' : 'Projekt ' + V.cislo + ' je založený';
+		var t = $('vysledekTlacitka'), h = '';
+		if (V.projektId) h += '<button class="tlacitko" id="otFreelo">Otevřít ve Freelu</button>';
+		if (V.url) h += '<button class="tlacitko" id="otSlozka">Otevřít složku</button>';
+		h += '<button class="tlacitko" id="dalsi">Založit další</button><button class="tlacitko hlavni" id="konec">Hotovo</button>';
+		t.innerHTML = h;
+		if (V.projektId) $('otFreelo').onclick = function () { hub('otevri', { url: 'https://app.freelo.io/project/' + V.projektId }); };
+		if (V.url) $('otSlozka').onclick = function () { hub('otevri', { url: V.url }); };
+		$('dalsi').onclick = function () { hub('znovu'); };
+		$('konec').onclick = function () { hub('zavrit'); };
+	}
+})();
+</script>
+</body>
+</html>
