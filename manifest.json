@@ -1,8 +1,22 @@
 {
-	"verze": "1.0.0",
+	"verze": "1.0.1",
 	"soubor": "app/hub.js",
-	"sha256": "2e452fc28053ab7a9b99b8c7265a3a73ec750be570a088705e2a7e07c98dd5c6",
+	"sha256": "6a85c205839a754dac5d968852b3d713cd74a6c259354921d5126a7d986ea7b6",
 	"historie": [
+		{
+			"verze": "1.0.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"SharePoint: projekt se zakládá do knihovny podle písmene klienta (A-F, G-L, M-R, S-Z) → složka klienta (např. ivar-cs) → podklady-maveb → rok. Chybějící složky aplikace založí, nenalezeného klienta nabídne k výběru."
+				],
+				[
+					"pridano",
+					"Klienti začínající číslem nebo jiným znakem patří do A-F."
+				]
+			]
+		},
 		{
 			"verze": "1.0.0",
 			"datum": "2026-11-28",
