@@ -1,8 +1,18 @@
 {
-	"verze": "1.16.0",
+	"verze": "1.16.1",
 	"soubor": "dist/hub.js",
-	"sha256": "0f63351f24e950122dcc079560d9aa4cf6c1bd51d9661864288fd0dd106d7df1",
+	"sha256": "7df46ff31a3f96d67470efcd2b88d22a5c0cd47fa0143eeae39b858d2eb31499",
 	"historie": [
+		{
+			"verze": "1.16.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Fakturoid: po vypršení přihlášení (platí 2 hodiny) se aplikace sama znovu přihlásí místo chyby 401"
+				]
+			]
+		},
 		{
 			"verze": "1.16.0",
 			"datum": "2026-11-28",

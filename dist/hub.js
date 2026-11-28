@@ -175,9 +175,15 @@ function mavebHub(ctx) {
 		return fakturoidToken;
 	}
 
+	// přístupový token Fakturoidu platí 2 hodiny – při 401 si vezmeme nový a dotaz zopakujeme
 	function fakturoid(cesta) {
 		fakturoidPrihlas();
 		var o = http('GET', FAKTUROID + cesta, { headers: ['Authorization: Bearer ' + fakturoidToken] });
+		if (o.kod === 401) {
+			fakturoidToken = null; fakturoidPrihlas();
+			o = http('GET', FAKTUROID + cesta, { headers: ['Authorization: Bearer ' + fakturoidToken] });
+		}
+		if (o.kod === 403) throw new Error('Fakturoid odmítl přístup (403) – uživatel API nemá oprávnění k fakturám.');
 		if (o.kod < 200 || o.kod >= 300) throw new Error('Fakturoid vrátil chybu ' + o.kod + '.');
 		return o.data;
 	}
@@ -185,6 +191,10 @@ function mavebHub(ctx) {
 	function fakturoidPost(cesta, telo) {
 		fakturoidPrihlas();
 		var o = http('POST', FAKTUROID + cesta, { headers: ['Authorization: Bearer ' + fakturoidToken], json: telo });
+		if (o.kod === 401) {
+			fakturoidToken = null; fakturoidPrihlas();
+			o = http('POST', FAKTUROID + cesta, { headers: ['Authorization: Bearer ' + fakturoidToken], json: telo });
+		}
 		if (o.kod < 200 || o.kod >= 300) {
 			var m = o.data && o.data.errors ? JSON.stringify(o.data.errors) : '';
 			throw new Error('Fakturoid klienta nezaložil (' + o.kod + '). ' + m);
