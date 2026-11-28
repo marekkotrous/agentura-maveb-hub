@@ -18,7 +18,7 @@
 	--banner-bg: #fff7d1; --banner-linka: #ffe58a; --banner-fg: #6b5200;
 	--ok-bg: #e9f4e6; --ok-fg: #3d7a33; --pill: #efefef; --pill-fg: #555; --stin: rgba(0,0,0,.12);
 	--zluta: #FFDE66; --modra: #0071e3; --cervena: #EC614B; --zelena: #70B665; --ruzova: #FFBAC3; --fokus: #0071e3;
-	--graf: #0a0a0a;
+	--graf: #0071e3;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -29,7 +29,7 @@
 		--chyba-bg: #3a1a14; --chyba-fg: #ff9e8c; --chyba-linka: #5e271d;
 		--banner-bg: #2f2808; --banner-linka: #574a12; --banner-fg: #ffe27a;
 		--ok-bg: #16290f; --ok-fg: #9ad48f; --pill: #262626; --pill-fg: #bdbdbd; --stin: rgba(0,0,0,.5);
-		--graf: #f5f5f5;
+		--graf: #2f8ff0;
 	}
 	.nav.aktivni { box-shadow: none; }
 }
@@ -78,11 +78,11 @@ main { margin-left: 248px; position: relative; min-height: 100vh; padding-top: 5
 .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .dva { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .tabulka { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tabulka td { padding: 7px 0; border-bottom: 1px solid var(--linka); }
+.tabulka td { height: 48px; padding: 0; vertical-align: middle; border-bottom: 1px solid var(--linka); line-height: 1.3; }
 .tabulka tr:last-child td { border-bottom: 0; }
 .tabulka td.pr { text-align: right; color: var(--sede); font-variant-numeric: tabular-nums; }
 .tabulka .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--sede); padding-right: 10px; white-space: nowrap; }
-.pruh { height: 6px; border-radius: 3px; background: var(--zluta); margin-top: 4px; }
+.pruh { height: 5px; border-radius: 3px; background: var(--graf); margin-top: 4px; }
 .lide { display: flex; flex-wrap: wrap; gap: 8px; }
 .clovek { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--linka); border-radius: 999px; cursor: pointer; background: var(--pole); }
 .clovek .av { width: 24px; height: 24px; border-radius: 50%; background: var(--av); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
@@ -104,7 +104,7 @@ select.pole { -webkit-appearance: none; appearance: none; }
 .chip.aktivni { background: var(--hl-bg); color: var(--hl-fg); border-color: var(--hl-bg); }
 .chip .n { opacity: .6; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .seznam { background: var(--karta); border: 1px solid var(--linka); border-radius: 14px; overflow: hidden; }
-.pr-radek { display: grid; grid-template-columns: 1fr 150px 130px 32px; gap: 12px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--linka); cursor: pointer; }
+.pr-radek { display: grid; grid-template-columns: 1fr 150px 130px 32px; gap: 12px; align-items: center; padding: 5px 14px; min-height: 38px; border-bottom: 1px solid var(--linka); cursor: pointer; }
 .pr-radek:hover { background: var(--mekke); }
 .pr-radek:last-child { border-bottom: 0; }
 .termin { display: inline-flex; align-items: center; gap: 4px; justify-self: start; height: 22px; box-sizing: border-box; font-size: 12px; line-height: 1; font-weight: 600; padding: 0 8px; border-radius: 6px; border: 1px solid var(--linka); color: var(--sede); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -118,7 +118,7 @@ select.pole { -webkit-appearance: none; appearance: none; }
 .razeni span { cursor: pointer; padding: 4px 8px; border-radius: 6px; }
 .razeni span.aktivni { background: var(--karta); color: var(--text); box-shadow: 0 0 0 1px var(--linka); }
 .pr-nazev { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; }
-.pr-kontakt { color: var(--sede); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-kontakt { color: var(--sede); font-size: 11.5px; line-height: 1.2; margin-top: -1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pr-resitel { color: var(--sede); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stav-sel { font: 600 12px inherit; font-family: inherit; border: 0; border-radius: 999px; padding: 5px 10px; cursor: pointer; -webkit-appearance: none; appearance: none; width: 100%; text-align: center; }
 .st-Poptavky { background: var(--vyber); color: var(--vyber-text); }
@@ -130,7 +130,7 @@ select.pole { -webkit-appearance: none; appearance: none; }
 .pr-detail { padding: 4px 16px 16px 16px; border-bottom: 1px solid var(--linka); background: var(--mekke); font-size: 13px; }
 .pr-detail .popis-ulohy { max-height: 320px; overflow: auto; -webkit-user-select: text; user-select: text; line-height: 1.55; }
 .pr-detail .popis-ulohy p { margin: 0 0 6px; }
-.ikona-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: var(--sede); }
+.ikona-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; color: var(--sede); }
 .ikona-btn:hover { background: var(--hover); color: var(--text); }
 .web-stitek { display: inline-flex; align-items: center; height: 22px; box-sizing: border-box; vertical-align: middle; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 0 7px; border-radius: 6px; background: var(--zluta); color: #3a2a00; margin-left: 6px; vertical-align: 1px; }
 .avatar { position: relative; width: 24px; height: 24px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; background: var(--neutral); overflow: hidden; vertical-align: middle; }

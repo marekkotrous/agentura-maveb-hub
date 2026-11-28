@@ -1,8 +1,26 @@
 {
-	"verze": "1.12.1",
+	"verze": "1.12.2",
 	"soubor": "dist/hub.js",
-	"sha256": "0be5fd45ad546de31ee162de8661726ce6a4aecd2cbfce849ed5d387292d8594",
+	"sha256": "b23183fcffc61db9e2b7da2191d508b522e05778587ce218e14e5719566db7a1",
 	"historie": [
+		{
+			"verze": "1.12.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Dashboard: graf i pruhy u nejčastějších klientů jsou v modré maveb #0071e3."
+				],
+				[
+					"upraveno",
+					"Řádky v tabulkách Nejčastější klienti a Poslední zakázky mají stejnou výšku."
+				],
+				[
+					"upraveno",
+					"Kompaktnější řádky v Poptávkách."
+				]
+			]
+		},
 		{
 			"verze": "1.12.1",
 			"datum": "2026-11-28",
