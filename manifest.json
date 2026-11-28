@@ -1,8 +1,18 @@
 {
-	"verze": "1.15.2",
+	"verze": "1.16.0",
 	"soubor": "dist/hub.js",
-	"sha256": "a1c2c67c3e9f668391dbf5c47e1332882ec303fde159e80ae5250d66fb305157",
+	"sha256": "0f63351f24e950122dcc079560d9aa4cf6c1bd51d9661864288fd0dd106d7df1",
 	"historie": [
+		{
+			"verze": "1.16.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Nastavení → Štítek Grafika u starších projektů: najde projekty bez štítku pojmenované KLIENT / Název / 0001-26 (i archivované), ukáže seznam a po potvrzení jim přidá štítek Grafika"
+				]
+			]
+		},
 		{
 			"verze": "1.15.2",
 			"datum": "2026-11-28",

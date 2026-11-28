@@ -588,6 +588,13 @@ html.tmavy .oko i { background: #fff; }
 			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="kratke">Uložit</button></div>
 			<div class="stav" id="st-kratke"></div>
 		</div>
+		<div class="karta">
+			<label class="popis">Štítek Grafika u starších projektů</label>
+			<div class="napoveda" style="margin:0 0 10px">Najde ve Freelu projekty bez štítku pojmenované podle pravidla <b>KLIENT / Název projektu / 0001-26</b> (i archivované) a přidá jim veřejný štítek Grafika. Nejdřív ukáže seznam, nic se nezmění bez potvrzení.</div>
+			<div id="gfSeznam"></div>
+			<div class="tlacitka"><button class="tlacitko" id="gfNajit">Najít projekty</button><button class="tlacitko hlavni skryte" id="gfPridat">Přidat štítek</button></div>
+			<div class="stav" id="st-gf"></div>
+		</div>
 	</div>
 </section>
 
@@ -981,6 +988,38 @@ html.tmavy .oko i { background: #fff; }
 	$('kdNovy').addEventListener('click', function () {
 		if (!K.detail || !K.detail.klient) return;
 		resetFormular(); S.predvyber = K.detail.klient; ukaz('novy');
+	});
+
+
+	/* ── údržba: štítek Grafika ── */
+	var GF = [];
+	$('gfNajit').addEventListener('click', function () {
+		$('gfNajit').disabled = true; stav('gf', 'Procházím projekty ve Freelu bez štítku…');
+		$('gfSeznam').innerHTML = ''; $('gfPridat').classList.add('skryte');
+		hub('stitekNahled').then(function (r) {
+			$('gfNajit').disabled = false; GF = r.kandidati;
+			var arch = GF.filter(function (p) { return p.archiv; }).length;
+			stav('gf', GF.length ? 'Nalezeno ' + GF.length + ' projektů (z toho ' + arch + ' archivovaných) z ' + r.bezStitku + ' projektů bez štítku. Zkontroluj seznam a potvrď.' : 'Žádný projekt bez štítku podle pravidla nenalezen.', GF.length ? null : true);
+			$('gfSeznam').innerHTML = GF.length ? '<div style="max-height:260px;overflow:auto;border:1px solid var(--linka);border-radius:10px;margin-bottom:6px"><table class="tabulka">' +
+				GF.map(function (p) { return '<tr><td style="height:34px;padding:0 12px">' + esc(p.name) + (p.archiv ? '<span class="znacka-mala spi">archiv</span>' : '') + '</td></tr>'; }).join('') + '</table></div>' : '';
+			$('gfPridat').textContent = 'Přidat štítek Grafika (' + GF.length + ')';
+			$('gfPridat').classList.toggle('skryte', !GF.length);
+		}, function (e) { $('gfNajit').disabled = false; stav('gf', e.chyba, false); });
+	});
+	$('gfPridat').addEventListener('click', function () {
+		var ids = GF.map(function (p) { return p.id; }), hotovo = 0, chyb = 0, i = 0;
+		$('gfPridat').disabled = true; $('gfNajit').disabled = true;
+		(function dalsi() {
+			if (i >= ids.length) {
+				$('gfPridat').disabled = false; $('gfNajit').disabled = false; $('gfPridat').classList.add('skryte');
+				stav('gf', 'Hotovo: štítek Grafika přidán u ' + hotovo + ' projektů' + (chyb ? ', ' + chyb + ' se nepodařilo (detaily v logu)' : '') + '.', !chyb);
+				K.nacteno = false; return;
+			}
+			var davka = ids.slice(i, i + 15); i += 15;
+			stav('gf', 'Přidávám štítek… ' + Math.min(i, ids.length) + ' / ' + ids.length);
+			hub('stitekPridej', { ids: davka }).then(function (r) { hotovo += r.ok; chyb += r.chyby.length; dalsi(); },
+				function (e) { $('gfPridat').disabled = false; $('gfNajit').disabled = false; stav('gf', 'Zastaveno po ' + hotovo + ' projektech: ' + e.chyba, false); });
+		})();
 	});
 
 	/* ── nastavení ── */

@@ -1151,6 +1151,41 @@ function mavebHub(ctx) {
 		return 'štítek ' + nazev;
 	}
 
+	// Údržba: projekty bez štítku pojmenované podle pravidla KLIENT / Název projektu / 0001-26 dostanou štítek Grafika
+	var VZOR_ZAKAZKY = /^[^\/]+\/.+\/\s*\d{4}-\d{2}\s*$/;
+	var STITEK_ID = null;
+	function stitekNahled() {
+		var bez = freeloStrankovane('/all-projects?tags[]=without', 'projects');
+		var uzMa = {};
+		freeloStrankovane('/all-projects?tags[]=' + encodeURIComponent(STITEK_PROJEKTU), 'projects').forEach(function (p) { uzMa[p.id] = 1; });
+		var kandidati = bez.filter(function (p) {
+			var st = p.state && (p.state.state || p.state);
+			return !uzMa[p.id] && st !== 'template' && VZOR_ZAKAZKY.test(String(p.name || ''));
+		}).map(function (p) {
+			var st = p.state && (p.state.state || p.state);
+			return { id: p.id, name: p.name, archiv: st === 'archived' };
+		});
+		return { kandidati: kandidati, bezStitku: bez.length };
+	}
+	function stitekPridej(ids) {
+		if (!STITEK_ID) {
+			var r = freelo('GET', '/project-labels/find-available');
+			var vse = r.labels || (r.data && r.data.labels) || [];
+			var st = vse.filter(function (l) { return String(l.name || '').trim().toLowerCase() === STITEK_PROJEKTU.toLowerCase(); })[0];
+			if (!st || !st.id) throw new Error('Veřejný štítek „' + STITEK_PROJEKTU + '“ jsem mezi dostupnými štítky nenašel.');
+			STITEK_ID = st.id;
+		}
+		var ok = 0, chyby = [];
+		ids.forEach(function (id) {
+			try { freelo('POST', '/project-labels/add-to-project/' + id, { id: STITEK_ID }); ok++; }
+			catch (e) { chyby.push(id + ': ' + e.message); }
+		});
+		try { sh('rm -f ' + q(DIR + '/projekty.json')); } catch (e) { }
+		KLIENTI_DATA = null;
+		if (chyby.length) log('štítek Grafika: ' + chyby.join('; '));
+		return { ok: ok, chyby: chyby };
+	}
+
 	/* ── Poptávky (projekt Mavebáci / Poptávky služeb ve Freelu, plní je plugin z webu) ── */
 
 	var POPTAVKY_PROJEKT = 105836;
@@ -1567,6 +1602,8 @@ function mavebHub(ctx) {
 		if (akce === 'prehled') return prehled(!!d.obnovit);
 		if (akce === 'poptavky') return poptavky(d.strana || 0);
 		if (akce === 'klienti') return klienti(!!d.obnovit);
+		if (akce === 'stitekNahled') return stitekNahled();
+		if (akce === 'stitekPridej') return stitekPridej(d.ids || []);
 		if (akce === 'klientDetail') return klientDetail(d.id);
 		if (akce === 'poptavkaDetail') return poptavkaDetail(d.id);
 		if (akce === 'poptavkaPresun') {
