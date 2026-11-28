@@ -1,8 +1,26 @@
 {
-	"verze": "1.12.0",
+	"verze": "1.12.1",
 	"soubor": "dist/hub.js",
-	"sha256": "6470fa183b61ef8f747fdae9965114560efc9dbc7da0e38fc8d3fb6f792201a2",
+	"sha256": "0be5fd45ad546de31ee162de8661726ce6a4aecd2cbfce849ed5d387292d8594",
 	"historie": [
+		{
+			"verze": "1.12.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Avatary se zobrazovaly rozbitě (fotka vedle iniciál) – teď je fotka přes celé kolečko."
+				],
+				[
+					"upraveno",
+					"Ze seznamu poptávek zmizel sloupec se stavem (stav ukazuje filtr nahoře). Stav se mění v rozbalené poptávce tlačítky Přesunout do."
+				],
+				[
+					"upraveno",
+					"Štítky, termíny a štítek WEB mají stejnou výšku."
+				]
+			]
+		},
 		{
 			"verze": "1.12.0",
 			"datum": "2026-11-28",
