@@ -1,8 +1,22 @@
 {
-	"verze": "1.5.3",
+	"verze": "1.5.4",
 	"soubor": "dist/hub.js",
-	"sha256": "ba2218222e4ea24da45d850661ede3edc815c6989f9eb38f3693de20ac02f031",
+	"sha256": "9823b15761b6006199513da5327f19bb4e0c664c033a7542b0985e5490294017",
 	"historie": [
+		{
+			"verze": "1.5.4",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Okno Nový projekt nedostávalo data – v aplikaci zůstala po předchozích úpravách stará verze propojení. Odpověď do okna se teď předává bezpečně."
+				],
+				[
+					"opraveno",
+					"Záznam průběhu (log.txt) se opravdu zapisuje."
+				]
+			]
+		},
 		{
 			"verze": "1.5.3",
 			"datum": "2026-11-28",

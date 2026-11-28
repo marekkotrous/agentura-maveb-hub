@@ -206,15 +206,23 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 (function () {
 	'use strict';
 
-	/* ── most do aplikace: požadavky na vlastní schéma eyeshub:// ── */
+	/* ── most do aplikace ── */
+	var poradi = 0, cekajici = {};
+	window.__odpoved = function (o) {
+		if (!o) return;
+		var c = cekajici[o.id]; delete cekajici[o.id];
+		if (!c) return;
+		if (o.ok) c.ok(o.data); else c.chyba(o);
+	};
 	function hub(akce, data) {
 		return new Promise(function (ok, chyba) {
+			var id = ++poradi;
+			cekajici[id] = { ok: ok, chyba: chyba };
 			// nech okno nejdřív překreslit (aplikace během práce stojí)
 			requestAnimationFrame(function () { setTimeout(function () {
-				fetch('eyeshub://app/api/' + akce + '?d=' + encodeURIComponent(JSON.stringify(data || {})), { cache: 'no-store' })
-					.then(function (r) { return r.json(); })
-					.then(function (o) { if (o.ok) ok(o.data); else chyba(o); },
-						function (e) { chyba({ chyba: 'Spojení s aplikací selhalo: ' + e }); });
+				try {
+					window.webkit.messageHandlers.hub.postMessage(JSON.stringify({ id: id, akce: akce, data: data || {} }));
+				} catch (e) { delete cekajici[id]; chyba({ chyba: 'Spojení s aplikací selhalo: ' + e }); }
 			}, 30); });
 		});
 	}

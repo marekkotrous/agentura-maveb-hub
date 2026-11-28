@@ -775,66 +775,43 @@ function mavebHub(ctx) {
 
 	// Otevře okno s HTML a čeká, dokud se nezavře. obsluha(akce, data, stav) vyřizuje zprávy ze stránky.
 	function log(t) {
-		try {
-			var p = DIR + '/log.txt';
-			var stary = cti(p) || '';
-			if (stary.length > 200000) stary = stary.slice(-100000);
-			zapis(p, stary + new Date().toISOString() + '  ' + t + '\n');
-		} catch (e) { }
+		try { sh('/bin/echo ' + q(new Date().toISOString() + '  ' + t) + ' >> ' + q(DIR + '/log.txt')); } catch (e) { }
 	}
 
 	// Otevře okno s HTML a čeká, dokud se nezavře.
-	// Stránka volá aplikaci přes fetch('eyeshub://api/AKCE?d=JSON') – vlastní URL schéma, bez blocků/callbacků.
+	// Stránka posílá zprávy přes window.webkit.messageHandlers.hub, odpověď jde zpět přes evaluateJavaScript
+	// (completion handler musí být skutečná JS funkce – null/nil shodí aplikaci).
 	function okno(html, titulek, sirka, vyska, obsluha) {
 		ObjC.import('Cocoa');
 		ObjC.import('WebKit');
 		var stav = { win: null, web: null, html: html, zavreno: false };
 		var trida = 'EyesHubMost' + Date.now() + Math.floor(Math.random() * 1000);
-
-		function odpovez(ukol, telo) {
-			var data = $.NSString.alloc.initWithUTF8String(telo).dataUsingEncoding($.NSUTF8StringEncoding);
-			var odp = $.NSHTTPURLResponse.alloc.initWithURLStatusCodeHTTPVersionHeaderFields(
-				ukol.request.URL, 200, 'HTTP/1.1',
-				$({ 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }));
-			ukol.didReceiveResponse(odp);
-			ukol.didReceiveData(data);
-			ukol.didFinish;
-		}
+		var hotovo = function (vysledek, chyba) { };
 
 		ObjC.registerSubclass({
 			name: trida,
 			superclass: 'NSObject',
-			protocols: ['WKURLSchemeHandler', 'NSWindowDelegate'],
+			protocols: ['WKScriptMessageHandler', 'NSWindowDelegate'],
 			methods: {
-				'webView:startURLSchemeTask:': {
+				'userContentController:didReceiveScriptMessage:': {
 					types: ['void', ['id', 'id']],
-					implementation: function (wv, ukol) {
-						var odpoved;
-						var akce = '?';
+					implementation: function (ucc, zprava) {
+						var z = null, odpoved;
 						try {
-							var url = ukol.request.URL.absoluteString.js;
-							var m = url.match(/^eyeshub:\/\/app\/api\/([\w-]+)(?:\?d=(.*))?$/);
-							if (!m) throw new Error('Neplatný požadavek: ' + url);
-							akce = m[1];
-							var d = m[2] ? JSON.parse(decodeURIComponent(m[2])) : {};
-							log('akce ' + akce);
-							odpoved = { ok: true, data: obsluha(akce, d, stav) };
+							z = JSON.parse(ObjC.unwrap(zprava.body));
+							log('akce ' + z.akce);
+							odpoved = { id: z.id, ok: true, data: obsluha(z.akce, z.data || {}, stav) };
 						} catch (e) {
-							log('chyba ' + akce + ': ' + ((e && e.message) || e));
-							odpoved = { ok: false, chyba: String((e && e.message) || e) };
+							log('chyba ' + (z && z.akce) + ': ' + ((e && e.message) || e));
+							odpoved = { id: z && z.id, ok: false, chyba: String((e && e.message) || e) };
 						}
+						if (stav.zavreno) return;
+						$.NSApp.activateIgnoringOtherApps(true);
+						stav.win.makeKeyAndOrderFront(null);
 						try {
-							odpovez(ukol, JSON.stringify(odpoved === undefined ? { ok: true } : odpoved));
+							stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved(' + JSON.stringify(odpoved === undefined ? null : odpoved) + ');1', hotovo);
 						} catch (e) { log('odpověď selhala: ' + e); }
-						if (!stav.zavreno) {
-							$.NSApp.activateIgnoringOtherApps(true);
-							stav.win.makeKeyAndOrderFront(null);
-						}
 					}
-				},
-				'webView:stopURLSchemeTask:': {
-					types: ['void', ['id', 'id']],
-					implementation: function () { }
 				},
 				'windowWillClose:': {
 					types: ['void', ['id']],
@@ -844,166 +821,6 @@ function mavebHub(ctx) {
 		});
 		var most = $[trida].alloc.init;
 		stav.most = most;
-		var cfg = $.WKWebViewConfiguration.alloc.init;
-		cfg.setURLSchemeHandlerForURLScheme(most, 'eyeshub');
-		var ramec = $.NSMakeRect(0, 0, sirka, vyska);
-		var win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(ramec, 1 | 2 | 4 | 8, 2, false);
-		win.title = titulek;
-		win.releasedWhenClosed = false;
-		win.minSize = $.NSMakeSize(560, 520);
-		win.delegate = most;
-		var web = $.WKWebView.alloc.initWithFrameConfiguration(ramec, cfg);
-		web.autoresizingMask = 2 | 16;
-		win.contentView = web;
-		web.loadHTMLStringBaseURL(html, $.NSURL.URLWithString('eyeshub://app/'));
-		stav.win = win;
-		stav.web = web;
-		hlavniMenu();
-		$.NSApp.setActivationPolicy(0);
-		win.center;
-		$.NSApp.activateIgnoringOtherApps(true);
-		win.makeKeyAndOrderFront(null);
-		log('okno otevřeno: ' + titulek);
-		$.NSApp.runModalForWindow(win);
-		log('okno zavřeno');
-		win.orderOut(null);
-	}
-
-	/* ── Nový projekt ── */
-
-	// Krátký název klienta pro tabulku, název projektu ve Freelu a SharePoint (IVAR CS spol. s r.o. → IVAR CS).
-	var PRAVNI_FORMA = /[,\s]+(spol\.?\s*s\s*r\.?\s*o\.?|s\.?\s*r\.?\s*o\.?|a\.\s*s\.?|as|k\.\s*s\.?|v\.\s*o\.\s*s\.?|z\.\s*s\.?|z\.\s*ú\.?|o\.\s*p\.\s*s\.?|s\.\s*p\.?|se|gmbh|ltd\.?|inc\.?|llc)\s*$/i;
-	function bezPravniFormy(n) {
-		var t = String(n).trim();
-		for (var i = 0; i < 3; i++) t = t.replace(PRAVNI_FORMA, '').trim();
-		return t.replace(/[,\s]+$/, '') || String(n).trim();
-	}
-
-	function freeloKlient(k) {
-		var vsichni = freeloStrankovane('/clients', 'clients');
-		var ico = String(k.registration_no || '').replace(/\s/g, '');
-		var nalez = vsichni.filter(function (c) {
-			return ico ? String(c.company_id || '').replace(/\s/g, '') === ico : false;
-		})[0] || vsichni.filter(function (c) {
-			return String(c.company || c.name || '').trim().toLowerCase() === String(k.name).trim().toLowerCase();
-		})[0];
-		if (nalez) return nalez.id;
-		var telo = {
-			company: k.name,
-			company_id: ico || null,
-			company_tax_id: k.vat_no || null,
-			street: k.street || null,
-			town: k.city || null,
-			zip: k.zip || null,
-			email: k.email || null
-		};
-		try {
-			var r = freelo('POST', '/clients', telo);
-			return r.id || (r.client && r.client.id) || (r.data && r.data.id);
-		} catch (e) {
-			if (e.kod === 409 && e.data && e.data.existing_client_id) return e.data.existing_client_id;
-			throw e;
-		}
-	}
-
-	/* ── Klienti z Fakturoidu (mezipaměť, aby byl našeptávač okamžitý) ── */
-
-	function zkratKlienta(k) {
-		return {
-			id: k.id, name: k.name, ico: k.registration_no || '', dic: k.vat_no || '',
-			street: k.street || '', city: k.city || '', zip: k.zip || '', email: k.email || '', type: k.type || 'customer'
-		};
-	}
-
-	function klientiZFakturoidu() {
-		var cesta = DIR + '/klienti.json';
-		var cache = null;
-		try { cache = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
-		var ted = new Date().toISOString();
-		var mapa = {};
-		if (cache && cache.klienti && cache.sync) {
-			cache.klienti.forEach(function (k) { mapa[k.id] = k; });
-			for (var p = 1; p <= 20; p++) {
-				var d = fakturoid('/accounts/' + N.fakturoid.slug + '/subjects.json?updated_since=' + encodeURIComponent(cache.sync) + '&page=' + p) || [];
-				d.forEach(function (k) { mapa[k.id] = zkratKlienta(k); });
-				if (d.length < 40) break;
-			}
-		} else {
-			fakturoidKlienti().forEach(function (k) { mapa[k.id] = zkratKlienta(k); });
-		}
-		var klienti = Object.keys(mapa).map(function (i) { return mapa[i]; }).filter(function (k) { return k.type !== 'supplier'; });
-		zapis(cesta, JSON.stringify({ sync: ted, klienti: klienti }));
-		return klienti;
-	}
-
-	function aresKlient(ico) {
-		ico = ('0000000' + String(ico).replace(/\s/g, '')).slice(-8);
-		var a = http('GET', 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/' + ico);
-		if (a.kod === 404) throw new Error('IČO ' + ico + ' v registru ARES není. Zkontroluj ho, nebo vyplň údaje ručně.');
-		if (a.kod !== 200 || !a.data) throw new Error('ARES teď neodpovídá (' + a.kod + '). Vyplň údaje ručně.');
-		var s = a.data.sidlo || {};
-		var cislo = [s.cisloDomovni, s.cisloOrientacni].filter(Boolean).join('/');
-		return {
-			ico: ico, name: a.data.obchodniJmeno || '', dic: a.data.dic || '',
-			street: ((s.nazevUlice || s.nazevCastiObce || s.nazevObce || '') + ' ' + cislo).trim(),
-			city: s.nazevObce || '', zip: s.psc ? String(s.psc) : ''
-		};
-	}
-
-	/* ── Okno aplikace (WebKit) ── */
-
-	function hlavniMenu() {
-		var hlavni = $.NSMenu.alloc.init;
-		var aplikace = $.NSMenuItem.alloc.init;
-		hlavni.addItem(aplikace);
-		var am = $.NSMenu.alloc.init;
-		am.addItemWithTitleActionKeyEquivalent('Ukončit ' + NAZEV, 'terminate:', 'q');
-		aplikace.submenu = am;
-		var upravy = $.NSMenuItem.alloc.init;
-		hlavni.addItem(upravy);
-		var um = $.NSMenu.alloc.initWithTitle('Úpravy');
-		[['Zpět', 'undo:', 'z'], ['Vyjmout', 'cut:', 'x'], ['Kopírovat', 'copy:', 'c'], ['Vložit', 'paste:', 'v'], ['Vybrat vše', 'selectAll:', 'a']]
-			.forEach(function (i) { um.addItemWithTitleActionKeyEquivalent(i[0], i[1], i[2]); });
-		upravy.submenu = um;
-		$.NSApp.mainMenu = hlavni;
-	}
-
-	// Otevře okno s HTML a čeká, dokud se nezavře. obsluha(akce, data, stav) vyřizuje zprávy ze stránky.
-	function okno(html, titulek, sirka, vyska, obsluha) {
-		ObjC.import('Cocoa');
-		ObjC.import('WebKit');
-		var stav = { win: null, web: null, html: html };
-		var trida = 'EyesHubMost' + Date.now() + Math.floor(Math.random() * 1000);
-		ObjC.registerSubclass({
-			name: trida,
-			superclass: 'NSObject',
-			protocols: ['WKScriptMessageHandler', 'NSWindowDelegate'],
-			methods: {
-				'userContentController:didReceiveScriptMessage:': {
-					types: ['void', ['id', 'id']],
-					implementation: function (ucc, zprava) {
-						var z;
-						try { z = JSON.parse(ObjC.unwrap(zprava.body)); } catch (e) { return; }
-						var odpoved;
-						try {
-							odpoved = { id: z.id, ok: true, data: obsluha(z.akce, z.data || {}, stav) };
-						} catch (e) {
-							odpoved = { id: z.id, ok: false, chyba: String((e && e.message) || e) };
-						}
-						if (!stav.zavreno) {
-							$.NSApp.activateIgnoringOtherApps(true);
-							stav.win.makeKeyAndOrderFront(null);
-						}
-						if (stav.web) stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved && window.__odpoved(' + JSON.stringify(odpoved) + ');void 0', $());
-					}
-				},
-				'windowWillClose:': {
-					types: ['void', ['id']],
-					implementation: function () { $.NSApp.stopModal; }
-				}
-			}
-		});
-		var most = $[trida].alloc.init;
 		var cfg = $.WKWebViewConfiguration.alloc.init;
 		cfg.userContentController.addScriptMessageHandlerName(most, 'hub');
 		var ramec = $.NSMakeRect(0, 0, sirka, vyska);
@@ -1023,7 +840,9 @@ function mavebHub(ctx) {
 		win.center;
 		$.NSApp.activateIgnoringOtherApps(true);
 		win.makeKeyAndOrderFront(null);
+		log('okno otevřeno: ' + titulek + ' (verze ' + ctx.verze + ')');
 		$.NSApp.runModalForWindow(win);
+		log('okno zavřeno');
 		win.orderOut(null);
 	}
 
@@ -1106,7 +925,7 @@ function mavebHub(ctx) {
 			return true;
 		}
 		if (akce === 'otevri') { app.openLocation(d.url); return true; }
-		if (akce === 'znovu') { stav.web.loadHTMLStringBaseURL(stav.html, $.NSURL.URLWithString('eyeshub://app/')); return true; }
+		if (akce === 'znovu') { stav.web.loadHTMLStringBaseURL(stav.html, $()); return true; }
 		if (akce === 'zavrit') { stav.zavreno = true; stav.win.close; return true; }
 		throw new Error('Neznámá akce: ' + akce);
 	}
