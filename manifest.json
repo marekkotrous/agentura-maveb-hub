@@ -1,9 +1,19 @@
 {
-	"verze": "1.22.5",
+	"verze": "1.22.6",
 	"soubor": "dist/hub.js",
-	"sha256": "77d89d076ef970519c3bec8c669b7cc934f23d3f1ecff38dfda142e1cfb41dd5",
-	"podpis": "MEYCIQC08smmMHkYNax2aKVFhlEcTEuQZLyIjpl8aNKkEzXyegIhAMmRwrMHJHzkXwVrZAA58CPrz6/T6b+vyvbdg32OhGgA",
+	"sha256": "144d3ef26699dd27e18c0f08bf68469873abd509b13dd915cb06fae19e50c41d",
+	"podpis": "MEUCIGP8bCxcyRDv2jm5Nic9REb/TY5lVVMeF1wio0mMQ+f4AiEArEyDXiex7ma95HmBf1xj9W9AXKA4ffO15jM2R4P8EHM=",
 	"historie": [
+		{
+			"verze": "1.22.6",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Připomínky: pošta se ukládá do mezipaměti, při další kontrole se ze serveru dotahují jen nové e-maily od poslední kontroly a vlákna se nenačítají znovu"
+				]
+			]
+		},
 		{
 			"verze": "1.22.5",
 			"datum": "2026-11-29",
