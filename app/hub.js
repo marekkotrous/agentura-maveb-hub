@@ -891,11 +891,23 @@ function mavebHub(ctx) {
 				},
 				'windowWillEnterFullScreen:': {
 					types: ['void', ['id']],
-					implementation: function () { try { stav.win.toolbar = $(); } catch (e) { log('fs toolbar: ' + e); } }
+					implementation: function () { try { stav.win.toolbar = $(); } catch (e) { log('fs toolbar: ' + e); } trida_fs(true); }
+				},
+				'windowWillExitFullScreen:': {
+					types: ['void', ['id']],
+					implementation: function () { trida_fs(false); }
 				},
 				'windowDidExitFullScreen:': {
 					types: ['void', ['id']],
-					implementation: function () { pridejListu(); }
+					implementation: function () { pridejListu(); rozmistiTlacitka(); }
+				},
+				'windowDidResize:': {
+					types: ['void', ['id']],
+					implementation: function () { rozmistiTlacitka(); }
+				},
+				'windowDidBecomeKey:': {
+					types: ['void', ['id']],
+					implementation: function () { rozmistiTlacitka(); }
 				},
 				'windowWillClose:': {
 					types: ['void', ['id']],
@@ -923,6 +935,27 @@ function mavebHub(ctx) {
 				stav.win.toolbar = lista;
 				stav.win.toolbarStyle = 3; // NSWindowToolbarStyleUnified
 			} catch (e) { log('toolbar: ' + e); }
+		}
+		// tlačítka okna jako v aplikaci Claude: odsazená 20 px zleva a svisle na střed 52px záhlaví
+		function rozmistiTlacitka() {
+			try {
+				if (!stav.win || (stav.win.styleMask & 16384)) return; // v celé obrazovce nic
+				var vyskaOkna = stav.win.frame.size.height;
+				for (var i = 0; i < 3; i++) {
+					var b = stav.win.standardWindowButton(i);
+					if (!b || b.isNil()) continue;
+					var sv = b.superview;
+					var bh = b.frame.size.height;
+					var p = sv.convertPointFromView($.NSMakePoint(0, vyskaOkna - 26), $());
+					var y = p.y - bh / 2; // střed tlačítka na středu záhlaví (platí pro obrácené i běžné souřadnice)
+					b.setFrameOrigin($.NSMakePoint(20 + i * 20, Math.round(y)));
+				}
+			} catch (e) { log('tlačítka okna: ' + e); }
+		}
+		function trida_fs(ano) {
+			try {
+				stav.web.evaluateJavaScriptCompletionHandler("document.documentElement.classList." + (ano ? 'add' : 'remove') + "('fs');1", hotovo);
+			} catch (e) { log('fs třída: ' + e); }
 		}
 		stav.win = win;
 		pridejListu();
@@ -954,7 +987,7 @@ function mavebHub(ctx) {
 		});
 		var tah = $[tahTrida].alloc.initWithFrame($.NSMakeRect(248, vyska - 52, sirka - 248, 52));
 		tah.autoresizingMask = 2 | 8; // šířka se natahuje, drží se horního okraje
-		var tahMenu = $[tahTrida].alloc.initWithFrame($.NSMakeRect(120, vyska - 52, 128, 52)); // za tlačítkem sbalení menu
+		var tahMenu = $[tahTrida].alloc.initWithFrame($.NSMakeRect(124, vyska - 52, 124, 52)); // za tlačítkem sbalení menu
 		tahMenu.autoresizingMask = 8;
 		obal.addSubview(tah);
 		obal.addSubview(tahMenu);
@@ -971,6 +1004,7 @@ function mavebHub(ctx) {
 		if (!$.NSUserDefaults.standardUserDefaults.objectForKey('NSWindow Frame EyesHubOkno')) win.center;
 		$.NSApp.activateIgnoringOtherApps(true);
 		win.makeKeyAndOrderFront(null);
+		rozmistiTlacitka();
 		log('okno otevřeno: ' + titulek + ' (verze ' + ctx.verze + ')');
 		$.NSApp.runModalForWindow(win);
 		log('okno zavřeno');

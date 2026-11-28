@@ -41,7 +41,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .appka { min-height: 100vh; }
 html { --menu: 248px; }
 html.sbalene { --menu: 68px; }
-aside { position: fixed; left: 0; top: 0; bottom: 0; width: var(--menu); padding-top: 52px !important; transition: width .18s ease; overflow: hidden; background: var(--panel); border-right: 1px solid var(--linka); display: flex; flex-direction: column; padding: 18px 12px 14px; z-index: 20; }
+aside { position: fixed; left: 0; top: 0; bottom: 0; width: var(--menu); padding-top: 60px !important; transition: width .18s ease; overflow: hidden; background: var(--panel); border-right: 1px solid var(--linka); display: flex; flex-direction: column; padding: 18px 12px 14px; z-index: 20; }
 .znacka { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font-weight: 700; font-size: 15px; }
 .nav { white-space: nowrap; display: flex; align-items: center; gap: 9px; padding: 5px 10px; font-size: 13.5px; border-radius: 8px; cursor: pointer; color: var(--text); font-weight: 500; }
 .nav:hover { background: var(--hover); }
@@ -59,7 +59,10 @@ aside { position: fixed; left: 0; top: 0; bottom: 0; width: var(--menu); padding
 .logo .l1 { fill: #000; } .logo .l2 { fill: #fff; }
 html.tmavy .logo .l1 { fill: #fff; } html.tmavy .logo .l2 { fill: #000; }
 .menu-hlava b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
-.sbal { position: fixed; top: 12px; left: 84px; z-index: 30; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--sede); cursor: pointer; flex: none; }
+.sbal { position: fixed; top: 12px; left: 86px; transition: left .18s ease; z-index: 30; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--sede); cursor: pointer; flex: none; }
+aside::before { content: ''; position: absolute; top: 51px; left: 0; right: 0; height: 1px; background: var(--linka); }
+html.fs .sbal { left: 18px; }
+html.fs.sbalene .horni { padding-left: 24px; }
 .sbal:hover { background: var(--hover); color: var(--text); }
 .menu-sekce { border-top: 1px solid var(--linka); padding: 8px 0; }
 aside > .menu-sekce:first-of-type { border-top: 0; padding-top: 4px; }

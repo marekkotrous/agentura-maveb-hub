@@ -1,8 +1,18 @@
 {
-	"verze": "1.14.1",
+	"verze": "1.14.2",
 	"soubor": "dist/hub.js",
-	"sha256": "3441ede454008ec96f073ddad1f25333c10b4ea6981e6c86994210ca4035c567",
+	"sha256": "b4aa6fb3789116a3e01061ef7b7e4cbcf38e9f326a266f88a9e176755ee61964",
 	"historie": [
+		{
+			"verze": "1.14.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Tlačítka okna jako v aplikaci Claude – odsazená a svisle na středu záhlaví; linka záhlaví vede i přes menu; v celé obrazovce se ikona sbalení posune na místo tlačítek"
+				]
+			]
+		},
 		{
 			"verze": "1.14.1",
 			"datum": "2026-11-28",
