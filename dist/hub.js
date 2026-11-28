@@ -799,7 +799,7 @@ function mavebHub(ctx) {
 							$.NSApp.activateIgnoringOtherApps(true);
 							stav.win.makeKeyAndOrderFront(null);
 						}
-						if (stav.web) stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved && window.__odpoved(' + JSON.stringify(odpoved) + ')', null);
+						if (stav.web) stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved && window.__odpoved(' + JSON.stringify(odpoved) + ');void 0', $());
 					}
 				},
 				'windowWillClose:': {

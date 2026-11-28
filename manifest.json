@@ -1,8 +1,18 @@
 {
-	"verze": "1.5.0",
+	"verze": "1.5.1",
 	"soubor": "dist/hub.js",
-	"sha256": "87bca3f7542b7c7f8fbd9a8ab4be1ffc1a59f8b8d98378042eaa7c66709a5fa8",
+	"sha256": "ed170b58b53a89239f13d90734fd7e8db5d0d3df3f12d8015390a5408402c0ad",
 	"historie": [
+		{
+			"verze": "1.5.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Okno Nový projekt padalo hned při načítání (chyba v předávání odpovědi do okna)."
+				]
+			]
+		},
 		{
 			"verze": "1.5.0",
 			"datum": "2026-11-28",
