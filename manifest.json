@@ -1,8 +1,22 @@
 {
-	"verze": "1.3.0",
+	"verze": "1.4.0",
 	"soubor": "app/hub.js",
-	"sha256": "287fa2d068a49261653ad1916fc7b888326cbee512e97630c9af2a0869ed2cba",
+	"sha256": "2e16d9b5d6b9cdac8f309ab26658d59647488bcc0118fc3a307417cd126fe336",
 	"historie": [
+		{
+			"verze": "1.4.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Výběr klienta: místo dlouhého seznamu vyhledávání podle názvu nebo IČO ve Fakturoidu."
+				],
+				[
+					"pridano",
+					"Nový klient: podle IČO se dotáhnou údaje z ARES (název, adresa, DIČ) a klient se založí ve Fakturoidu. Soukromou osobu jde založit i bez IČO."
+				]
+			]
+		},
 		{
 			"verze": "1.3.0",
 			"datum": "2026-11-28",

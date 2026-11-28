@@ -15,7 +15,6 @@ function mavebHub(ctx) {
 	var MS_SCOPE = 'offline_access Files.ReadWrite.All Sites.ReadWrite.All';
 	var VYCHOZI_EXCEL = $.NSHomeDirectory().js + '/Library/CloudStorage/OneDrive-maveb.medias.r.o/Agentura maveb/Čísla projektů.xlsx';
 	var VYCHOZI_SABLONA = 527290; // Grafické studio: Nový projekt
-	var JINY_KLIENT = '➕ Klient není ve Fakturoidu – napíšu název';
 
 	/* ── Pomocné funkce ── */
 
@@ -153,7 +152,7 @@ function mavebHub(ctx) {
 	/* ── Fakturoid ── */
 
 	var fakturoidToken = null;
-	function fakturoid(cesta) {
+	function fakturoidPrihlas() {
 		if (!fakturoidToken) {
 			var r = http('POST', FAKTUROID + '/oauth/token', {
 				headers: ['Authorization: Basic ' + base64(N.fakturoid.clientId + ':' + klicCti('fakturoid'), true)],
@@ -164,8 +163,23 @@ function mavebHub(ctx) {
 			}
 			fakturoidToken = r.data.access_token;
 		}
+		return fakturoidToken;
+	}
+
+	function fakturoid(cesta) {
+		fakturoidPrihlas();
 		var o = http('GET', FAKTUROID + cesta, { headers: ['Authorization: Bearer ' + fakturoidToken] });
 		if (o.kod < 200 || o.kod >= 300) throw new Error('Fakturoid vrátil chybu ' + o.kod + '.');
+		return o.data;
+	}
+
+	function fakturoidPost(cesta, telo) {
+		fakturoidPrihlas();
+		var o = http('POST', FAKTUROID + cesta, { headers: ['Authorization: Bearer ' + fakturoidToken], json: telo });
+		if (o.kod < 200 || o.kod >= 300) {
+			var m = o.data && o.data.errors ? JSON.stringify(o.data.errors) : '';
+			throw new Error('Fakturoid klienta nezaložil (' + o.kod + '). ' + m);
+		}
 		return o.data;
 	}
 
@@ -644,18 +658,80 @@ function mavebHub(ctx) {
 
 	/* ── Nový projekt ── */
 
+	var HLEDAT_ZNOVU = '🔍 Hledat znovu';
+	var NOVY_KLIENT = '➕ Založit nového klienta';
+
 	function vyberKlienta() {
-		prubeh('Načítám klienty z Fakturoidu…');
-		var klienti = fakturoidKlienti();
-		klienti.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'cs'); });
-		var popisky = klienti.map(function (k) { return k.name + (k.registration_no ? '  ·  IČO ' + k.registration_no : ''); });
-		var v = vyber([JINY_KLIENT].concat(popisky), 'Pro jakého klienta je projekt? (Začni psát název, seznam na něj skočí.)');
-		if (v === JINY_KLIENT) {
-			var n = zeptej('Oficiální název klienta (tak, jak bude v tabulce i ve Freelu):').text;
-			if (!n) throw new Error('Název klienta nesmí být prázdný.');
-			return { name: n };
+		var dotaz = '';
+		while (true) {
+			dotaz = zeptej('Pro jakého klienta je projekt?\n\nNapiš část názvu nebo IČO:', dotaz, false, ['Zrušit', 'Nový klient', 'Hledat']);
+			if (dotaz.tlacitko === 'Nový klient') return novyKlient('');
+			dotaz = dotaz.text;
+			if (!dotaz) continue;
+			prubeh('Hledám ve Fakturoidu…');
+			var nalez = hledejKlienty(dotaz);
+			if (nalez.length === 1 && String(nalez[0].registration_no || '') === dotaz.replace(/\s/g, '')) return nalez[0];
+			var popisky = nalez.map(function (k) { return k.name + (k.registration_no ? '  ·  IČO ' + k.registration_no : ''); });
+			var text = nalez.length ? 'Nalezení klienti pro „' + dotaz + '“:' : 'Pro „' + dotaz + '“ jsem ve Fakturoidu nikoho nenašel.';
+			var v = vyber(popisky.concat([HLEDAT_ZNOVU, NOVY_KLIENT]), text, popisky[0] || HLEDAT_ZNOVU);
+			if (v === HLEDAT_ZNOVU) continue;
+			if (v === NOVY_KLIENT) return novyKlient(dotaz);
+			return nalez[popisky.indexOf(v)];
 		}
-		return klienti[popisky.indexOf(v)];
+	}
+
+	function hledejKlienty(dotaz) {
+		var vysledky = fakturoid('/accounts/' + N.fakturoid.slug + '/subjects/search.json?query=' + encodeURIComponent(dotaz)) || [];
+		// doplňkové hledání bez diakritiky (Fakturoid hledá přesně)
+		if (!vysledky.length && bezDiakritiky(dotaz) !== dotaz) {
+			vysledky = fakturoid('/accounts/' + N.fakturoid.slug + '/subjects/search.json?query=' + encodeURIComponent(bezDiakritiky(dotaz))) || [];
+		}
+		return vysledky.filter(function (k) { return k.type !== 'supplier'; }).slice(0, 30);
+	}
+
+	// Nový klient: podle IČO dotáhne údaje z ARES a založí ho ve Fakturoidu.
+	function novyKlient(predvyplneno) {
+		var ico = /^\d{6,8}$/.test(String(predvyplneno).replace(/\s/g, '')) ? String(predvyplneno).replace(/\s/g, '') : '';
+		ico = zeptej('Nový klient – IČO.\n\nÚdaje o firmě dotáhnu z registru ARES. U soukromé osoby nech prázdné.', ico).text.replace(/\s/g, '');
+		var k = { name: ico ? '' : predvyplneno };
+		if (ico) {
+			if (!/^\d{1,8}$/.test(ico)) throw new Error('IČO musí mít až 8 číslic.');
+			ico = ('0000000' + ico).slice(-8);
+			var existujici = hledejKlienty(ico).filter(function (x) { return String(x.registration_no || '') === ico; })[0];
+			if (existujici) {
+				oznam('Klient s IČO ' + ico + ' už ve Fakturoidu je: ' + existujici.name + '. Použiju ho.');
+				return existujici;
+			}
+			prubeh('Načítám údaje z ARES…');
+			var a = http('GET', 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/' + ico);
+			if (a.kod === 200 && a.data) {
+				var s = a.data.sidlo || {};
+				var cislo = [s.cisloDomovni, s.cisloOrientacni].filter(Boolean).join('/');
+				k = {
+					name: a.data.obchodniJmeno || '',
+					registration_no: ico,
+					vat_no: a.data.dic || '',
+					street: ((s.nazevUlice || s.nazevCastiObce || s.nazevObce || '') + ' ' + cislo).trim(),
+					city: s.nazevObce || '',
+					zip: s.psc ? String(s.psc) : '',
+					country: 'CZ'
+				};
+			} else {
+				oznam('V ARES jsem IČO ' + ico + ' nenašel. Doplň název ručně.');
+				k = { name: '', registration_no: ico };
+			}
+		}
+		k.name = zeptej('Oficiální název klienta:', k.name || '').text;
+		if (!k.name) throw new Error('Název klienta nesmí být prázdný.');
+		k.email = zeptej('E-mail pro faktury (nepovinné):', '').text;
+		oznam('Založím klienta ve Fakturoidu:\n\n' + k.name +
+			(k.registration_no ? '\nIČO ' + k.registration_no : '') + (k.vat_no ? ', DIČ ' + k.vat_no : '') +
+			(k.street ? '\n' + k.street + ', ' + k.zip + ' ' + k.city : '') + (k.email ? '\n' + k.email : ''),
+			['Zrušit', 'Založit klienta']);
+		var telo = { name: k.name, type: 'customer' };
+		['registration_no', 'vat_no', 'street', 'city', 'zip', 'country', 'email'].forEach(function (f) { if (k[f]) telo[f] = k[f]; });
+		var r = fakturoidPost('/accounts/' + N.fakturoid.slug + '/subjects.json', telo);
+		return r;
 	}
 
 	// Krátký název klienta pro tabulku, název projektu ve Freelu a SharePoint (IVAR CS spol. s r.o. → IVAR CS).
