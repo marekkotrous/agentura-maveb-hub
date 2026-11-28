@@ -15,6 +15,7 @@ function mavebHub(ctx) {
 	var MS_SCOPE = 'offline_access Files.ReadWrite.All Sites.ReadWrite.All';
 	var VYCHOZI_EXCEL = $.NSHomeDirectory().js + '/Library/CloudStorage/OneDrive-maveb.medias.r.o/Agentura maveb/Čísla projektů.xlsx';
 	var VYCHOZI_SABLONA = 527290; // Grafické studio: Nový projekt
+	var VYCHOZI_MAJITEL = 37848; // Vašek Blažek – kapitán týmu, projekty se zakládají na jeho tarif
 
 	/* ── Pomocné funkce ── */
 
@@ -905,7 +906,7 @@ function mavebHub(ctx) {
 			var tp = { name: d.kratky + ' / ' + d.nazev + ' / ' + d.cislo, currency_iso: 'CZK' };
 			if (lide.length) tp.users_ids = lide;
 			// projekt patří majiteli šablony (firemní tarif), ne osobnímu účtu toho, kdo ho zakládá
-			if (sablona.owner && sablona.owner.id) tp.project_owner_id = sablona.owner.id;
+			tp.project_owner_id = N.freeloMajitel || VYCHOZI_MAJITEL || (sablona.owner && sablona.owner.id);
 			var p;
 			try {
 				p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, tp);

@@ -1,8 +1,18 @@
 {
-	"verze": "1.5.5",
+	"verze": "1.5.6",
 	"soubor": "dist/hub.js",
-	"sha256": "30d1c45aeba667c5cad63cffea9b8d1934ad4265991dc352f50fdd0a7281e977",
+	"sha256": "56457fa7f95ad9d4ff4af3f3d383ef189db5e2ba852480894491225fd44e23ca",
 	"historie": [
+		{
+			"verze": "1.5.6",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Projekty ve Freelu se zakládají vždy na kapitána Vaška Blažka."
+				]
+			]
+		},
 		{
 			"verze": "1.5.5",
 			"datum": "2026-11-28",
