@@ -551,6 +551,7 @@ html.tmavy .oko i { background: #fff; }
 	<div class="obal">
 		<header><h2>Notifikace</h2><button class="tlacitko" id="ntVse" style="margin-left:auto;padding:6px 12px 6px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">&#xe877;</span>Označit vše jako přečtené</button></header>
 		<div class="napoveda" style="margin:-8px 0 14px">Upozornění, když projekt vyčerpá 75 %, 90 % a 100 % budgetu. Kontroluje se při otevření aplikace a pak každých 20 minut.</div>
+		<div class="filtry" id="ntFiltry"></div>
 		<div class="seznam" id="ntSeznam"></div>
 	</div>
 </section>
@@ -1143,19 +1144,27 @@ html.tmavy .oko i { background: #fff; }
 		}
 	}
 	$('toast').addEventListener('click', function () { $('toast').classList.remove('vid'); ukaz('notifikace'); nactiNotifikace(); });
+	var NT = { filtr: 'neprectene', data: null };
 	function vykresliNotifikace(r) {
+		if (r) NT.data = r; else r = NT.data;
 		aktualizujNotifikace(r.neprectene);
-		$('ntSeznam').innerHTML = r.polozky.length ? r.polozky.map(function (n) {
+		var volba = function (f, text, pocet) {
+			return '<span class="volba' + (NT.filtr === f ? ' aktivni' : '') + '" data-f="' + f + '">' + text + (pocet !== null ? '<span class="pocet">' + pocet + '</span>' : '') + '</span>';
+		};
+		$('ntFiltry').innerHTML = '<span class="segment">' + volba('', 'Bez filtru', null) + volba('neprectene', 'Nepřečtené', r.neprectene) + '</span>';
+		var polozky = NT.filtr ? r.polozky.filter(function (n) { return !n.precteno; }) : r.polozky;
+		$('ntSeznam').innerHTML = polozky.length ? polozky.map(function (n) {
 			var titul = n.prah >= 100 ? 'přečerpal budget' : 'dosáhl <b>' + n.prah + ' %</b> budgetu';
 			return '<div class="notif p' + n.prah + (n.precteno ? ' precteno' : '') + '" data-id="' + esc(n.id) + '" data-freelo="' + n.projekt + '">' +
 				'<div class="ikona-n"><span class="ms">' + (n.prah >= 100 ? '&#xe002;' : '&#xe9e4;') + '</span></div>' +
 				'<div class="telo"><div class="titul"><b>' + esc(n.nazev) + '</b> ' + titul + '</div>' +
 				'<div class="pod">' + String(n.procento).replace('.', ',') + ' % · ' + Math.round(n.naklad).toLocaleString('cs-CZ') + ' / ' + kc(n.budget) + ' · ' + predCasem(n.cas.slice(0, 10)) + ' ' + new Date(n.cas).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</div></div>' +
 				'<span class="tecka-n"></span></div>';
-		}).join('') : '<div class="prazdne" style="padding:24px;text-align:center">Zatím žádné notifikace. Ozvu se, až některý projekt vyčerpá 75 % budgetu.</div>';
+		}).join('') : '<div class="prazdne" style="padding:24px;text-align:center">' + (NT.filtr && r.polozky.length ? 'Všechno přečteno. Starší notifikace najdeš pod Bez filtru.' : 'Zatím žádné notifikace. Ozvu se, až některý projekt vyčerpá 75 % budgetu.') + '</div>';
 	}
 	function nactiNotifikace() { hub('notifikace').then(vykresliNotifikace, function () { }); }
-	$('mNotifikace').addEventListener('click', function () { ukaz('notifikace'); nactiNotifikace(); });
+	$('mNotifikace').addEventListener('click', function () { NT.filtr = 'neprectene'; ukaz('notifikace'); nactiNotifikace(); });
+	$('ntFiltry').addEventListener('click', function (e) { var c = e.target.closest('[data-f]'); if (!c || !NT.data) return; NT.filtr = c.getAttribute('data-f'); vykresliNotifikace(); });
 	$('ntVse').addEventListener('click', function () { hub('notifikaceOznac', {}).then(vykresliNotifikace); });
 	$('ntSeznam').addEventListener('click', function (e) {
 		var n = e.target.closest('.notif'); if (!n) return;

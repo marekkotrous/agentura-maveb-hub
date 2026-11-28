@@ -1,8 +1,18 @@
 {
-	"verze": "1.17.1",
+	"verze": "1.17.2",
 	"soubor": "dist/hub.js",
-	"sha256": "2888f3c8acd49bd7f6fdb569cb9f003292e4fb2be2c0d739c45458a0fffc4bf0",
+	"sha256": "7aa58df6f8f4bcfbf119e001535cff39bf0ff42fc0ecbe5cf44b99f0059e9e9f",
 	"historie": [
+		{
+			"verze": "1.17.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Notifikace: výchozí zobrazení jen nepřečtených, přepínač Bez filtru ukáže všechny"
+				]
+			]
+		},
 		{
 			"verze": "1.17.1",
 			"datum": "2026-11-28",
