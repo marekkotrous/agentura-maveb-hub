@@ -1,8 +1,22 @@
 {
-	"verze": "1.6.0",
+	"verze": "1.6.1",
 	"soubor": "dist/hub.js",
-	"sha256": "23196883b2ef6aea384a4210c4cd7b9d0d672d5abfa309eb44e97ce3ba407981",
+	"sha256": "60791cbf9aa8f875d5d1e67d4f621eb48dd505a60ef21464be5cb1bf9bb5d87f",
 	"historie": [
+		{
+			"verze": "1.6.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Budget se nastaví i do to-do listu „Plán projektu 🥁“."
+				],
+				[
+					"pridano",
+					"Každý nový projekt dostane ve Freelu štítek Grafika."
+				]
+			]
+		},
 		{
 			"verze": "1.6.0",
 			"datum": "2026-11-28",

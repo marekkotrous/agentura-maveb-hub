@@ -990,8 +990,20 @@ function mavebHub(ctx) {
 				try {
 					freelo('POST', '/project/' + p.id + '/budget', { is_recurrent: false, budget: String(d.budget * 100) });
 					v.kroky.push('budget ' + kc(d.budget));
-				} catch (e) { v.chyby.push('Budget: ' + e.message); }
+				} catch (e) { v.chyby.push('Budget projektu: ' + e.message); }
+				// stejný budget i do to-do listu „Plán projektu“
+				try {
+					var detail = freelo('GET', '/project/' + p.id);
+					var plan = (detail.tasklists || []).filter(function (t) { return /^pl[aá]n projektu/i.test(String(t.name).trim()); })[0];
+					if (!plan) throw new Error('to-do list „Plán projektu“ v projektu není');
+					freelo('POST', '/tasklist/' + plan.id + '/edit', { budget: String(d.budget * 100) });
+					v.kroky.push('budget v „' + plan.name + '“');
+				} catch (e) { v.chyby.push('Budget v Plánu projektu: ' + e.message); }
 			}
+			// štítek projektu Grafika
+			try {
+				v.kroky.push(stitekProjektu(p.id, STITEK_PROJEKTU));
+			} catch (e) { v.chyby.push('Štítek ' + STITEK_PROJEKTU + ': ' + e.message); }
 			return v;
 		}
 		if (akce === 'sharepoint') return { url: zalozSlozkuProjektu(d.slozka, d.kratky, rok4, d.volba) };
@@ -1001,6 +1013,18 @@ function mavebHub(ctx) {
 		}
 		if (akce === 'otevri') { app.openLocation(d.url); return true; }
 		throw new Error('Neznámá akce: ' + akce);
+	}
+
+	var STITEK_PROJEKTU = 'Grafika';
+
+	// Zajistí, že projekt má štítek (existující štítek použije, jinak ho založí).
+	function stitekProjektu(projektId, nazev) {
+		var r = freelo('GET', '/project-labels/find-available');
+		var vse = r.labels || (r.data && r.data.labels) || [];
+		var stitek = vse.filter(function (l) { return String(l.name || '').trim().toLowerCase() === nazev.toLowerCase(); })[0];
+		if (stitek && stitek.id) freelo('POST', '/project-labels/add-to-project/' + projektId, { id: stitek.id });
+		else freelo('POST', '/project-labels/add-to-project/' + projektId, { name: nazev, is_private: false });
+		return 'štítek ' + nazev;
 	}
 
 	/* ── Přehled (dashboard) ── */
