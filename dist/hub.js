@@ -136,6 +136,7 @@ function mavebHub(ctx) {
 				if (typeof m !== 'string') m = JSON.stringify(m);
 			}
 			if (r.kod === 401) m = 'Freelo nepřijalo e-mail nebo API klíč (Nastavení → Freelo).';
+			if (!m && r.text) m = r.text.slice(0, 300);
 			var e = new Error('Freelo vrátilo chybu ' + r.kod + '. ' + m);
 			e.kod = r.kod; e.data = r.data;
 			throw e;
@@ -903,7 +904,16 @@ function mavebHub(ctx) {
 			var lide = (sablona.workers || []).map(function (w) { return w.id; });
 			var tp = { name: d.kratky + ' / ' + d.nazev + ' / ' + d.cislo, currency_iso: 'CZK' };
 			if (lide.length) tp.users_ids = lide;
-			var p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, tp);
+			// projekt patří majiteli šablony (firemní tarif), ne osobnímu účtu toho, kdo ho zakládá
+			if (sablona.owner && sablona.owner.id) tp.project_owner_id = sablona.owner.id;
+			var p;
+			try {
+				p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, tp);
+			} catch (e) {
+				log('create-from-template ' + e.kod + ': ' + JSON.stringify(e.data));
+				if (e.kod === 402) throw new Error('Freelo odmítlo projekt založit – tarif majitele projektu nedovoluje další projekt (402). ' + e.message);
+				throw e;
+			}
 			v.projektId = p.id;
 			v.kroky.push('projekt ze šablony');
 			try {

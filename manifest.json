@@ -1,8 +1,18 @@
 {
-	"verze": "1.5.4",
+	"verze": "1.5.5",
 	"soubor": "dist/hub.js",
-	"sha256": "9823b15761b6006199513da5327f19bb4e0c664c033a7542b0985e5490294017",
+	"sha256": "30d1c45aeba667c5cad63cffea9b8d1934ad4265991dc352f50fdd0a7281e977",
 	"historie": [
+		{
+			"verze": "1.5.5",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Freelo: projekt se zakládá jako projekt majitele šablony (firemní tarif). Chyby z Freela se zobrazují i s textem odpovědi."
+				]
+			]
+		},
 		{
 			"verze": "1.5.4",
 			"datum": "2026-11-28",
