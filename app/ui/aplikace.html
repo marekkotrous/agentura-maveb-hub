@@ -59,10 +59,10 @@ aside { position: fixed; left: 0; top: 0; bottom: 0; width: var(--menu); padding
 .logo .l1 { fill: #000; } .logo .l2 { fill: #fff; }
 html.tmavy .logo .l1 { fill: #fff; } html.tmavy .logo .l2 { fill: #000; }
 .menu-hlava b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
-.sbal { position: fixed; top: 12px; left: 86px; transition: left .18s ease; z-index: 30; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--sede); cursor: pointer; flex: none; }
+.sbal { position: fixed; top: 12px; left: 86px; transition: left .3s cubic-bezier(.4,0,.2,1), background .15s, color .15s; z-index: 30; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--sede); cursor: pointer; flex: none; }
 aside::before { content: ''; position: absolute; top: 51px; left: 0; right: 0; height: 1px; background: var(--linka); }
 html.fs .sbal { left: 18px; }
-html.fs.sbalene .horni { padding-left: 24px; }
+html.fs.sbalene .horni { padding-left: 92px; }
 .sbal:hover { background: var(--hover); color: var(--text); }
 .menu-sekce { border-top: 1px solid var(--linka); padding: 8px 0; }
 aside > .menu-sekce:first-of-type { border-top: 0; padding-top: 4px; }
@@ -77,11 +77,11 @@ aside > .menu-sekce:first-of-type { border-top: 0; padding-top: 4px; }
 .uzivatel .detail { font-size: 11.5px; color: var(--sede); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.sbalene aside .txt { display: none !important; }
 html.sbalene aside .nav, html.sbalene aside .akce-hlavni { justify-content: center; padding-left: 0; padding-right: 0; }
-html.sbalene .horni { padding-left: 76px; }
+html.sbalene .horni { left: 0; padding-left: 144px; z-index: 25; }
 .horni .logo { display: inline-flex; margin-right: 8px; }
 html.sbalene .uzivatel { justify-content: center; padding-left: 0; padding-right: 0; }
 main { margin-left: var(--menu); transition: margin-left .18s ease; position: relative; min-height: 100vh; padding-top: 52px; }
-.horni { position: fixed; top: 0; left: var(--menu); transition: left .18s ease; right: 0; height: 52px; display: flex; align-items: center; padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--linka); z-index: 15; font-size: 14px; color: var(--sede); }
+.horni { position: fixed; top: 0; left: var(--menu); transition: left .22s cubic-bezier(.4,0,.2,1), padding-left .22s cubic-bezier(.4,0,.2,1); right: 0; height: 52px; display: flex; align-items: center; padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--linka); z-index: 15; font-size: 14px; color: var(--sede); }
 .horni b { color: var(--text); font-weight: 600; }
 .horni .lomitko { margin: 0 10px; opacity: .5; }
 .obal { max-width: 1080px !important; }
