@@ -1215,16 +1215,11 @@ function mavebHub(ctx) {
 
 	/* ── Přehled (dashboard) ── */
 
+	// ve Freelu pracují dvě firmy – bereme jen projekty s veřejným štítkem Grafika (aktivní i archivované)
 	function projektyFreelo() {
 		var mapa = {};
-		['/all-projects', '/archived-projects'].forEach(function (cesta) {
-			try {
-				freeloStrankovane(cesta, 'projects').forEach(function (p) {
-					if (!p || !p.id) return;
-					if (cesta === '/archived-projects') p._archiv = true;
-					if (!mapa[p.id] || p._archiv) mapa[p.id] = p;
-				});
-			} catch (e) { log('přehled ' + cesta + ': ' + e.message); }
+		freeloStrankovane('/all-projects?tags[]=' + encodeURIComponent(STITEK_PROJEKTU), 'projects').forEach(function (p) {
+			if (p && p.id) mapa[p.id] = p;
 		});
 		return Object.keys(mapa).map(function (i) { return mapa[i]; }).filter(function (p) {
 			var st = p.state && (p.state.state || p.state);
@@ -1237,12 +1232,12 @@ function mavebHub(ctx) {
 		var cesta = DIR + '/projekty.json';
 		var c = null;
 		try { c = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
-		if (!obnovit && c && c.cas && c.v === 2 && Date.now() - c.cas < 3600 * 1000) return c.projekty;
+		if (!obnovit && c && c.cas && c.v === 3 && Date.now() - c.cas < 3600 * 1000) return c.projekty;
 		var projekty = projektyFreelo().map(function (p) {
 			var st = p.state && (p.state.state || p.state);
-			return { id: p.id, name: p.name, date_add: p.date_add, aktivni: !p._archiv && (!st || st === 'active') };
+			return { id: p.id, name: p.name, date_add: p.date_add, aktivni: !st || st === 'active' };
 		});
-		zapis(cesta, JSON.stringify({ v: 2, cas: Date.now(), projekty: projekty }));
+		zapis(cesta, JSON.stringify({ v: 3, cas: Date.now(), projekty: projekty }));
 		return projekty;
 	}
 

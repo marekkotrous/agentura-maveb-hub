@@ -1,8 +1,18 @@
 {
-	"verze": "1.15.0",
+	"verze": "1.15.1",
 	"soubor": "dist/hub.js",
-	"sha256": "809a1b862dd360d01111c7a0a7756a7aac60be8ca68db008083506a95ffb206f",
+	"sha256": "71b5be76d9cc5c070d2506855c0b91e3130fbe9a86be9b5a80d33b812ec7ce78",
 	"historie": [
+		{
+			"verze": "1.15.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Dashboard i Klienti pracují jen s projekty ve Freelu se štítkem Grafika (projekty druhé firmy se nezapočítávají)"
+				]
+			]
+		},
 		{
 			"verze": "1.15.0",
 			"datum": "2026-11-28",
