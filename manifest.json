@@ -1,8 +1,22 @@
 {
-	"verze": "1.17.2",
+	"verze": "1.18.0",
 	"soubor": "dist/hub.js",
-	"sha256": "7aa58df6f8f4bcfbf119e001535cff39bf0ff42fc0ecbe5cf44b99f0059e9e9f",
+	"sha256": "d9fb784a17eaa468f5a342107d07039b6e5dccdaa2497d5f77d1b0fe56dd40d6",
 	"historie": [
+		{
+			"verze": "1.18.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Výkazy: výběr klienta s našeptávačem, aktivní projekty s volbou období, kontrola a doplnění chybějících poznámek přímo do Freela"
+				],
+				[
+					"pridano",
+					"PDF výkaz práce A4 s logem, klientem, projekty a celkovou částkou; časy pod 5 minut zaokrouhleny na 5, bez překryvů jednoho člověka a s celkovým časem, který po vynásobení sazbou vyjde na celé koruny"
+				]
+			]
+		},
 		{
 			"verze": "1.17.2",
 			"datum": "2026-11-28",

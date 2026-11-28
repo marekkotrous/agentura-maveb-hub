@@ -858,6 +858,7 @@ function mavebHub(ctx) {
 	// Otevře okno s HTML a čeká, dokud se nezavře.
 	// Stránka posílá zprávy přes window.webkit.messageHandlers.hub, odpověď jde zpět přes evaluateJavaScript
 	// (completion handler musí být skutečná JS funkce – null/nil shodí aplikaci).
+	var OKNO = null;
 	function okno(html, titulek, sirka, vyska, obsluha) {
 		ObjC.import('Cocoa');
 		ObjC.import('WebKit');
@@ -1006,6 +1007,7 @@ function mavebHub(ctx) {
 		web.loadHTMLStringBaseURL(html, $());
 		stav.win = win;
 		stav.web = web;
+		OKNO = stav;
 		hlavniMenu();
 		try {
 			$.NSAppleEventManager.sharedAppleEventManager.setEventHandlerAndSelectorForEventClassAndEventID(most, 'handleQuit:withReply:', 0x61657674, 0x71756974);
@@ -1572,6 +1574,84 @@ function mavebHub(ctx) {
 		return notifikace();
 	}
 
+
+	/* ── Výkazy práce: záznamy z Freela pro PDF výkaz k fakturaci ── */
+	function vykazyKlienti() {
+		var data = sestavKlienty(false);
+		return data.vsichni.filter(function (e) { return e.proj.some(function (p) { return p.aktivni; }); }).map(function (e) {
+			return { id: e.id, kratky: e.kratky, name: e.name, ico: e.ico || '', aktivni: e.proj.filter(function (p) { return p.aktivni; }).length };
+		});
+	}
+	function zaznamyProjektu(id) {
+		var vse = [];
+		for (var p = 0; p < 40; p++) {
+			var d = freelo('GET', '/work-reports?projects_ids[]=' + id + '&p=' + p);
+			var pole = [];
+			if (d.data) {
+				if (Array.isArray(d.data)) pole = d.data;
+				else Object.keys(d.data).forEach(function (k) { if (Array.isArray(d.data[k]) && !pole.length) pole = d.data[k]; });
+			}
+			vse = vse.concat(pole);
+			if (!pole.length || !d.total || vse.length >= d.total) break;
+		}
+		return vse;
+	}
+	function vykazyProjekty(id) {
+		if (!KLIENTI_DATA || Date.now() - KLIENTI_DATA.cas > 15 * 60 * 1000) sestavKlienty(false);
+		var e = KLIENTI_DATA.podleId[String(id)];
+		if (!e) throw new Error('Klient nenalezen.');
+		var projekty = e.proj.filter(function (p) { return p.aktivni; }).map(function (p) {
+			var c = String(p.name).split(' / ');
+			var zaznamy = zaznamyProjektu(p.id).map(function (z) {
+				return {
+					id: z.id, od: z.date_reported, min: z.minutes || 0,
+					kdo: (z.worker && z.worker.fullname) || (z.author && z.author.fullname) || '', kdoId: (z.worker && z.worker.id) || 0,
+					ukol: (z.task && z.task.name) || '', pozn: z.note || '',
+					cena: z.cost && z.cost.amount != null ? parseFloat(z.cost.amount) : 0
+				};
+			}).sort(function (a, b) { return a.od < b.od ? -1 : a.od > b.od ? 1 : 0; });
+			var min = 0, cena = 0;
+			zaznamy.forEach(function (z) { min += z.min; cena += z.cena; });
+			return {
+				id: p.id, name: p.name, nazev: c.length > 1 ? c[1].trim() : p.name, cislo: c.length > 2 ? c[c.length - 1].trim() : '',
+				sazba: min ? Math.round(cena / min * 60 / 100) : 0, zaznamy: zaznamy
+			};
+		});
+		return { klient: { kratky: e.kratky, name: e.name, ico: e.ico || '' }, projekty: projekty };
+	}
+	function vykazPoznamka(id, pozn) {
+		try { freelo('POST', '/work-reports/' + id, { note: pozn }); }
+		catch (er) {
+			if (er.kod === 404 || er.kod === 405) freelo('PUT', '/work-reports/' + id, { note: pozn });
+			else throw er;
+		}
+		return true;
+	}
+	// PDF: uložení přes dialog a tisk připraveného výkazu (blok #tisk) z okna aplikace do souboru A4
+	function vykazUlozit(nazev) {
+		ObjC.import('AppKit');
+		var panel = $.NSSavePanel.savePanel;
+		panel.nameFieldStringValue = nazev;
+		panel.allowedFileTypes = $(['pdf']);
+		panel.directoryURL = $.NSURL.fileURLWithPath(sh('echo $HOME').trim() + '/Downloads');
+		if (panel.runModal != 1) return { zruseno: true };
+		var cesta = panel.URL.path.js;
+		try { sh('rm -f ' + q(cesta)); } catch (e) { }
+		var pi = $.NSPrintInfo.sharedPrintInfo.copy;
+		pi.paperSize = $.NSMakeSize(595.28, 841.89);
+		pi.topMargin = 34; pi.bottomMargin = 34; pi.leftMargin = 0; pi.rightMargin = 0;
+		pi.horizontalPagination = 1; // přizpůsobit šířce
+		pi.verticallyCentered = false; pi.horizontallyCentered = false;
+		pi.jobDisposition = $.NSPrintSaveJob;
+		pi.dictionary.setObjectForKey($.NSURL.fileURLWithPath(cesta), $.NSPrintJobSavingURL);
+		var op = OKNO.web.printOperationWithPrintInfo(pi);
+		op.showsPrintPanel = false;
+		op.showsProgressPanel = false;
+		op.view.frame = $.NSMakeRect(0, 0, 595, 842);
+		op.runOperationModalForWindowDelegateDidRunSelectorContextInfo(OKNO.win, $(), $(), $());
+		return { cesta: cesta };
+	}
+
 	/* ── Nastavení v aplikaci ── */
 
 	function verze() {
@@ -1692,6 +1772,12 @@ function mavebHub(ctx) {
 		if (akce === 'poptavky') return poptavky(d.strana || 0);
 		if (akce === 'klienti') return klienti(!!d.obnovit);
 		if (akce === 'palubovka') return palubovka();
+		if (akce === 'vykazyKlienti') return vykazyKlienti();
+		if (akce === 'vykazyProjekty') return vykazyProjekty(d.id);
+		if (akce === 'vykazPoznamka') return vykazPoznamka(d.id, String(d.pozn || '').trim());
+		if (akce === 'vykazUlozit') return vykazUlozit(d.nazev || 'Výkaz práce.pdf');
+		if (akce === 'souborExistuje') return sh('test -s ' + q(d.cesta) + ' && echo 1 || echo 0').trim() === '1';
+		if (akce === 'ukazVeFinderu') { sh('/usr/bin/open -R ' + q(d.cesta)); return true; }
 		if (akce === 'notifikace') return notifikace();
 		if (akce === 'notifikaceOznac') return notifikaceOznac(d.id || null);
 		if (akce === 'stitekNahled') return stitekNahled();
