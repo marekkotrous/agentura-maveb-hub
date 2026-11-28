@@ -1,9 +1,27 @@
 {
-	"verze": "1.20.1",
+	"verze": "1.21.0",
 	"soubor": "dist/hub.js",
-	"sha256": "ab9f95e4fb173361da74fca40fb885900f3b149b2142ce381b124d6cfdaf5877",
-	"podpis": "MEUCIEpX4qXDL1+Mw9V/sS2uB+XuBz+hWLhJBaoeldmH9xbNAiEA10BF+RtJcc7wgwDAwx+fPHbJ/3xMkUgH+NHBIr3QM3U=",
+	"sha256": "7ac6b8b30d1cc9c8d3bd4de056189d444936bc667a950313af39debdfb9883fe",
+	"podpis": "MEYCIQCLOkVfQGxIA7Gn2320mAejoeTvuKnYhSAtOG9fDMcvKgIhAKn6L/CJ68ugmRUkW0r1YwHL73gfHX6QfJJecMfwZy1r",
 	"historie": [
+		{
+			"verze": "1.21.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Notifikace o nové poptávce přiřazené tobě"
+				],
+				[
+					"pridano",
+					"Dashboard: poptávky tento měsíc (počet, srovnání s minulým měsícem, rozpad podle stavu a kolik z webu)"
+				],
+				[
+					"pridano",
+					"Dashboard: natrackovaný čas týmu (já, Lukáš, Ondra) dnes, tento týden a tento měsíc"
+				]
+			]
+		},
 		{
 			"verze": "1.20.1",
 			"datum": "2026-11-29",

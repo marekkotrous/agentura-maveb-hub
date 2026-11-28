@@ -164,6 +164,7 @@ html.tmavy .segment span.volba.aktivni { background: #262626; }
 .notif:hover { background: var(--mekke); }
 .notif .ikona-n { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex: none; background: #fdf0e6; color: #EA7B2C; }
 .notif .ikona-n .ms { font-size: 19px; }
+.notif.pop .ikona-n { background: var(--vyber); color: var(--modra); }
 .notif.p90 .ikona-n, .notif.p100 .ikona-n { background: #fdeeeb; color: #EC614B; }
 html.tmavy .notif .ikona-n { background: #3a2a1c; } html.tmavy .notif.p90 .ikona-n, html.tmavy .notif.p100 .ikona-n { background: #3a1f1c; }
 .notif .telo { flex: 1; min-width: 0; }
@@ -178,6 +179,23 @@ html.tmavy .notif .ikona-n { background: #3a2a1c; } html.tmavy .notif.p90 .ikona
 .toast .ms { font-size: 18px; color: #EA7B2C; }
 
 
+
+.db-dva .karta { margin-bottom: 14px; }
+.odkaz-mini { margin-left: auto; font-size: 12px; color: var(--modra); cursor: pointer; font-weight: 500; }
+.odkaz-mini:hover { text-decoration: underline; }
+.db-cislo { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 12px; flex-wrap: wrap; }
+.db-cislo .hodnota { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+.db-stavy { display: flex; flex-wrap: wrap; gap: 6px; }
+.db-stavy span { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--panel); font-size: 12px; color: var(--sede); }
+.db-stavy span b { color: var(--text); font-weight: 600; }
+.tym-tab { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.tym-tab th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--sede); text-align: right; padding: 4px 0 6px; }
+.tym-tab th:first-child { text-align: left; }
+.tym-tab td { padding: 6px 0; border-top: 1px solid var(--linka); text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.tym-tab td:first-child { text-align: left; }
+.tym-tab .osoba { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.tym-tab tr.celkem td { font-weight: 700; }
+.tym-tab td.nula { color: var(--slaby); }
 /* výběr rozsahu dat */
 .rozsah-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; border: 1px solid var(--linka); border-radius: 8px; background: var(--pole); color: var(--text); font: 500 12px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
 .rozsah-btn:hover { border-color: var(--hl-bg); }
@@ -483,6 +501,17 @@ html.tmavy .oko i { background: #fff; }
 			<div class="karta kpi"><div class="popisek">Nové projekty letos</div><div class="hodnota" id="kRok">–</div><div class="trend" id="tRok"></div></div>
 			<div class="karta kpi"><div class="popisek">Počet zakázek letos</div><div class="hodnota" id="kZakazky">–</div><div class="trend" id="tZakazky"></div></div>
 		</div>
+		<div class="dva db-dva">
+			<div class="karta" id="dbPoptavky">
+				<div style="display:flex;align-items:center"><label class="popis" style="margin:0">Poptávky tento měsíc</label><span class="odkaz-mini" id="dbPoptavkyOdkaz">Otevřít Poptávky</span></div>
+				<div class="db-cislo"><span class="hodnota" id="kPoptavky">–</span><span class="trend" id="tPoptavky"></span></div>
+				<div class="db-stavy" id="dbStavy"></div>
+			</div>
+			<div class="karta" id="dbTym">
+				<div style="display:flex;align-items:center"><label class="popis" style="margin:0">Natrackováno týmem</label></div>
+				<table class="tym-tab" id="tymTab"><tr><td class="pr" style="text-align:left;color:var(--sede)">Načítám…</td></tr></table>
+			</div>
+		</div>
 		<div class="karta">
 			<div style="display:flex;align-items:center;margin-bottom:6px">
 				<label class="popis" style="margin:0">Nové projekty ve Freelu po měsících</label>
@@ -669,7 +698,7 @@ html.tmavy .oko i { background: #fff; }
 <section id="vNotifikace" class="skryte">
 	<div class="obal">
 		<header><h2>Notifikace</h2><button class="tlacitko" id="ntVse" style="margin-left:auto;padding:6px 12px 6px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">&#xe877;</span>Označit vše jako přečtené</button></header>
-		<div class="napoveda" style="margin:-8px 0 14px">Upozornění, když projekt vyčerpá 75 %, 90 % a 100 % budgetu. Kontroluje se při otevření aplikace a pak každých 20 minut.</div>
+		<div class="napoveda" style="margin:-8px 0 14px">Nové poptávky přiřazené tobě a upozornění, když projekt vyčerpá 75 %, 90 % a 100 % budgetu. Kontroluje se při otevření aplikace a pak každých 20 minut.</div>
 		<div class="filtry" id="ntFiltry"></div>
 		<div class="seznam" id="ntSeznam"></div>
 	</div>
@@ -1299,7 +1328,7 @@ html.tmavy .oko i { background: #fff; }
 		var b = $('mNotifikacePocet');
 		b.textContent = neprectene || ''; b.classList.toggle('skryte', !neprectene);
 		if (nove) {
-			$('toastText').textContent = nove === 1 ? 'Nová notifikace o čerpání budgetu' : nove + ' nové notifikace o čerpání budgetu';
+			$('toastText').textContent = nove === 1 ? 'Nová notifikace' : nove + (nove < 5 ? ' nové notifikace' : ' nových notifikací');
 			$('toast').classList.add('vid');
 			clearTimeout(window.__toast); window.__toast = setTimeout(function () { $('toast').classList.remove('vid'); }, 6000);
 			if (!$('vNotifikace').classList.contains('skryte')) nactiNotifikace();
@@ -1316,6 +1345,13 @@ html.tmavy .oko i { background: #fff; }
 		$('ntFiltry').innerHTML = '<span class="segment">' + volba('', 'Bez filtru', null) + volba('neprectene', 'Nepřečtené', r.neprectene) + '</span>';
 		var polozky = NT.filtr ? r.polozky.filter(function (n) { return !n.precteno; }) : r.polozky;
 		$('ntSeznam').innerHTML = polozky.length ? polozky.map(function (n) {
+			if (n.typ === 'poptavka') {
+				return '<div class="notif pop' + (n.precteno ? ' precteno' : '') + '" data-id="' + esc(n.id) + '" data-ukol="' + n.uloha + '">' +
+					'<div class="ikona-n"><span class="ms">&#xe156;</span></div>' +
+					'<div class="telo"><div class="titul">Nová poptávka pro tebe: <b>' + esc(n.nazev) + '</b></div>' +
+					'<div class="pod">' + (n.termin ? 'termín ' + kratkeDatum(n.termin) + ' · ' : '') + predCasem(n.cas.slice(0, 10)) + ' ' + new Date(n.cas).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</div></div>' +
+					'<span class="tecka-n"></span></div>';
+			}
 			var titul = n.prah >= 100 ? 'přečerpal budget' : 'dosáhl <b>' + n.prah + ' %</b> budgetu';
 			return '<div class="notif p' + n.prah + (n.precteno ? ' precteno' : '') + '" data-id="' + esc(n.id) + '" data-freelo="' + n.projekt + '">' +
 				'<div class="ikona-n"><span class="ms">' + (n.prah >= 100 ? '&#xe002;' : '&#xe9e4;') + '</span></div>' +
@@ -1331,7 +1367,7 @@ html.tmavy .oko i { background: #fff; }
 	$('ntSeznam').addEventListener('click', function (e) {
 		var n = e.target.closest('.notif'); if (!n) return;
 		hub('notifikaceOznac', { id: n.getAttribute('data-id') }).then(vykresliNotifikace);
-		hub('otevri', { url: 'https://app.freelo.io/project/' + n.getAttribute('data-freelo') });
+		hub('otevri', { url: n.getAttribute('data-ukol') ? 'https://app.freelo.io/task/' + n.getAttribute('data-ukol') : 'https://app.freelo.io/project/' + n.getAttribute('data-freelo') });
 	});
 	// kontrola čerpání na pozadí: chvíli po startu a pak každých 20 minut
 	function kontrolaCerpani() {
@@ -1821,6 +1857,27 @@ html.tmavy .oko i { background: #fff; }
 		e.textContent = (rozdil > 0 ? '▲ ' : rozdil < 0 ? '▼ ' : '= ') + (rozdil > 0 ? '+' : '') + rozdil + (pct !== null ? ' (' + (pct > 0 ? '+' : '') + pct + ' %)' : '') + ' ' + popis;
 	}
 	$('obnovit').addEventListener('click', function () { nactiPrehled(true); });
+
+	function nactiDashboardDalsi() {
+		hub('prehledPoptavky').then(function (p) {
+			$('kPoptavky').textContent = p.tento;
+			trend('tPoptavky', p.tento, p.minulyKDni, 'oproti stejnému dni minulého měsíce');
+			$('dbStavy').innerHTML = p.stavy.map(function (s) { return '<span>' + esc(s.nazev) + ' <b>' + s.pocet + '</b></span>'; }).join('') +
+				(p.web ? '<span>z webu <b>' + p.web + '</b></span>' : '') + (!p.tento ? '<span>Tento měsíc zatím žádná poptávka</span>' : '');
+		}, function (e) { $('dbStavy').innerHTML = '<span>' + esc(e.chyba) + '</span>'; });
+		hub('prehledTym').then(function (t) {
+			var c = { dnes: 0, tyden: 0, mesic: 0 };
+			var bunka = function (m) { return '<td' + (m ? '' : ' class="nula"') + '>' + (m ? hhmm(m) : '0:00') + '</td>'; };
+			$('tymTab').innerHTML = '<tr><th>Kdo</th><th>Dnes</th><th>Tento týden</th><th>Tento měsíc</th></tr>' +
+				t.lide.map(function (l) {
+					c.dnes += l.dnes; c.tyden += l.tyden; c.mesic += l.mesic;
+					return '<tr><td><span class="osoba">' + avatarHtml(l.jmeno || '?', l.avatar, 24) + esc((l.jmeno || '').split(' ')[0] || '?') + (l.ja ? ' <span style="color:var(--sede);font-weight:400">(já)</span>' : '') + '</span></td>' + bunka(l.dnes) + bunka(l.tyden) + bunka(l.mesic) + '</tr>';
+				}).join('') +
+				'<tr class="celkem"><td>Celkem</td>' + bunka(c.dnes) + bunka(c.tyden) + bunka(c.mesic) + '</tr>';
+		}, function (e) { $('tymTab').innerHTML = '<tr><td style="text-align:left;color:var(--sede)">' + esc(e.chyba) + '</td></tr>'; });
+	}
+	$('dbPoptavkyOdkaz').addEventListener('click', function () { $('mPoptavky').click(); });
+
 	function nactiPrehled(obnovit) {
 		$('prehledStav').textContent = obnovit ? 'Načítám z Freela…' : 'Načítám…';
 		var h = new Date().getHours();
@@ -1847,6 +1904,7 @@ html.tmavy .oko i { background: #fff; }
 			$('topKlienti').innerHTML = p.topKlienti.map(function (k) {
 				return '<tr><td>' + esc(k[0]) + '<div class="pruh" style="width:' + (k[1] / maxK * 100) + '%"></div></td><td class="pr">' + k[1] + '</td></tr>';
 			}).join('') || '<tr><td class="pr" style="text-align:left">Zatím žádné zakázky.</td></tr>';
+			setTimeout(nactiDashboardDalsi, 50);
 			$('posledni').innerHTML = p.posledni.map(function (z) {
 				return '<tr><td class="mono">' + esc(z.cislo) + '</td><td>' + esc(z.nazev) + '<div style="color:var(--sede);font-size:12px">' + esc(z.klient) + '</div></td></tr>';
 			}).join('');

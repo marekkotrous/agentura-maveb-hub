@@ -1571,7 +1571,11 @@ function mavebHub(ctx) {
 			n.polozky.unshift({ id: klic + ':' + Date.now(), projekt: p.id, nazev: p.name, prah: h, procento: p.procento, budget: p.budget, naklad: p.naklad, cas: ted, precteno: false });
 			nove++;
 		});
-		if (nove) notifikaceZapis(n);
+		if (!archiv) {
+			var predtim = n.poptavkyInit;
+			try { nove += kontrolaPoptavek(n); } catch (e) { log('kontrola poptávek: ' + e.message); }
+			if (nove || !predtim) notifikaceZapis(n);
+		} else if (nove) notifikaceZapis(n);
 		zapis(DIR + '/palubovka.json', JSON.stringify({ cas: Date.now(), projekty: projekty }));
 		return { projekty: projekty, nove: nove, neprectene: n.polozky.filter(function (x) { return !x.precteno; }).length };
 	}
@@ -1663,6 +1667,96 @@ function mavebHub(ctx) {
 		op.view.frame = $.NSMakeRect(0, 0, 595, 842);
 		op.runOperationModalForWindowDelegateDidRunSelectorContextInfo(OKNO.win, $(), $(), $());
 		return { cesta: cesta };
+	}
+
+
+	/* ── Dashboard: poptávky tento měsíc a natrackovaný čas týmu ── */
+	var TYM_DASHBOARD = [222635, 248368]; // Lukáš Ráček, Ondřej Zikeš (+ přihlášený uživatel)
+	function mojeId() {
+		if (!MOJE_ID) { var ja = freelo('GET', '/users/me'); MOJE_ID = ja && ja.user && ja.user.id; }
+		return MOJE_ID;
+	}
+	function isoDen(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+	function poptavkyStatistika() {
+		var ted = new Date(), y = ted.getFullYear(), m = ted.getMonth();
+		var odTento = isoDen(new Date(y, m, 1)), odMinuly = isoDen(new Date(y, m - 1, 1));
+		var minulyDoDne = isoDen(new Date(y, m - 1, Math.min(ted.getDate(), new Date(y, m, 0).getDate())));
+		var ulohy = [];
+		for (var p = 0; p < 6; p++) {
+			var d = freelo('GET', '/all-tasks?projects_ids[]=' + (N.poptavkyProjekt || POPTAVKY_PROJEKT) + '&order_by=date_add&order=desc&p=' + p);
+			var pole = ((d.data && d.data.tasks) || []).filter(function (u) { return !u.parent_task_id; });
+			ulohy = ulohy.concat(pole);
+			if (!pole.length || String(pole[pole.length - 1].date_add).slice(0, 10) < odMinuly) break;
+		}
+		var tento = 0, minuly = 0, minulyKDni = 0, web = 0, stavy = {};
+		ulohy.forEach(function (u) {
+			var den = String(u.date_add || '').slice(0, 10);
+			if (den >= odTento) {
+				tento++;
+				if (/^(SMART c[ií]l|Zpr[aá]va z webu|Popt[aá]vka:)/i.test(String(u.name || ''))) web++;
+				var st = (u.tasklist && u.tasklist.name) || 'Ostatní';
+				stavy[st] = (stavy[st] || 0) + 1;
+			} else if (den >= odMinuly) { minuly++; if (den <= minulyDoDne) minulyKDni++; }
+		});
+		var poradi = poptavkyListy().map(function (l) { return l.nazev; });
+		return { tento: tento, minuly: minuly, minulyKDni: minulyKDni, web: web,
+			stavy: poradi.filter(function (n) { return stavy[n]; }).map(function (n) { return { nazev: n, pocet: stavy[n] }; }) };
+	}
+	function zaznamyTymu(ids, od, doD) {
+		var q = ids.map(function (i) { return 'users_ids[]=' + i; }).join('&') + '&date_reported_range[date_from]=' + od + '&date_reported_range[date_to]=' + doD;
+		var vse = [];
+		for (var p = 0; p < 25; p++) {
+			var d = freelo('GET', '/work-reports?' + q + '&p=' + p);
+			var pole = [];
+			if (d.data) {
+				if (Array.isArray(d.data)) pole = d.data;
+				else Object.keys(d.data).forEach(function (k) { if (Array.isArray(d.data[k]) && !pole.length) pole = d.data[k]; });
+			}
+			vse = vse.concat(pole);
+			if (!pole.length || !d.total || vse.length >= d.total) break;
+		}
+		return vse;
+	}
+	function tymCas() {
+		var ted = new Date(), y = ted.getFullYear(), m = ted.getMonth();
+		var dnes = isoDen(ted), odMesic = isoDen(new Date(y, m, 1));
+		var odTyden = isoDen(new Date(y, m, ted.getDate() - (ted.getDay() + 6) % 7));
+		var od = odTyden < odMesic ? odTyden : odMesic;
+		var ja = mojeId(), ids = [ja].concat(TYM_DASHBOARD.filter(function (i) { return i !== ja; }));
+		var lide = {};
+		ids.forEach(function (i) { lide[i] = { id: i, jmeno: '', dnes: 0, tyden: 0, mesic: 0 }; });
+		zaznamyTymu(ids, od, dnes).forEach(function (z) {
+			var w = z.worker || z.author || {}, c = lide[w.id];
+			if (!c) return;
+			if (!c.jmeno) c.jmeno = w.fullname || '';
+			var den = isoDen(new Date(z.date_reported));
+			if (den > dnes || den < od) return;
+			var min = z.minutes || 0;
+			if (den === dnes) c.dnes += min;
+			if (den >= odTyden) c.tyden += min;
+			if (den >= odMesic) c.mesic += min;
+		});
+		if (TYM_CACHE) TYM_CACHE.forEach(function (t) { if (lide[t.id] && !lide[t.id].jmeno) lide[t.id].jmeno = t.jmeno; });
+		if (lide[ja] && !lide[ja].jmeno) lide[ja].jmeno = N.jmeno || 'Já';
+		return { lide: ids.map(function (i) { var c = lide[i]; c.ja = i === ja; c.avatar = avatarUrl(c.jmeno); return c; }), odTyden: odTyden };
+	}
+
+	// notifikace: nová poptávka přiřazená přihlášenému uživateli (kontroluje se spolu s čerpáním budgetů)
+	function kontrolaPoptavek(n) {
+		var ja = mojeId(); if (!ja) return 0;
+		var d = freelo('GET', '/all-tasks?projects_ids[]=' + (N.poptavkyProjekt || POPTAVKY_PROJEKT) + '&order_by=date_add&order=desc&p=0');
+		var ulohy = ((d.data && d.data.tasks) || []).filter(function (u) { return !u.parent_task_id && u.worker && u.worker.id === ja; });
+		n.poptavky = n.poptavky || {};
+		var prvni = !n.poptavkyInit, nove = 0, cas = new Date().toISOString();
+		ulohy.forEach(function (u) {
+			if (n.poptavky[u.id]) return;
+			n.poptavky[u.id] = cas;
+			if (prvni) return;
+			n.polozky.unshift({ id: 'p:' + u.id + ':' + Date.now(), typ: 'poptavka', uloha: u.id, nazev: u.name, termin: u.due_date ? String(u.due_date).slice(0, 10) : '', cas: cas, precteno: false });
+			nove++;
+		});
+		n.poptavkyInit = true;
+		return nove;
 	}
 
 	/* ── Nastavení v aplikaci ── */
@@ -1800,6 +1894,8 @@ function mavebHub(ctx) {
 		if (akce === 'poptavky') return poptavky(d.strana || 0);
 		if (akce === 'klienti') return klienti(!!d.obnovit);
 		if (akce === 'palubovka') return palubovka(!!d.archiv);
+		if (akce === 'prehledPoptavky') return poptavkyStatistika();
+		if (akce === 'prehledTym') return tymCas();
 		if (akce === 'vykazyKlienti') return vykazyKlienti();
 		if (akce === 'vykazyProjekty') return vykazyProjekty(d.id);
 		if (akce === 'vykazPoznamka') return vykazPoznamka(d.id, String(d.pozn || '').trim());
