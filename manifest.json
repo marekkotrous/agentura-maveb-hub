@@ -1,8 +1,18 @@
 {
-	"verze": "1.8.3",
+	"verze": "1.8.4",
 	"soubor": "dist/hub.js",
-	"sha256": "e74fb38030d28fe732b1e202ee260d0f5539991b3447675136d0ca6f4a15e7a2",
+	"sha256": "2691fb01b8d4e5e324fde96a1f6c712297ebc028ea12e0822461b7c8c0bba512",
 	"historie": [
+		{
+			"verze": "1.8.4",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Záhlaví okna má jednotnou výšku 52 px a tlačítka okna jsou svisle vycentrovaná se zbytkem lišty, jako v aplikaci Claude. V režimu celé obrazovky se lišta přizpůsobí."
+				]
+			]
+		},
 		{
 			"verze": "1.8.3",
 			"datum": "2026-11-28",

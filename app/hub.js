@@ -887,6 +887,14 @@ function mavebHub(ctx) {
 						try { stav.win.orderOut(null); } catch (e) { }
 					}
 				},
+				'windowWillEnterFullScreen:': {
+					types: ['void', ['id']],
+					implementation: function () { try { stav.win.toolbar = $(); } catch (e) { log('fs toolbar: ' + e); } }
+				},
+				'windowDidExitFullScreen:': {
+					types: ['void', ['id']],
+					implementation: function () { pridejListu(); }
+				},
 				'windowWillClose:': {
 					types: ['void', ['id']],
 					implementation: function () { stav.zavreno = true; $.NSApp.stopModal; }
@@ -903,6 +911,19 @@ function mavebHub(ctx) {
 		win.title = titulek;
 		win.titlebarAppearsTransparent = true;
 		win.titleVisibility = 1; // skrytý titulek
+		// prázdný „unified“ toolbar zvýší záhlaví na 52 px a tlačítka okna se svisle vycentrují (jako v aplikaci Claude);
+		// v režimu celé obrazovky se toolbar odebírá, aby nahoře nebyl prázdný pruh
+		function pridejListu() {
+			try {
+				var lista = $.NSToolbar.alloc.initWithIdentifier('EyesHubLista');
+				lista.showsBaselineSeparator = false;
+				lista.allowsUserCustomization = false;
+				stav.win.toolbar = lista;
+				stav.win.toolbarStyle = 3; // NSWindowToolbarStyleUnified
+			} catch (e) { log('toolbar: ' + e); }
+		}
+		stav.win = win;
+		pridejListu();
 		win.collectionBehavior = 128; // podpora režimu celé obrazovky
 		win.setFrameAutosaveName('EyesHubOkno');
 		win.releasedWhenClosed = false;
