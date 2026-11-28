@@ -1,9 +1,19 @@
 {
-	"verze": "1.22.2",
+	"verze": "1.22.3",
 	"soubor": "dist/hub.js",
-	"sha256": "f0e63fa623868283261974cdf4257e4e58a4ff7fe3324e2a75bb3dd6c0bc0e2c",
-	"podpis": "MEUCIQCiQoDPIv8TaG7MrpgHylmnUG7rLlWdVL14GE84nrlQ9QIgV5QA92XWDB4/h+exkWXXDK7a3lITuBDhLpbz34hoDHk=",
+	"sha256": "17085be640baab60c4d4d65e9fccd86d2a1147d379379e1727ea183d08938c7a",
+	"podpis": "MEUCIAbgnYkVxmRZ91ghRvpfiT6DBEOuYqRHQ6H/u0ZHf3l/AiEA4yZuNrBEJBhaQ0lvubujrWx5gYs65hfWZCH2w44EUzU=",
 	"historie": [
+		{
+			"verze": "1.22.3",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"opraveno",
+					"Připomínky: po oslovení zakončeném čárkou pokračuje text malým písmenem"
+				]
+			]
+		},
 		{
 			"verze": "1.22.2",
 			"datum": "2026-11-29",

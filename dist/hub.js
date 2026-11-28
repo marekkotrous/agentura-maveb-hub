@@ -1827,6 +1827,8 @@ function mavebHub(ctx) {
 			: 'Jen se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“, který jsem posílal ' + kdy + '. Dej mi prosím vědět, jestli je to takhle v pořádku, nebo co upravit, ať se můžeme posunout dál.';
 		else t = o.pocet ? 'Ještě jednou se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“. Postačí krátká odpověď, zda je vše v pořádku, nebo co máme upravit.'
 			: 'Dovoluji si připomenout náhled' + kolo + ' k projektu „' + o.nazev + '“, který jsem Vám zasílal ' + kdy + '. Budu rád za zpětnou vazbu – zda je vše v pořádku, případně co upravit, ať můžeme pokračovat.';
+		// po oslovení zakončeném čárkou pokračuje věta malým písmenem (Dobrý den, pane Véle, / dovoluji si…)
+		if (/,\s*$/.test(pozdrav)) t = t.charAt(0).toLowerCase() + t.slice(1);
 		return pozdrav + '\n\n' + t + '\n\n' + podpis;
 	}
 	var PRIPOMINKY_CACHE = null;
