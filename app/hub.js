@@ -998,7 +998,7 @@ function mavebHub(ctx) {
 				var sab = freelo('GET', '/project/' + N.freeloSablona);
 				tym = (sab.workers || []).filter(function (w) {
 					return w.id !== mojeId && w.id !== (N.freeloMajitel || VYCHOZI_MAJITEL);
-				}).map(function (w) { return { id: w.id, jmeno: w.fullname }; });
+				}).map(function (w) { return { id: w.id, jmeno: w.fullname, avatar: avatarUrl(w.fullname) }; });
 				TYM_CACHE = tym; MOJE_ID = mojeId;
 			} catch (e) { log('tým: ' + e.message); }
 			return {
@@ -1105,6 +1105,18 @@ function mavebHub(ctx) {
 	/* ── Poptávky (projekt Mavebáci / Poptávky služeb ve Freelu, plní je plugin z webu) ── */
 
 	var POPTAVKY_PROJEKT = 105836;
+	// Fotky uživatelů z Freela (API je nevrací; veřejné adresy avatarů z webového Freela). Ostatní mají kolečko s iniciálami.
+	var AVATARY = {
+		'Michal Brada': '551d5fb8-586f-4992-8602-875be4adb768',
+		'Jiří Vohnický': '7a720a95-e085-4cd9-b815-4b5632cb2fb6',
+		'Ondřej Zikeš': 'b83e5d63-c786-4a3c-976e-d6fd4e013b34',
+		'Vašek Blažek': '63ee46eb-6123-4fc2-a943-7c2343956773',
+		'Marek Kotrouš': '3b5a8410-6a5e-49de-b7a5-16347f946258'
+	};
+	function avatarUrl(jmeno) {
+		var u = (N.avatary && N.avatary[jmeno]) || AVATARY[jmeno];
+		return u ? 'https://app.freelo.io/public/file/avatar?uuid=' + u : '';
+	}
 	var STAVY_POPTAVEK = ['Poptávky', 'Zpracováváme', 'Odesláno', 'Vyhráno', 'Ztraceno'];
 	var POPTAVKY_LISTY = null;
 
@@ -1135,7 +1147,8 @@ function mavebHub(ctx) {
 					termin: u.due_date ? String(u.due_date).slice(0, 10) : '', terminDo: u.due_date_end ? String(u.due_date_end).slice(0, 10) : '',
 					stav: (u.tasklist && u.tasklist.name) || '', stavId: u.tasklist && u.tasklist.id,
 					resitel: (u.worker && (u.worker.name || u.worker.fullname)) || '',
-					stitky: (u.labels || []).map(function (l) { return l.name; }),
+					avatar: avatarUrl((u.worker && (u.worker.name || u.worker.fullname)) || ''),
+					stitky: (u.labels || []).map(function (l) { return { n: l.name, c: l.color || '' }; }),
 					email: poleUlohy(u, 'mail'), telefon: poleUlohy(u, 'telefon'),
 					komentare: u.count_comments || 0,
 					hotovo: !!(u.state && u.state.state === 'finished'),

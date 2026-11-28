@@ -1,8 +1,26 @@
 {
-	"verze": "1.11.0",
+	"verze": "1.12.0",
 	"soubor": "dist/hub.js",
-	"sha256": "a91644df708647ba20bf3fa471473ac535fdf89efb73169ca4a69aa40fc9334c",
+	"sha256": "6470fa183b61ef8f747fdae9965114560efc9dbc7da0e38fc8d3fb6f792201a2",
 	"historie": [
+		{
+			"verze": "1.12.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Barvy podle webu maveb: čisté černobílé rozhraní s akcenty žlutá, korálová, zelená, růžová a modrá; písmo Inter jako na webu. Tmavý režim je černý."
+				],
+				[
+					"pridano",
+					"Avatary: u poptávek i spolupracovníků fotka z Freela, u ostatních barevné kolečko s iniciálami."
+				],
+				[
+					"pridano",
+					"Štítky z Freela ve stejném stylu a barvách jako ve Freelu (U klienta, Grafika…)."
+				]
+			]
+		},
 		{
 			"verze": "1.11.0",
 			"datum": "2026-11-28",
