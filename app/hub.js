@@ -954,7 +954,7 @@ function mavebHub(ctx) {
 		});
 		var tah = $[tahTrida].alloc.initWithFrame($.NSMakeRect(248, vyska - 52, sirka - 248, 52));
 		tah.autoresizingMask = 2 | 8; // šířka se natahuje, drží se horního okraje
-		var tahMenu = $[tahTrida].alloc.initWithFrame($.NSMakeRect(80, vyska - 40, 168, 40));
+		var tahMenu = $[tahTrida].alloc.initWithFrame($.NSMakeRect(120, vyska - 52, 128, 52)); // za tlačítkem sbalení menu
 		tahMenu.autoresizingMask = 8;
 		obal.addSubview(tah);
 		obal.addSubview(tahMenu);

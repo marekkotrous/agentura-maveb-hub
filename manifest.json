@@ -1,8 +1,22 @@
 {
-	"verze": "1.14.0",
+	"verze": "1.14.1",
 	"soubor": "dist/hub.js",
-	"sha256": "f76d4669f6690bc45c78ea33bc32e0a8654efc6b16422a69a0ee4bbb622cd420",
+	"sha256": "3441ede454008ec96f073ddad1f25333c10b4ea6981e6c86994210ca4035c567",
 	"historie": [
+		{
+			"verze": "1.14.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Záhlaví jako v aplikaci Claude: vedle tlačítek okna je tlačítko pro sbalení menu, logo Eyes Hub je v horní liště u názvu stránky. Menu začíná hned pod lištou."
+				],
+				[
+					"upraveno",
+					"Menší načítací oko."
+				]
+			]
+		},
 		{
 			"verze": "1.14.0",
 			"datum": "2026-11-28",

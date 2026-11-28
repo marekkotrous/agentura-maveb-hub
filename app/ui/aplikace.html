@@ -59,9 +59,11 @@ aside { position: fixed; left: 0; top: 0; bottom: 0; width: var(--menu); padding
 .logo .l1 { fill: #000; } .logo .l2 { fill: #fff; }
 html.tmavy .logo .l1 { fill: #fff; } html.tmavy .logo .l2 { fill: #000; }
 .menu-hlava b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
-.sbal { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--sede); cursor: pointer; flex: none; }
+.sbal { position: fixed; top: 12px; left: 84px; z-index: 30; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--sede); cursor: pointer; flex: none; }
 .sbal:hover { background: var(--hover); color: var(--text); }
-.menu-sekce { border-top: 1px solid var(--linka); padding: 8px 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-sekce { border-top: 1px solid var(--linka); padding: 8px 0; }
+aside > .menu-sekce:first-of-type { border-top: 0; padding-top: 4px; }
+.menu-sekce { display: flex; flex-direction: column; gap: 2px; }
 .menu-sekce .skupina { padding: 6px 10px 4px; }
 .nav kbd { margin-left: auto; font: 500 11px Inter, sans-serif; color: var(--slaby); border: 1px solid var(--linka); border-radius: 5px; padding: 1px 5px; }
 .nav.aktivni { box-shadow: 0 0 0 1px var(--linka), 0 1px 2px rgba(0,0,0,.05) !important; }
@@ -72,8 +74,8 @@ html.tmavy .logo .l1 { fill: #fff; } html.tmavy .logo .l2 { fill: #000; }
 .uzivatel .detail { font-size: 11.5px; color: var(--sede); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.sbalene aside .txt { display: none !important; }
 html.sbalene aside .nav, html.sbalene aside .akce-hlavni { justify-content: center; padding-left: 0; padding-right: 0; }
-html.sbalene .menu-hlava { flex-direction: column; height: auto; gap: 8px; padding: 0 0 10px; }
-html.sbalene .sbal { margin-left: 0; }
+html.sbalene .horni { padding-left: 76px; }
+.horni .logo { display: inline-flex; margin-right: 8px; }
 html.sbalene .uzivatel { justify-content: center; padding-left: 0; padding-right: 0; }
 main { margin-left: var(--menu); transition: margin-left .18s ease; position: relative; min-height: 100vh; padding-top: 52px; }
 .horni { position: fixed; top: 0; left: var(--menu); transition: left .18s ease; right: 0; height: 52px; display: flex; align-items: center; padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--linka); z-index: 15; font-size: 14px; color: var(--sede); }
@@ -218,7 +220,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 .chyba { background: var(--chyba-bg); color: var(--chyba-fg); border: 1px solid var(--chyba-linka); padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; display: none; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .chyba.vid { display: block; }
 .nacitani { position: fixed; top: 52px; bottom: 0; right: 0; left: var(--menu); background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--sede); z-index: 50; }
-.oko { --v: 64px; width: var(--v); height: var(--v); border-radius: 50%; background: #000; position: relative; flex: none; }
+.oko { --v: 40px; width: var(--v); height: var(--v); border-radius: 50%; background: #000; position: relative; flex: none; }
 .oko::before { content: ""; position: absolute; inset: 13.2%; border-radius: 50%; background: #fff; }
 .oko i { position: absolute; left: 50%; top: 50%; width: 31.3%; height: 31.3%; margin: -15.65% 0 0 -15.65%; border-radius: 50%; background: #000; animation: zornice 1.1s linear infinite; }
 @keyframes zornice { from { transform: rotate(0deg) translateX(calc(var(--v) * .17)); } to { transform: rotate(360deg) translateX(calc(var(--v) * .17)); } }
@@ -246,11 +248,7 @@ html.tmavy .oko i { background: #fff; }
 <body>
 <div class="appka">
 <aside id="menu">
-	<div class="menu-hlava">
-		<span class="logo"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect class="l1" width="28" height="28" rx="7"/><circle class="l2" cx="14" cy="14" r="6.4"/><circle class="l1" cx="15.3" cy="12.9" r="2.7"/></svg></span>
-		<b class="txt">Eyes Hub</b>
-		<span class="sbal" id="mSbal" title="Sbalit menu"><span class="ms">&#xf717;</span></span>
-	</div>
+	<span class="sbal" id="mSbal" title="Sbalit menu"><span class="ms">&#xf717;</span></span>
 	<div class="menu-sekce">
 		<div class="nav" id="mHledat" title="Rychlé hledání (⌘K)"><span class="ms">&#xe8b6;</span><span class="txt">Rychlé hledání</span><kbd class="txt">⌘K</kbd></div>
 	</div>
@@ -274,7 +272,7 @@ html.tmavy .oko i { background: #fff; }
 		</div>
 	</div>
 </aside>
-<div class="horni"><span>Eyes Hub</span><span class="lomitko">/</span><b id="drobek">Dashboard</b></div>
+<div class="horni"><span class="logo"><svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true"><rect class="l1" width="28" height="28" rx="7"/><circle class="l2" cx="14" cy="14" r="6.4"/><circle class="l1" cx="15.3" cy="12.9" r="2.7"/></svg></span><span>Eyes Hub</span><span class="lomitko">/</span><b id="drobek">Dashboard</b></div>
 <main id="hlavni">
 <section id="vPrehled">
 	<div class="obal">
