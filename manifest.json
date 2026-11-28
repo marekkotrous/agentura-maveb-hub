@@ -1,9 +1,23 @@
 {
-	"verze": "1.21.1",
+	"verze": "1.21.2",
 	"soubor": "dist/hub.js",
-	"sha256": "716e966852fdc4fc462a75cff1c4045bd5fe8e2fe45e050855bde3b11149654f",
-	"podpis": "MEQCIEVfNaul/vVjaOPH02f3NUIEa+T0bpu+MqCSyotdguP7AiALtRT49whKNExs3ejpqUATOiFzR6V/bDAIp5a8u3g/MQ==",
+	"sha256": "20490ffbccc49fe56506ec3e35bd472784b646adb9a24781d511afe5cc220245",
+	"podpis": "MEUCIDuoN9M/WNZowgHMMhWXvXuyPVh7XEuRZpR5cjAYwb2qAiEAx28icITpq0LlABWmYhsXmcVdByjG++YpwzR01vJX7Bc=",
 	"historie": [
+		{
+			"verze": "1.21.2",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Menu: v první sekci jen Založit nový projekt, Poptávky, Palubovka, Výkazy a Notifikace přesunuty do Menu"
+				],
+				[
+					"opraveno",
+					"Dashboard a karta klienta: stejné mezery mezi všemi boxy"
+				]
+			]
+		},
 		{
 			"verze": "1.21.1",
 			"datum": "2026-11-29",
