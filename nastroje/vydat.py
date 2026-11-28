@@ -44,3 +44,4 @@ m['sha256'] = hashlib.sha256(DIST.read_bytes()).hexdigest()
 out = {'verze': m['verze'], 'soubor': m['soubor'], 'sha256': m['sha256'], 'historie': m['historie']}
 MANIFEST.write_text(json.dumps(out, ensure_ascii=False, indent='\t') + '\n')
 print('manifest.json →', verze, m['sha256'][:12])
+print('POZOR: verzi je ještě potřeba podepsat (nastroje/podepsat.py), jinak ji aplikace nenainstaluje.')

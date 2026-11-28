@@ -1768,11 +1768,26 @@ function mavebHub(ctx) {
 		var moje = verze();
 		return { verze: moje, nejnovejsi: m.verze, nova: porovnejVerze(m.verze, moje) > 0, historie: (m.historie || []).slice(0, 30) };
 	}
+	// Veřejný klíč pro ověření podpisu aktualizací (ECDSA P-256). Soukromý klíč je jen na Markově Macu.
+	var PODPIS_KLIC = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdhXzb3qoqB7l3q6Mfdb6qE71cDkY\ne8KzbxDOVsKN3atpjDP9BtqpcwQAeqBb8Xx4waIT6IrP4kTmEXzu4ZkcNg==\n-----END PUBLIC KEY-----\n";
+	function overPodpis(m) {
+		if (!m.podpis) throw new Error('Aktualizace není podepsaná – z bezpečnostních důvodů ji neinstaluji.');
+		var t = DIR + '/podpis-' + Date.now();
+		try {
+			zapis(t + '.pub', PODPIS_KLIC);
+			zapis(t + '.txt', 'eyes-hub\n' + m.verze + '\n' + m.sha256 + '\n');
+			sh('/usr/bin/printf %s ' + q(m.podpis) + ' | /usr/bin/base64 -D > ' + q(t + '.sig'));
+			var v = sh('/usr/bin/openssl dgst -sha256 -verify ' + q(t + '.pub') + ' -signature ' + q(t + '.sig') + ' ' + q(t + '.txt') + ' 2>&1 || true');
+			if (v.indexOf('Verified OK') < 0) throw new Error('Podpis aktualizace nesouhlasí – z bezpečnostních důvodů ji neinstaluji.');
+		} finally { try { sh('rm -f ' + q(t) + '.*'); } catch (e) { } }
+	}
 	function aktualizovat() {
 		var m = JSON.parse(cti(DIR + '/manifest.novy.json'));
+		if (!m.sha256) throw new Error('Aktualizace nemá kontrolní součet – neinstaluji ji.');
+		if (PODPIS_KLIC) overPodpis(m);
 		ghStahni(m.soubor, DIR + '/hub.novy.js');
 		var h = sh('/usr/bin/shasum -a 256 ' + q(DIR + '/hub.novy.js')).split(' ')[0];
-		if (m.sha256 && h !== m.sha256) throw new Error('Stažená aktualizace nesouhlasí s kontrolním součtem. Zkus to za chvíli znovu.');
+		if (h !== m.sha256) throw new Error('Stažená aktualizace nesouhlasí s kontrolním součtem. Zkus to za chvíli znovu.');
 		sh('mv -f ' + q(DIR + '/hub.novy.js') + ' ' + q(DIR + '/hub.js') + ' && cp -f ' + q(DIR + '/manifest.novy.json') + ' ' + q(DIR + '/manifest.json'));
 		return m.verze;
 	}

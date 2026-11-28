@@ -1,8 +1,19 @@
 {
-	"verze": "1.19.1",
+	"verze": "1.20.0",
 	"soubor": "dist/hub.js",
-	"sha256": "9b7775e90b0c0dc58f8f4d3ab72222edb5fd98f6c07744d7855b7b5a040ce81d",
+	"sha256": "cd937e26a3e2532744cc33e11519b337e111842958fb8dc1e6b703cd60e319f5",
+	"podpis": "MEUCIAFxYNXTUt+r2zkAO7JGGfQatUY/3k253+gIBzSRYSpZAiEA76ld3If9cKeylHYuf5b4iX4Lk3e9AqHB8HsbLb5IbwQ=",
 	"historie": [
+		{
+			"verze": "1.20.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Podepsané aktualizace: aplikace nainstaluje jen aktualizaci podepsanou klíčem maveb a se sedícím kontrolním součtem"
+				]
+			]
+		},
 		{
 			"verze": "1.19.1",
 			"datum": "2026-11-28",

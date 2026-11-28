@@ -25,6 +25,10 @@ Aplikace při každém spuštění zkontroluje `manifest.json`. Když je nová v
 - `app/launcher.js` – spouštěč (kompiluje se jen při instalaci, mění se výjimečně)
 - `app/hub.js` – celá aplikace, stahuje se aktualizací
 - `manifest.json` – aktuální verze, kontrolní součet a historie změn
-- Vydání verze: upravit `app/hub.js`, pak `python3 nastroje/vydat.py 1.1.0 pridano:"…" opraveno:"…"`, commit a push do `main`.
+- Vydání verze: upravit `app/hub.js`, pak `python3 nastroje/vydat.py 1.1.0 pridano:"…" opraveno:"…"`.
+- Podpis (povinný od 1.20.0): `python3 nastroje/podepsat.py` vypíše text k podpisu; podepíše se na Markově Macu ve složce „Eyes Hub podpis“
+  (`printf 'eyes-hub\n%s\n%s\n' VERZE SHA | openssl dgst -sha256 -sign podpis-soukromy.pem | base64`)
+  a výsledek se vloží přes `python3 nastroje/podepsat.py <podpis>`. Teprve pak commit a push do `main`.
+  Nepodepsanou aktualizaci aplikace odmítne. Veřejný klíč: `nastroje/podpis-verejny.pem`.
 
 Data a klíče zůstávají jen na Macu uživatele: `~/Library/Application Support/maveb Hub/nastaveni.json` (bez hesel) a Klíčenka (služba `cz.maveb.hub`).
