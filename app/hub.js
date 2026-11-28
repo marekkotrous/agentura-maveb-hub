@@ -215,34 +215,30 @@ function mavebHub(ctx) {
 				return msToken;
 			}
 		}
-		var d = http('POST', tokenUrl + '/devicecode', { form: { client_id: N.ms.client, scope: MS_SCOPE } });
-		if (d.kod !== 200 || !d.data) {
-			throw new Error('Přihlášení k Microsoftu nejde spustit: ' + ((d.data && d.data.error_description) || d.kod) + '\nZkontroluj ID tenanta a aplikace (Nastavení → Microsoft 365).');
-		}
+		throw new Error('Nejsi přihlášený k Microsoft 365. Přihlas se v Nastavení → Microsoft 365 a SharePoint.');
+	}
+
+	// Přihlášení k Microsoftu přímo v aplikaci (device code): začátek a dokončení
+	function msZacit() {
+		if (!N.ms || !N.ms.tenant || !N.ms.client) throw new Error('Nejdřív vyplň a ulož ID tenanta a ID aplikace.');
+		var d = http('POST', 'https://login.microsoftonline.com/' + N.ms.tenant + '/oauth2/v2.0/devicecode', { form: { client_id: N.ms.client, scope: MS_SCOPE } });
+		if (d.kod !== 200 || !d.data) throw new Error('Přihlášení nejde spustit: ' + ((d.data && d.data.error_description) || d.kod));
 		app.setTheClipboardTo(d.data.user_code);
 		app.openLocation(d.data.verification_uri);
-		oznam('Jednorázové přihlášení k Microsoft 365.\n\nV prohlížeči se otevřela stránka přihlášení. Vlož tam kód (už je ve schránce):\n\n' +
-			d.data.user_code + '\n\nPřihlas se svým účtem maveb, potvrď přístup a pak klikni na Hotovo.', ['Zrušit', 'Hotovo']);
-		var konec = Date.now() + (d.data.expires_in || 900) * 1000;
-		var pauza = d.data.interval || 5;
-		while (Date.now() < konec) {
-			var t = http('POST', tokenUrl + '/token', {
-				form: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', client_id: N.ms.client, device_code: d.data.device_code }
-			});
-			if (t.kod === 200 && t.data && t.data.access_token) {
-				klicUloz('microsoft', t.data.refresh_token);
-				msToken = t.data.access_token;
-				return msToken;
-			}
-			var chyba = t.data && t.data.error;
-			if (chyba === 'authorization_pending' || chyba === 'slow_down') {
-				if (chyba === 'slow_down') pauza += 5;
-				delay(pauza);
-				continue;
-			}
-			throw new Error('Přihlášení k Microsoftu se nepovedlo: ' + ((t.data && t.data.error_description) || t.kod));
+		return { kod: d.data.user_code, url: d.data.verification_uri, device: d.data.device_code, interval: d.data.interval || 5 };
+	}
+	function msDokoncit(device) {
+		var t = http('POST', 'https://login.microsoftonline.com/' + N.ms.tenant + '/oauth2/v2.0/token', {
+			form: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', client_id: N.ms.client, device_code: device }
+		});
+		if (t.kod === 200 && t.data && t.data.access_token) {
+			klicUloz('microsoft', t.data.refresh_token);
+			msToken = t.data.access_token;
+			return { hotovo: true };
 		}
-		throw new Error('Přihlášení k Microsoftu vypršelo. Zkus to znovu.');
+		var e = t.data && t.data.error;
+		if (e === 'authorization_pending' || e === 'slow_down') return { cekam: true };
+		throw new Error('Přihlášení se nepovedlo: ' + ((t.data && t.data.error_description) || t.kod));
 	}
 
 	function graph(metoda, cesta, telo) {
@@ -931,8 +927,17 @@ function mavebHub(ctx) {
 				var sl = sloupce(data[r]);
 				data[r].radky.slice(1).forEach(function (x) { var k = String(x[sl.klient] || '').trim(); if (k) vExcelu[k] = 1; });
 			});
+			var tym = [];
+			try {
+				var ja = freelo('GET', '/users/me');
+				var mojeId = ja && ja.user && ja.user.id;
+				var sab = freelo('GET', '/project/' + N.freeloSablona);
+				tym = (sab.workers || []).filter(function (w) {
+					return w.id !== mojeId && w.id !== (N.freeloMajitel || VYCHOZI_MAJITEL);
+				}).map(function (w) { return { id: w.id, jmeno: w.fullname }; });
+			} catch (e) { log('tým: ' + e.message); }
 			return {
-				verze: ctx.verze, rok: rok4, cislo: dalsi.cislo, klienti: klientiZFakturoidu(),
+				verze: verze(), rok: rok4, cislo: dalsi.cislo, klienti: klientiZFakturoidu(), tym: tym,
 				kratke: N.kratkeNazvy || {}, excelKlienti: Object.keys(vExcelu), podslozky: podslozky()
 			};
 		}
@@ -970,7 +975,10 @@ function mavebHub(ctx) {
 		if (akce === 'freelo') {
 			var v = { kroky: [], chyby: [] };
 			var sablona = freelo('GET', '/project/' + N.freeloSablona);
-			var lide = (sablona.workers || []).map(function (w) { return w.id; });
+			var ja2 = freelo('GET', '/users/me');
+			var lide = [];
+			if (ja2 && ja2.user && ja2.user.id) lide.push(ja2.user.id);
+			(d.spolupracovnici || []).forEach(function (id) { if (lide.indexOf(id) < 0) lide.push(id); });
 			var tp = { name: d.kratky + ' / ' + d.nazev + ' / ' + d.cislo, currency_iso: 'CZK' };
 			if (lide.length) tp.users_ids = lide;
 			// projekt patří majiteli šablony (firemní tarif), ne osobnímu účtu toho, kdo ho zakládá
@@ -1105,27 +1113,138 @@ function mavebHub(ctx) {
 		};
 	}
 
+	/* ── Nastavení v aplikaci ── */
+
+	function verze() {
+		try { return JSON.parse(cti(DIR + '/manifest.json')).verze; } catch (e) { return ctx.verze; }
+	}
+
+	function msPrihlasen() {
+		if (!N.ms || !N.ms.client || !klicCti('microsoft')) return false;
+		try { microsoft(); return true; } catch (e) { return false; }
+	}
+
+	function nastaveniNacti() {
+		var sablony = [];
+		try {
+			var t = freelo('GET', '/template-projects');
+			sablony = (Array.isArray(t) ? t : ((t.data && (t.data.projects || t.data)) || t.projects || []))
+				.map(function (p) { return { id: p.id, name: p.name }; });
+		} catch (e) { }
+		return {
+			freeloEmail: N.freeloEmail || '', freeloKlic: !!klicCti('freelo'),
+			freeloSablona: N.freeloSablona || VYCHOZI_SABLONA, sablony: sablony,
+			fakturoidId: (N.fakturoid && N.fakturoid.clientId) || '', fakturoidSecret: !!klicCti('fakturoid'),
+			fakturoidSlug: (N.fakturoid && N.fakturoid.slug) || '',
+			tenant: (N.ms && N.ms.tenant) || '', client: (N.ms && N.ms.client) || '', msPrihlasen: msPrihlasen(),
+			webUrl: (N.sp && N.sp.webUrl) || '', klientVzorUrl: (N.sp && N.sp.klientVzorUrl) || '',
+			podslozky: (N.sp && N.sp.podslozky) || 'Náhledy, Výstup',
+			excel: N.excel || VYCHOZI_EXCEL, kratke: N.kratkeNazvy || {}, chybi: chybi()
+		};
+	}
+
+	function ulozSekci(sekce, d) {
+		if (sekce === 'freelo') {
+			N.freeloEmail = String(d.email || '').trim();
+			if (d.klic) klicUloz('freelo', String(d.klic).trim());
+			if (d.sablona) N.freeloSablona = parseInt(d.sablona, 10);
+			ulozNastaveni();
+			var ja = freelo('GET', '/users/me');
+			return 'Freelo je připojené' + (ja && ja.user && ja.user.fullname ? ' – ' + ja.user.fullname : '') + '.';
+		}
+		if (sekce === 'fakturoid') {
+			N.fakturoid = N.fakturoid || {};
+			N.fakturoid.clientId = String(d.clientId || '').trim();
+			if (d.secret) klicUloz('fakturoid', String(d.secret).trim());
+			fakturoidToken = null;
+			fakturoidPrihlas();
+			var ja = http('GET', FAKTUROID + '/user.json', { headers: ['Authorization: Bearer ' + fakturoidToken] });
+			var ucty = (ja.data && ja.data.accounts) || [];
+			if (d.slug) N.fakturoid.slug = String(d.slug).trim();
+			else if (ucty.length) N.fakturoid.slug = ucty[0].slug;
+			ulozNastaveni();
+			try { zapis(DIR + '/klienti.json', ''); } catch (e) { }
+			return 'Fakturoid je připojený (účet ' + N.fakturoid.slug + ').';
+		}
+		if (sekce === 'microsoft') {
+			N.ms = N.ms || {}; N.sp = N.sp || {};
+			var tenant = String(d.tenant || '').trim(), client = String(d.client || '').trim();
+			if (tenant !== N.ms.tenant || client !== N.ms.client) { msToken = null; }
+			N.ms.tenant = tenant; N.ms.client = client;
+			if (d.webUrl !== N.sp.webUrl) { N.sp.webUrl = String(d.webUrl || '').trim(); delete N.sp.web; }
+			if ((d.klientVzorUrl || '') !== (N.sp.klientVzorUrl || '')) { N.sp.klientVzorUrl = String(d.klientVzorUrl || '').trim(); delete N.sp.klientVzor; }
+			N.sp.podslozky = String(d.podslozky || 'Náhledy, Výstup');
+			ulozNastaveni();
+			if (!msPrihlasen()) return 'Uloženo. Teď se přihlas k Microsoft 365 tlačítkem Přihlásit.';
+			N.sp.web = najdiWeb(N.sp.webUrl);
+			if (N.sp.klientVzorUrl) N.sp.klientVzor = najdiSlozku(N.sp.klientVzorUrl);
+			ulozNastaveni();
+			return 'SharePoint je připojený: ' + N.sp.web.nazev + (N.sp.klientVzor ? ', vzor klienta ' + N.sp.klientVzor.nazev : '') + '.';
+		}
+		if (sekce === 'excel') {
+			var c = String(d.cesta || '').trim();
+			try { sh('test -f ' + q(c)); } catch (e) { throw new Error('Soubor neexistuje: ' + c); }
+			N.excel = c; ulozNastaveni();
+			return 'Tabulka uložena.';
+		}
+		if (sekce === 'kratke') {
+			N.kratkeNazvy = d.mapa || {}; ulozNastaveni();
+			return 'Krátké názvy uloženy.';
+		}
+		throw new Error('Neznámá sekce ' + sekce);
+	}
+
+	/* ── Aktualizace v aplikaci ── */
+
+	var GH_API = 'https://api.github.com/repos/marekkotrous/agentura-maveb-hub/contents/';
+	function ghStahni(cesta, kam) {
+		sh('/usr/bin/curl -fsSL --max-time 30 -H "Accept: application/vnd.github.raw" -o ' + q(kam) + ' ' + q(GH_API + cesta + '?ref=main&t=' + Date.now()));
+	}
+	function porovnejVerze(a, b) {
+		var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+		for (var i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1;
+		return 0;
+	}
+	function aktualizaceInfo() {
+		ghStahni('manifest.json', DIR + '/manifest.novy.json');
+		var m = JSON.parse(cti(DIR + '/manifest.novy.json'));
+		var moje = verze();
+		return { verze: moje, nejnovejsi: m.verze, nova: porovnejVerze(m.verze, moje) > 0, historie: (m.historie || []).slice(0, 30) };
+	}
+	function aktualizovat() {
+		var m = JSON.parse(cti(DIR + '/manifest.novy.json'));
+		ghStahni(m.soubor, DIR + '/hub.novy.js');
+		var h = sh('/usr/bin/shasum -a 256 ' + q(DIR + '/hub.novy.js')).split(' ')[0];
+		if (m.sha256 && h !== m.sha256) throw new Error('Stažená aktualizace nesouhlasí s kontrolním součtem. Zkus to za chvíli znovu.');
+		sh('mv -f ' + q(DIR + '/hub.novy.js') + ' ' + q(DIR + '/hub.js') + ' && cp -f ' + q(DIR + '/manifest.novy.json') + ' ' + q(DIR + '/manifest.json'));
+		return m.verze;
+	}
+
 	function obsluhaAplikace(akce, d, stav) {
 		if (akce === 'prehled') return prehled();
-		if (akce === 'nastaveni') {
-			try { nastaveni(); } catch (e) { if (e.errorNumber !== -128) throw e; }
-			return true;
+		if (akce === 'info') return { verze: verze(), email: N.freeloEmail || '', chybi: chybi(), msPrihlasen: msPrihlasen() };
+		if (akce === 'nastaveniNacti') return nastaveniNacti();
+		if (akce === 'nastaveniUloz') return ulozSekci(d.sekce, d);
+		if (akce === 'msZacit') return msZacit();
+		if (akce === 'msDokoncit') return msDokoncit(d.device);
+		if (akce === 'msOdhlasit') {
+			try { sh('/usr/bin/security delete-generic-password -s ' + q(SLUZBA) + ' -a microsoft'); } catch (e) { }
+			msToken = null; return true;
 		}
-		if (akce === 'aktualizace') {
-			if (ctx.centrum()) { stav.restart = true; stav.zavreno = true; stav.win.close; }
-			return true;
+		if (akce === 'aktualizaceInfo') return aktualizaceInfo();
+		if (akce === 'aktualizovat') {
+			var v = aktualizovat();
+			stav.restart = true; stav.zavreno = true; stav.win.close;
+			return v;
 		}
-		if (akce === 'info') return { verze: ctx.verze, email: N.freeloEmail || '' };
 		return obsluhaNovehoProjektu(akce, d, stav);
 	}
 
 	/* ── Spuštění ── */
 
 	if (!N.excel) N.excel = VYCHOZI_EXCEL;
-	if (chybi().length) pruvodce();
+	if (!N.freeloSablona) N.freeloSablona = VYCHOZI_SABLONA;
 	if (!UI_APLIKACE) throw new Error('Chybí rozhraní aplikace. Spusť aplikaci znovu, stáhne se aktualizace.');
-	// přihlášení k Microsoftu ještě před otevřením okna (může potřebovat prohlížeč)
-	try { microsoft(); } catch (e) { if (e.errorNumber === -128) return; log('microsoft: ' + e.message); }
 	var vysledek = okno(UI_APLIKACE, NAZEV, 1180, 820, obsluhaAplikace);
 	return vysledek && vysledek.restart ? 'restart' : undefined;
 }

@@ -1,8 +1,34 @@
 {
-	"verze": "1.6.2",
+	"verze": "1.7.0",
 	"soubor": "dist/hub.js",
-	"sha256": "1c5d0bbc2c4956e553ce8203ce0a53fba977371ee9ba4542584f0e7cc4b1bb5f",
+	"sha256": "401c9a09e3b05dcbeddbd6899634d17fa870ca19eb7fe44b45e7b31fab630b43",
 	"historie": [
+		{
+			"verze": "1.7.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Nastavení přímo v aplikaci: Freelo, šablona, Fakturoid, Microsoft 365 a SharePoint (včetně přihlášení), tabulka a krátké názvy klientů."
+				],
+				[
+					"pridano",
+					"Centrum aktualizací přímo v aplikaci s historií změn a tlačítkem Aktualizovat."
+				],
+				[
+					"pridano",
+					"Spolupracovníci z Creative Lab: při zakládání vybereš, kdo z týmu se přidá do projektu ve Freelu."
+				],
+				[
+					"opraveno",
+					"Plynulé posouvání na dashboardu a ve formuláři."
+				],
+				[
+					"upraveno",
+					"Žádná samostatná dialogová okna – vše probíhá v hlavním okně."
+				]
+			]
+		},
 		{
 			"verze": "1.6.2",
 			"datum": "2026-11-28",

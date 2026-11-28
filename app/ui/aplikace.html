@@ -14,8 +14,8 @@ body {
 	color: var(--text); background: var(--bg); -webkit-user-select: none; user-select: none;
 }
 input, textarea { -webkit-user-select: text; user-select: text; }
-.appka { display: grid; grid-template-columns: 248px 1fr; height: 100vh; }
-aside { background: #ebe9e2; border-right: 1px solid var(--linka); display: flex; flex-direction: column; padding: 18px 12px 14px; }
+.appka { min-height: 100vh; }
+aside { position: fixed; left: 0; top: 0; bottom: 0; width: 248px; background: #ebe9e2; border-right: 1px solid var(--linka); display: flex; flex-direction: column; padding: 18px 12px 14px; z-index: 20; }
 .znacka { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font-weight: 700; font-size: 15px; }
 .nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; cursor: pointer; color: var(--text); font-weight: 500; }
 .nav:hover { background: rgba(0,0,0,.05); }
@@ -26,7 +26,7 @@ aside { background: #ebe9e2; border-right: 1px solid var(--linka); display: flex
 .skupina { font-size: 11px; font-weight: 600; color: var(--sede); text-transform: uppercase; letter-spacing: .06em; padding: 14px 10px 6px; }
 .dole { margin-top: auto; border-top: 1px solid var(--linka); padding-top: 10px; }
 .dole .verze-mala { font-size: 11px; color: var(--sede); padding: 6px 10px 0; }
-main { overflow-y: auto; position: relative; }
+main { margin-left: 248px; position: relative; min-height: 100vh; }
 .obal { padding: 26px 32px 100px; max-width: 820px; margin: 0 auto; }
 .mrizka { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
 .kpi .hodnota { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 2px; }
@@ -49,6 +49,22 @@ main { overflow-y: auto; position: relative; }
 .tabulka td.pr { text-align: right; color: var(--sede); font-variant-numeric: tabular-nums; }
 .tabulka .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--sede); padding-right: 10px; white-space: nowrap; }
 .pruh { height: 6px; border-radius: 3px; background: var(--zluta); margin-top: 4px; }
+.lide { display: flex; flex-wrap: wrap; gap: 8px; }
+.clovek { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--linka); border-radius: 999px; cursor: pointer; background: #fff; }
+.clovek .av { width: 24px; height: 24px; border-radius: 50%; background: #e4e2dc; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.clovek.zvoleny { border-color: var(--text); background: var(--text); color: #fff; }
+.clovek.zvoleny .av { background: #fff; color: var(--text); }
+.banner { background: #fff7dd; border: 1px solid #f3dfa0; color: #7a5a00; padding: 12px 14px; border-radius: 12px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+.banner .tlacitko { margin-left: auto; padding: 8px 14px; }
+.stav { font-size: 12px; margin-top: 10px; min-height: 16px; }
+.stav.ok { color: var(--zelena); } .stav.ne { color: #a5251c; }
+.kod { font: 700 26px ui-monospace, Menlo, monospace; letter-spacing: .12em; background: #fff; border: 1px dashed var(--linka); border-radius: 10px; padding: 10px 16px; display: inline-block; -webkit-user-select: text; user-select: text; }
+.zmeny h4 { margin: 14px 0 6px; font-size: 13px; }
+.zmeny ul { margin: 0; padding-left: 18px; color: #333; font-size: 13px; }
+.zmeny li { margin: 3px 0; }
+.pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px; background: #eee; color: #555; margin-right: 6px; }
+.pill.pridano { background: #e2f6ea; color: #137a3c; } .pill.upraveno { background: #eef7fd; color: #0b6fa3; } .pill.opraveno { background: #fdecea; color: #a5251c; }
+select.pole { -webkit-appearance: none; appearance: none; }
 h2 { font-size: 22px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
 header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .oci { display: grid; grid-template-columns: 9px 9px; gap: 3px; }
@@ -92,11 +108,11 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 .nahled dt:first-child { margin-top: 0; }
 .nahled dd { margin: 2px 0 0; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; word-break: break-all; }
 .nahled dd .cesta { color: var(--sede); }
-.lista { position: sticky; bottom: 0; background: rgba(244,243,239,.92); backdrop-filter: blur(10px); border-top: 1px solid var(--linka); padding: 14px 26px; display: flex; align-items: center; gap: 12px; }
+.lista { position: sticky; bottom: 0; background: #f4f3ef; border-top: 1px solid var(--linka); padding: 14px 26px; display: flex; align-items: center; gap: 12px; }
 .lista .info { color: var(--sede); font-size: 12px; flex: 1; }
 .chyba { background: #fdecea; color: #a5251c; border: 1px solid #f6c9c4; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; display: none; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .chyba.vid { display: block; }
-.nacitani { position: absolute; inset: 0; min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--sede); z-index: 50; }
+.nacitani { position: fixed; top: 0; bottom: 0; right: 0; left: 248px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--sede); z-index: 50; }
 .oci-anim { display: flex; gap: 8px; }
 .oci-anim i { width: 14px; height: 14px; border-radius: 50%; animation: skok 1s infinite ease-in-out; }
 .oci-anim i:nth-child(2) { animation-delay: .12s; } .oci-anim i:nth-child(3) { animation-delay: .24s; } .oci-anim i:nth-child(4) { animation-delay: .36s; }
@@ -133,6 +149,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 	<div class="obal">
 		<header><h2 id="pozdrav">Přehled</h2><span class="verze" id="prehledStav"></span></header>
 		<div class="chyba" id="chybaPrehled"></div>
+		<div class="banner skryte" id="msBanner">Nejsi přihlášený k Microsoft 365 – bez toho se nezaloží složka na SharePointu.<button class="tlacitko" id="msBannerBtn">Přihlásit</button></div>
 		<div class="mrizka">
 			<div class="karta kpi"><div class="popisek">Nové projekty tento měsíc</div><div class="hodnota" id="kMesic">–</div><div class="trend" id="tMesic"></div></div>
 			<div class="karta kpi"><div class="popisek">Nové projekty letos</div><div class="hodnota" id="kRok">–</div><div class="trend" id="tRok"></div></div>
@@ -151,7 +168,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		</div>
 	</div>
 </section>
-<section id="vNovy" class="skryte" style="position:relative;min-height:100%">
+<section id="vNovy" class="skryte">
 <div class="nacitani skryte" id="nacitani">
 	<div class="oci-anim"><i style="background:var(--zluta)"></i><i style="background:var(--modra)"></i><i style="background:var(--cervena)"></i><i style="background:var(--zelena)"></i></div>
 	<div id="nacitaniText">Načítám číslo projektu a klienty…</div>
@@ -226,6 +243,12 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			</div>
 		</div>
 
+		<div class="karta" id="tymKarta">
+			<label class="popis">Spolupracovníci z Creative Lab</label>
+			<div class="lide" id="tym"></div>
+			<div class="napoveda">Vybraní lidé se přidají do projektu ve Freelu. Ty a kapitán jste v projektu vždy.</div>
+		</div>
+
 		<div class="karta">
 			<label class="popis" for="budget">Budget <span style="font-weight:400;color:var(--sede)">(nepovinné)</span></label>
 			<div style="position:relative">
@@ -273,6 +296,90 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 </div>
 
 </section>
+<section id="vNastaveni" class="skryte">
+	<div class="obal">
+		<header><h2>Nastavení</h2></header>
+		<div class="banner skryte" id="nastBanner">Pro zakládání projektů ještě dokonči nastavení níže.</div>
+		<div class="karta">
+			<label class="popis">Freelo</label>
+			<div class="radek">
+				<div><label class="popis" for="sFreeloEmail" style="font-weight:500">Přihlašovací e-mail</label><input class="pole" id="sFreeloEmail" autocomplete="off"></div>
+				<div><label class="popis" for="sFreeloKlic" style="font-weight:500">API klíč</label><input class="pole" id="sFreeloKlic" type="password" autocomplete="off"></div>
+			</div>
+			<div class="napoveda">API klíč najdeš ve Freelu v Nastavení profilu → API. Ukládá se do Klíčenky.</div>
+			<div class="mezera"></div>
+			<label class="popis" for="sSablona" style="font-weight:500">Šablona nového projektu</label>
+			<select class="pole" id="sSablona"></select>
+			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="freelo">Uložit a ověřit</button></div>
+			<div class="stav" id="st-freelo"></div>
+		</div>
+		<div class="karta">
+			<label class="popis">Fakturoid</label>
+			<div class="radek">
+				<div><label class="popis" for="sFakId" style="font-weight:500">Client ID</label><input class="pole" id="sFakId" autocomplete="off"></div>
+				<div><label class="popis" for="sFakSecret" style="font-weight:500">Client Secret</label><input class="pole" id="sFakSecret" type="password" autocomplete="off"></div>
+			</div>
+			<div class="mezera"></div>
+			<label class="popis" for="sFakSlug" style="font-weight:500">Účet <span style="font-weight:400;color:var(--sede)">(z adresy app.fakturoid.cz/ÚČET, nech prázdné = automaticky)</span></label>
+			<input class="pole" id="sFakSlug" autocomplete="off">
+			<div class="napoveda">Ve Fakturoidu: Nastavení → Uživatelský účet → API v3.</div>
+			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="fakturoid">Uložit a ověřit</button></div>
+			<div class="stav" id="st-fakturoid"></div>
+		</div>
+		<div class="karta">
+			<label class="popis">Microsoft 365 a SharePoint</label>
+			<div class="radek">
+				<div><label class="popis" for="sTenant" style="font-weight:500">ID adresáře (tenanta)</label><input class="pole" id="sTenant" autocomplete="off"></div>
+				<div><label class="popis" for="sClient" style="font-weight:500">ID aplikace (klienta)</label><input class="pole" id="sClient" autocomplete="off"></div>
+			</div>
+			<div class="mezera"></div>
+			<label class="popis" for="sWeb" style="font-weight:500">Web Agentura maveb (s knihovnami A-F, G-L, M-R, S-Z)</label>
+			<input class="pole" id="sWeb" autocomplete="off" placeholder="https://maveb.sharepoint.com/sites/ma-maveb">
+			<div class="mezera"></div>
+			<label class="popis" for="sVzor" style="font-weight:500">Vzorová složka nového klienta <span style="font-weight:400;color:var(--sede)">(nepovinné)</span></label>
+			<input class="pole" id="sVzor" autocomplete="off">
+			<div class="mezera"></div>
+			<label class="popis" for="sPodslozky" style="font-weight:500">Podsložky každého projektu</label>
+			<input class="pole" id="sPodslozky" autocomplete="off">
+			<div class="mezera"></div>
+			<div id="msStav" class="vybrany"></div>
+			<div id="msKod" class="skryte" style="margin-top:12px">
+				<div class="napoveda" style="margin-bottom:8px">V prohlížeči se otevřela stránka Microsoftu. Vlož tam tento kód (už je ve schránce) a přihlas se účtem maveb:</div>
+				<span class="kod" id="msKodText"></span>
+				<div class="napoveda" id="msCekam" style="margin-top:8px">Čekám na přihlášení…</div>
+			</div>
+			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="microsoft">Uložit a ověřit</button></div>
+			<div class="stav" id="st-microsoft"></div>
+		</div>
+		<div class="karta">
+			<label class="popis" for="sExcel">Tabulka s čísly projektů</label>
+			<input class="pole" id="sExcel" autocomplete="off">
+			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="excel">Uložit</button></div>
+			<div class="stav" id="st-excel"></div>
+		</div>
+		<div class="karta">
+			<label class="popis">Krátké názvy klientů</label>
+			<div class="napoveda" style="margin:0 0 10px">Jak klient vystupuje v tabulce, ve Freelu a na SharePointu. Smazáním názvu se aplikace příště zeptá znovu.</div>
+			<table class="tabulka" id="sKratke"></table>
+			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="kratke">Uložit</button></div>
+			<div class="stav" id="st-kratke"></div>
+		</div>
+	</div>
+</section>
+
+<section id="vAktualizace" class="skryte">
+	<div class="obal">
+		<header><h2>Centrum aktualizací</h2></header>
+		<div class="karta">
+			<div style="display:flex;align-items:center;gap:12px">
+				<div><div class="popis" style="font-weight:600" id="aStav">Zjišťuji…</div><div class="napoveda" id="aVerze"></div></div>
+				<button class="tlacitko" id="aZkontrolovat" style="margin-left:auto">Zkontrolovat</button>
+				<button class="tlacitko hlavni skryte" id="aAktualizovat">Aktualizovat</button>
+			</div>
+		</div>
+		<div class="karta zmeny"><label class="popis">Historie změn</label><div id="aZmeny"></div></div>
+	</div>
+</section>
 </main>
 </div>
 
@@ -317,27 +424,128 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		for (var i = 0; i < SKUPINY.length; i++) if (SKUPINY[i][1].indexOf(p) >= 0) return SKUPINY[i][0];
 		return 'A-F';
 	}
-	function chyba(text) { var e = $('chyba'); e.textContent = text || ''; e.classList.toggle('vid', !!text); if (text) $('hlavni').scrollTop = 0; }
+	function chyba(text) { var e = $('chyba'); e.textContent = text || ''; e.classList.toggle('vid', !!text); if (text) window.scrollTo(0, 0); }
 
-	var S = { klienti: [], kratke: {}, excelKlienti: [], cislo: '', rok: '', podslozky: [], klient: null, volbaSlozky: null };
+	var S = { klienti: [], kratke: {}, excelKlienti: [], cislo: '', rok: '', podslozky: [], klient: null, volbaSlozky: null, tym: [], vybrani: [] };
+	function vykresliTym() {
+		$('tymKarta').classList.toggle('skryte', !S.tym.length);
+		$('tym').innerHTML = S.tym.map(function (c) {
+			var ini = c.jmeno.split(/\s+/).map(function (x) { return x.charAt(0); }).join('').slice(0, 2).toUpperCase();
+			return '<div class="clovek' + (S.vybrani.indexOf(c.id) >= 0 ? ' zvoleny' : '') + '" data-id="' + c.id + '"><span class="av">' + esc(ini) + '</span>' + esc(c.jmeno) + '</div>';
+		}).join('');
+	}
 
 	/* ── navigace ── */
 	var nacteno = false;
 	function ukaz(pohled) {
 		$('vPrehled').classList.toggle('skryte', pohled !== 'prehled');
 		$('vNovy').classList.toggle('skryte', pohled !== 'novy');
+		$('vNastaveni').classList.toggle('skryte', pohled !== 'nastaveni');
+		$('vAktualizace').classList.toggle('skryte', pohled !== 'aktualizace');
 		$('mPrehled').classList.toggle('aktivni', pohled === 'prehled');
-		$('hlavni').scrollTop = 0;
+		$('mNastaveni').classList.toggle('aktivni', pohled === 'nastaveni');
+		$('mAktualizace').classList.toggle('aktivni', pohled === 'aktualizace');
+		window.scrollTo(0, 0);
 		if (pohled === 'novy') {
 			if (!nacteno) nactiFormular(); else $('nazev').focus();
 		}
 	}
 	$('mPrehled').addEventListener('click', function () { ukaz('prehled'); nactiPrehled(); });
 	$('mNovy').addEventListener('click', function () { resetFormular(); ukaz('novy'); });
-	$('mNastaveni').addEventListener('click', function () {
-		hub('nastaveni').then(function () { nacteno = false; nactiPrehled(); }, function (e) { chyba(e.chyba); });
+	$('mNastaveni').addEventListener('click', function () { ukaz('nastaveni'); nactiNastaveni(); });
+	$('mAktualizace').addEventListener('click', function () { ukaz('aktualizace'); zkontrolujAktualizace(); });
+
+	/* ── nastavení ── */
+	var NS = {};
+	function stav(sekce, text, ok) { var e = $('st-' + sekce); e.textContent = text || ''; e.className = 'stav ' + (ok === true ? 'ok' : ok === false ? 'ne' : ''); }
+	function nactiNastaveni() {
+		hub('nastaveniNacti').then(function (n) {
+			NS = n;
+			$('nastBanner').classList.toggle('skryte', !n.chybi.length);
+			$('sFreeloEmail').value = n.freeloEmail;
+			$('sFreeloKlic').value = ''; $('sFreeloKlic').placeholder = n.freeloKlic ? '•••••••• (uložený – vyplň jen pro změnu)' : 'vlož API klíč';
+			var sab = n.sablony.length ? n.sablony : [{ id: n.freeloSablona, name: 'Šablona #' + n.freeloSablona }];
+			$('sSablona').innerHTML = sab.map(function (x) { return '<option value="' + x.id + '"' + (x.id == n.freeloSablona ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+			$('sFakId').value = n.fakturoidId;
+			$('sFakSecret').value = ''; $('sFakSecret').placeholder = n.fakturoidSecret ? '•••••••• (uložený – vyplň jen pro změnu)' : 'vlož Client Secret';
+			$('sFakSlug').value = n.fakturoidSlug;
+			$('sTenant').value = n.tenant; $('sClient').value = n.client;
+			$('sWeb').value = n.webUrl; $('sVzor').value = n.klientVzorUrl; $('sPodslozky').value = n.podslozky;
+			$('sExcel').value = n.excel;
+			vykresliMs(n.msPrihlasen);
+			var k = Object.keys(n.kratke || {});
+			$('sKratke').innerHTML = k.length ? k.map(function (klic) {
+				return '<tr><td class="mono">' + esc(/^\d+$/.test(klic) ? 'IČO ' + klic : klic) + '</td><td><input class="pole" data-klic="' + esc(klic) + '" value="' + esc(n.kratke[klic]) + '"></td></tr>';
+			}).join('') : '<tr><td class="pr" style="text-align:left">Zatím žádné – ukládají se při zakládání projektů.</td></tr>';
+		}, function (e) { stav('freelo', e.chyba, false); });
+	}
+	function vykresliMs(prihlasen) {
+		$('msStav').innerHTML = prihlasen
+			? '<div><div class="jm">Přihlášeno k Microsoft 365</div><div class="detail">Přístup k SharePointu je aktivní.</div></div><span class="odkaz" id="msOdhlasit">Odhlásit</span>'
+			: '<div><div class="jm">Nepřihlášeno k Microsoft 365</div><div class="detail">Bez přihlášení se nezaloží složka na SharePointu.</div></div><span class="odkaz" id="msPrihlasit">Přihlásit</span>';
+		var o = $('msOdhlasit'); if (o) o.onclick = function () { hub('msOdhlasit').then(function () { vykresliMs(false); }); };
+		var p = $('msPrihlasit'); if (p) p.onclick = prihlasMs;
+	}
+	function prihlasMs() {
+		stav('microsoft', '');
+		hub('nastaveniUloz', { sekce: 'microsoft', tenant: $('sTenant').value, client: $('sClient').value, webUrl: $('sWeb').value, klientVzorUrl: $('sVzor').value, podslozky: $('sPodslozky').value })
+			.then(function () { return hub('msZacit'); })
+			.then(function (r) {
+				$('msKod').classList.remove('skryte'); $('msKodText').textContent = r.kod;
+				var konec = Date.now() + 15 * 60 * 1000;
+				(function cekej() {
+					setTimeout(function () {
+						hub('msDokoncit', { device: r.device }).then(function (x) {
+							if (x.hotovo) {
+								$('msKod').classList.add('skryte'); vykresliMs(true);
+								stav('microsoft', 'Přihlášeno. Ověřuji SharePoint…');
+								hub('nastaveniUloz', { sekce: 'microsoft', tenant: $('sTenant').value, client: $('sClient').value, webUrl: $('sWeb').value, klientVzorUrl: $('sVzor').value, podslozky: $('sPodslozky').value })
+									.then(function (t) { stav('microsoft', t, true); }, function (e) { stav('microsoft', e.chyba, false); });
+							} else if (Date.now() < konec) cekej();
+							else { $('msKod').classList.add('skryte'); stav('microsoft', 'Přihlášení vypršelo, zkus to znovu.', false); }
+						}, function (e) { $('msKod').classList.add('skryte'); stav('microsoft', e.chyba, false); });
+					}, (r.interval || 5) * 1000);
+				})();
+			}, function (e) { stav('microsoft', e.chyba, false); });
+	}
+	document.querySelectorAll('[data-uloz]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var sekce = b.getAttribute('data-uloz'), d = { sekce: sekce };
+			if (sekce === 'freelo') { d.email = $('sFreeloEmail').value; d.klic = $('sFreeloKlic').value; d.sablona = $('sSablona').value; }
+			if (sekce === 'fakturoid') { d.clientId = $('sFakId').value; d.secret = $('sFakSecret').value; d.slug = $('sFakSlug').value; }
+			if (sekce === 'microsoft') { d.tenant = $('sTenant').value; d.client = $('sClient').value; d.webUrl = $('sWeb').value; d.klientVzorUrl = $('sVzor').value; d.podslozky = $('sPodslozky').value; }
+			if (sekce === 'excel') d.cesta = $('sExcel').value;
+			if (sekce === 'kratke') {
+				d.mapa = {};
+				document.querySelectorAll('#sKratke input[data-klic]').forEach(function (i) { if (i.value.trim()) d.mapa[i.getAttribute('data-klic')] = i.value.trim(); });
+			}
+			stav(sekce, 'Ukládám…');
+			b.disabled = true;
+			hub('nastaveniUloz', d).then(function (t) {
+				b.disabled = false; stav(sekce, t, true); nacteno = false; nactiNastaveni();
+			}, function (e) { b.disabled = false; stav(sekce, e.chyba, false); });
+		});
 	});
-	$('mAktualizace').addEventListener('click', function () { hub('aktualizace'); });
+
+	/* ── aktualizace ── */
+	var STITKY = { pridano: 'Přidáno', upraveno: 'Upraveno', opraveno: 'Opraveno' };
+	function zkontrolujAktualizace() {
+		$('aStav').textContent = 'Zjišťuji…'; $('aAktualizovat').classList.add('skryte');
+		hub('aktualizaceInfo').then(function (a) {
+			$('aStav').textContent = a.nova ? 'Je k dispozici verze ' + a.nejnovejsi : 'Máš nejnovější verzi';
+			$('aVerze').textContent = 'Nainstalovaná verze ' + a.verze;
+			$('aAktualizovat').classList.toggle('skryte', !a.nova);
+			$('aZmeny').innerHTML = a.historie.map(function (v) {
+				return '<h4>Verze ' + esc(v.verze) + ' <span style="color:var(--sede);font-weight:400">· ' + esc(v.datum) + '</span></h4><ul>' +
+					(v.zmeny || []).map(function (z) { return '<li><span class="pill ' + esc(z[0]) + '">' + esc(STITKY[z[0]] || z[0]) + '</span>' + esc(z[1]) + '</li>'; }).join('') + '</ul>';
+			}).join('');
+		}, function (e) { $('aStav').textContent = 'Aktualizace nejde zjistit'; $('aVerze').textContent = e.chyba; });
+	}
+	$('aZkontrolovat').addEventListener('click', zkontrolujAktualizace);
+	$('aAktualizovat').addEventListener('click', function () {
+		$('aStav').textContent = 'Instaluji…'; $('aAktualizovat').disabled = true;
+		hub('aktualizovat').then(function () { }, function (e) { $('aAktualizovat').disabled = false; $('aStav').textContent = 'Aktualizace se nepovedla'; $('aVerze').textContent = e.chyba; });
+	});
 
 	/* ── načtení formuláře ── */
 	function nactiFormular() {
@@ -345,7 +553,8 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		hub('init').then(function (d) {
 			nacteno = true;
 			S.klienti = d.klienti; S.kratke = d.kratke || {}; S.excelKlienti = d.excelKlienti || [];
-			S.cislo = d.cislo; S.rok = d.rok; S.podslozky = d.podslozky || [];
+			S.cislo = d.cislo; S.rok = d.rok; S.podslozky = d.podslozky || []; S.tym = d.tym || [];
+			vykresliTym();
 			$('cislo').textContent = d.cislo;
 			$('verze').textContent = 'Verze ' + d.verze + ' · ' + d.klienti.length + ' klientů';
 			$('nacitani').classList.add('skryte');
@@ -359,7 +568,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 
 	function resetFormular() {
 		chyba('');
-		S.klient = null; S.volbaSlozky = null;
+		S.klient = null; S.volbaSlozky = null; S.vybrani = []; vykresliTym();
 		['nazev', 'hledat', 'kratky', 'budget'].forEach(function (i) { $(i).value = ''; });
 		$('formular').classList.remove('skryte'); $('lista').classList.remove('skryte');
 		$('prubeh').classList.add('skryte'); $('slozkaKlienta').classList.add('skryte');
@@ -411,8 +620,15 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			var c = $('chybaPrehled'); c.textContent = 'Přehled se nepodařilo načíst: ' + e.chyba; c.classList.add('vid');
 		});
 	}
-	hub('info').then(function (i) { $('verze').textContent = 'Verze ' + i.verze; });
-	nactiPrehled();
+	hub('info').then(function (i) {
+		$('verze').textContent = 'Verze ' + i.verze;
+		if (i.chybi.length) { ukaz('nastaveni'); nactiNastaveni(); return; }
+		if (!i.msPrihlasen) {
+			var b = $('msBanner'); b.classList.remove('skryte');
+			$('msBannerBtn').onclick = function () { ukaz('nastaveni'); nactiNastaveni(); };
+		}
+		nactiPrehled();
+	}, function () { nactiPrehled(); });
 
 	/* ── našeptávač klientů ── */
 	var nalezeno = [], aktivni = 0;
@@ -543,6 +759,13 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		}, function (e) { b.disabled = false; b.textContent = 'Uložit do Fakturoidu'; chyba(e.chyba); });
 	});
 
+	$('tym').addEventListener('click', function (e) {
+		var c = e.target.closest('.clovek'); if (!c) return;
+		var id = parseInt(c.getAttribute('data-id'), 10), i = S.vybrani.indexOf(id);
+		if (i >= 0) S.vybrani.splice(i, 1); else S.vybrani.push(id);
+		vykresliTym(); prekresli();
+	});
+
 	/* ── budget ── */
 	$('budget').addEventListener('input', function () {
 		var c = this.value.replace(/\D/g, '');
@@ -569,7 +792,8 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		$('nahled').innerHTML =
 			'<dt>Tabulka · ' + esc(S.rok) + '</dt><dd>' + esc(S.cislo) + ' · ' + x(h.nazev, 'název zakázky') + ' · ' + x(h.kratky, 'klient') + '</dd>' +
 			'<dt>Projekt ve Freelu</dt><dd>' + (h.nazev && h.kratky ? esc(h.freelo) : '<span style="color:#aaa">…</span>') +
-			(budget() ? '<span class="stitek">budget ' + budget().toLocaleString('cs-CZ') + ' Kč</span>' : '') + '</dd>' +
+			(budget() ? '<span class="stitek">budget ' + budget().toLocaleString('cs-CZ') + ' Kč</span>' : '') +
+			(S.vybrani.length ? '<br><span class="cesta">+ ' + esc(S.tym.filter(function (c) { return S.vybrani.indexOf(c.id) >= 0; }).map(function (c) { return c.jmeno; }).join(', ')) + '</span>' : '') + '</dd>' +
 			'<dt>Složka na SharePointu</dt><dd><span class="cesta">' + (h.kratky ? esc(h.cesta) : '…') + '</span><br>' +
 			(h.nazev && h.kratky ? esc(h.slozka) : '<span style="color:#aaa">…</span>') +
 			(S.podslozky.length ? '<br><span class="cesta">└ ' + esc(S.podslozky.join(', ')) + '</span>' : '') + '</dd>';
@@ -660,7 +884,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			h = hodnoty();
 			krok('excel', 'ok', esc(r.cislo) + ' · list ' + esc(S.rok));
 			krok('freelo', 'bezi');
-			return hub('freelo', { nazev: h.nazev, kratky: h.kratky, cislo: V.cislo, klient: k, budget: budget() }).then(function (f) {
+			return hub('freelo', { nazev: h.nazev, kratky: h.kratky, cislo: V.cislo, klient: k, budget: budget(), spolupracovnici: S.vybrani }).then(function (f) {
 				V.projektId = f.projektId;
 				V.chyby += f.chyby.length;
 				krok('freelo', f.chyby.length ? 'ne' : 'ok', esc(h.freelo) + '<br>' + f.kroky.map(esc).join(' · ') + (f.chyby.length ? '<br><b>' + f.chyby.map(esc).join('<br>') + '</b>' : ''));
