@@ -1232,6 +1232,7 @@ function mavebHub(ctx) {
 			msToken = null; return true;
 		}
 		if (akce === 'aktualizaceInfo') return aktualizaceInfo();
+		if (akce === 'aktualizaceTicho') { try { return aktualizaceInfo().nova; } catch (e) { return false; } }
 		if (akce === 'aktualizovat') {
 			var v = aktualizovat();
 			stav.restart = true; stav.zavreno = true; stav.win.close;

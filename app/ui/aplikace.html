@@ -140,7 +140,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 	<div class="nav aktivni" id="mPrehled"><span class="ik">◧</span>Dashboard</div>
 	<div class="dole">
 		<div class="nav" id="mNastaveni"><span class="ik">⚙︎</span>Nastavení</div>
-		<div class="nav" id="mAktualizace"><span class="ik">↻</span>Centrum aktualizací</div>
+		<div class="nav" id="mAktualizace"><span class="ik">↻</span>Centrum aktualizací<span class="stitek skryte" id="mNova" style="margin-left:auto">nová verze</span></div>
 		<div class="verze-mala" id="verze"></div>
 	</div>
 </aside>
@@ -620,6 +620,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			var c = $('chybaPrehled'); c.textContent = 'Přehled se nepodařilo načíst: ' + e.chyba; c.classList.add('vid');
 		});
 	}
+	setTimeout(function () { hub('aktualizaceTicho').then(function (n) { $('mNova').classList.toggle('skryte', !n); }); }, 4000);
 	hub('info').then(function (i) {
 		$('verze').textContent = 'Verze ' + i.verze;
 		if (i.chybi.length) { ukaz('nastaveni'); nactiNastaveni(); return; }

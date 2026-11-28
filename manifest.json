@@ -1,8 +1,18 @@
 {
-	"verze": "1.7.0",
+	"verze": "1.7.1",
 	"soubor": "dist/hub.js",
-	"sha256": "401c9a09e3b05dcbeddbd6899634d17fa870ca19eb7fe44b45e7b31fab630b43",
+	"sha256": "7f242f1c544855578d38271a5e26332307a89bcded29aba48ab09660f6291e47",
 	"historie": [
+		{
+			"verze": "1.7.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Upozornění na novou verzi se ukazuje jako štítek u Centra aktualizací v menu, ne v samostatném okně (po jednorázové reinstalaci)."
+				]
+			]
+		},
 		{
 			"verze": "1.7.0",
 			"datum": "2026-11-28",

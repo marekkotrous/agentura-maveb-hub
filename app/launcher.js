@@ -93,13 +93,13 @@ function centrum(lokal, vzdal, jenKdyzJeNova) {
 function run() {
 	try {
 		sh('mkdir -p ' + q(DIR));
-		var vzdal = vzdalenyManifest();
+		// Aktualizace řeší Centrum aktualizací uvnitř aplikace; spouštěč jen poprvé stáhne aplikaci.
 		var lokal = json(DIR + '/manifest.json');
+		var vzdal = null;
 		if (!lokal || !cti(DIR + '/hub.js')) {
+			vzdal = vzdalenyManifest();
 			if (!vzdal) throw new Error('Nepodařilo se stáhnout aplikaci. Zkontroluj připojení k internetu a zkus to znovu.');
 			nainstaluj(vzdal);
-			lokal = vzdal;
-		} else if (centrum(lokal, vzdal, true)) {
 			lokal = vzdal;
 		}
 		for (var i = 0; i < 5; i++) {
