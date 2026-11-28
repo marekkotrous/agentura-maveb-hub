@@ -1,8 +1,22 @@
 {
-	"verze": "1.15.1",
+	"verze": "1.15.2",
 	"soubor": "dist/hub.js",
-	"sha256": "71b5be76d9cc5c070d2506855c0b91e3130fbe9a86be9b5a80d33b812ec7ce78",
+	"sha256": "a1c2c67c3e9f668391dbf5c47e1332882ec303fde159e80ae5250d66fb305157",
 	"historie": [
+		{
+			"verze": "1.15.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Klienti: řazení kliknutím na záhlaví sloupců (Klient, Naposledy, Letos, Projekty) a filtr S běžícím projektem"
+				],
+				[
+					"upraveno",
+					"Dashboard: Počet zakázek letos"
+				]
+			]
+		},
 		{
 			"verze": "1.15.1",
 			"datum": "2026-11-28",
