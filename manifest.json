@@ -1,8 +1,22 @@
 {
-	"verze": "1.5.1",
+	"verze": "1.5.2",
 	"soubor": "dist/hub.js",
-	"sha256": "ed170b58b53a89239f13d90734fd7e8db5d0d3df3f12d8015390a5408402c0ad",
+	"sha256": "efb5a1356cdd6a66dc02ffa24e607b6acf866de3ab16c7cc25cf815e58b75c30",
 	"historie": [
+		{
+			"verze": "1.5.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Okno Nový projekt se po načtení zavíralo. Komunikace mezi oknem a aplikací je přepsaná na spolehlivější způsob."
+				],
+				[
+					"pridano",
+					"Záznam průběhu do log.txt pro snazší hledání chyb."
+				]
+			]
+		},
 		{
 			"verze": "1.5.1",
 			"datum": "2026-11-28",
