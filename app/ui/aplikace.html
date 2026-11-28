@@ -202,8 +202,12 @@ html.tmavy .notif .ikona-n { background: #3a2a1c; } html.tmavy .notif.p90 .ikona
 .podpis-editor:focus { outline: 2px solid var(--hl-bg); outline-offset: -1px; }
 .podpis-editor:empty:before { content: 'Zatím žádný podpis'; color: #999; }
 .podpis-editor img { max-width: 100%; }
-.pp-detail textarea.outlook { font-family: Calibri, Carlito, Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.35; background: #fff; color: #000; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.pp-podpis { border: 1px solid var(--linka); border-top: 0; border-radius: 0 0 10px 10px; background: #fff; color: #000; padding: 4px 12px 12px; font-family: Calibri, Carlito, Arial, Helvetica, sans-serif; font-size: 11pt; max-height: 220px; overflow: auto; }
+.pp-detail textarea.outlook { font-family: Calibri, Carlito, Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.35; background: #fff; color: #000; }
+.pp-podpis-obal { margin-top: 6px; }
+.pp-podpis-obal summary { font-size: 12px; color: var(--sede); cursor: pointer; padding: 2px 0; user-select: none; }
+.pp-podpis-obal summary:hover { color: var(--text); }
+.pp-podpis-obal[open] summary { margin-bottom: 6px; }
+.pp-podpis { border: 1px solid var(--linka); border-radius: 10px; background: #fff; color: #000; padding: 4px 12px 12px; font-family: Calibri, Carlito, Arial, Helvetica, sans-serif; font-size: 11pt; max-height: 220px; overflow: auto; }
 .pp-podpis img { max-width: 100%; }
 /* připomínky */
 .pp { border-bottom: 1px solid var(--linka); }
@@ -1610,7 +1614,8 @@ html.tmavy .oko i { background: #fff; }
 				h += '<div class="pp-detail"><div class="pp-komu">Komu: ' + esc((v.komu || []).map(function (a) { return (a.name ? a.name + ' ' : '') + '<' + a.address + '>'; }).join(', ')) +
 					(v.kopie && v.kopie.length ? ' · kopie: ' + esc(v.kopie.map(function (a) { return a.address; }).join(', ')) : '') + ' · Re: ' + esc(v.predmet) + '</div>' +
 					'<textarea class="outlook" data-text="' + esc(v.conv) + '">' + esc(v.text) + '</textarea>' +
-					'<div class="pp-podpis">' + (PP.podpis || '<span style="color:#999;font-size:12px">Bez grafického podpisu – nastavíš ho v Nastavení → Podpis v e-mailech.</span>') + '</div>' +
+					'<details class="pp-podpis-obal"><summary>' + (PP.podpis ? 'Zobrazit podpis' : 'Bez grafického podpisu – nastavíš ho v Nastavení → Podpis v e-mailech') + '</summary>' +
+					(PP.podpis ? '<div class="pp-podpis">' + PP.podpis + '</div>' : '') + '</details>' +
 					(v.odkazNahled ? '<div class="pp-komu" style="margin:8px 0 0">„' + esc(v.odkazText) + '“ bude v e-mailu odkaz na <a href="#" data-url="' + esc(v.odkazNahled) + '">SharePoint</a>.</div>' : '') +
 					'<div class="pp-akce"><button class="tlacitko hlavni" data-odeslat="' + esc(v.conv) + '">Odeslat připomínku</button><button class="tlacitko" data-koncept="' + esc(v.conv) + '">Do konceptů</button>' +
 					(v.odkaz ? '<button class="tlacitko" data-vlakno="' + esc(v.conv) + '">Otevřít vlákno</button>' : '') +

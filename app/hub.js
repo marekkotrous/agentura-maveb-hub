@@ -2023,7 +2023,7 @@ function mavebHub(ctx) {
 	function pripominkaOdeslat(zpravaId, text, komu, kopie, rovnou, odkaz, odkazText) {
 		var draft = posta('POST', '/me/messages/' + zpravaId + '/createReplyAll', {});
 		var podpis = N.podpisHtml ? podpisDoZpravy() : { html: '', prilohy: [] };
-		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text, odkaz, odkazText) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '') +
+		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text, odkaz, odkazText) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '"><br></div><div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '') +
 			'<div style="' + STYL_OUTLOOK + '"><br></div>' + ((draft.body && draft.body.content) || '');
 		posta('PATCH', '/me/messages/' + draft.id, {
 			toRecipients: (komu || []).map(function (a) { return { emailAddress: a }; }),
@@ -2039,7 +2039,7 @@ function mavebHub(ctx) {
 	function pripominkaTest(text, predmet, adresa, odkaz, odkazText) {
 		if (!adresa) throw new Error('Nevím, na jakou adresu zkoušku poslat.');
 		var podpis = N.podpisHtml ? podpisDoZpravy() : { html: '', prilohy: [] };
-		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text, odkaz, odkazText) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '');
+		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text, odkaz, odkazText) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '"><br></div><div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '');
 		posta('POST', '/me/sendMail', {
 			message: {
 				subject: 'Zkouška připomínky – Re: ' + predmet,
