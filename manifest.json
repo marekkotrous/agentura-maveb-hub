@@ -1,9 +1,23 @@
 {
-	"verze": "1.22.0",
+	"verze": "1.22.1",
 	"soubor": "dist/hub.js",
-	"sha256": "7eec9423c92b34ac275f0e89484fa4a3af1c029b31cee85af245a6346c987a35",
-	"podpis": "MEYCIQD9Yj97OxjyyBbxIw/1IghA1fpi/i632qEm2VyXeiwe3QIhANi0Rdh/6URi5EakaYoeZI9EOV5bn69apszjsZKPjOuX",
+	"sha256": "00b4612cd60a7cc0a6814540a1c10c6ba38c10ad61879dcabb31b6248829bf4f",
+	"podpis": "MEYCIQCCiqd/6GHpxlGG9wcfhJ/3QMT5aRrTv3RIbvj01vHzOQIhAJBaQe8s7xDW+0U44w5q9gOc+fvqk2GiwXOOCHm99fq6",
 	"historie": [
+		{
+			"verze": "1.22.1",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Nastavení → Podpis v e-mailech: načtení grafického podpisu z posledního odeslaného e-mailu (i s logem), úpravy přímo v aplikaci, vložení zkopírovaného podpisu z Outlooku"
+				],
+				[
+					"upraveno",
+					"Připomínky: zprávy ve stylu Outlooku (Calibri 11), pod textem tvůj podpis; náhled podpisu přímo u připomínky"
+				]
+			]
+		},
 		{
 			"verze": "1.22.0",
 			"datum": "2026-11-29",

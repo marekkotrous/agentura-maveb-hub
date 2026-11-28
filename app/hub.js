@@ -1817,7 +1817,9 @@ function mavebHub(ctx) {
 	}
 	function textPripominky(o) {
 		var pozdrav = o.pozdrav || (o.tykani ? 'Ahoj,' : 'Dobrý den,');
-		var podpis = o.podpis || (o.tykani ? 'Díky\n' + String(N.jmeno || 'Marek').split(' ')[0] : 'S pozdravem\n' + (N.jmeno || 'Marek Kotrouš'));
+		var zaver = o.podpis ? o.podpis.split('\n')[0] : (o.tykani ? 'Díky' : 'S pozdravem');
+		// s grafickým podpisem končí text jen pozdravem (Díky / S pozdravem), jméno a kontakty jsou v podpisu
+		var podpis = N.podpisHtml ? zaver : (o.podpis || (o.tykani ? 'Díky\n' + String(N.jmeno || 'Marek').split(' ')[0] : 'S pozdravem\n' + (N.jmeno || 'Marek Kotrouš')));
 		var kolo = o.kolo ? ' ' + o.kolo : '';
 		var kdy = o.dni < 14 ? 'minulý týden' : 'před ' + Math.round(o.dni / 7) + ' týdny';
 		var t;
@@ -1900,17 +1902,47 @@ function mavebHub(ctx) {
 	function textNaHtml(t) {
 		return String(t).split('\n').map(function (r) { return r.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }).join('<br>');
 	}
+	var STYL_OUTLOOK = 'font-family:Calibri,Arial,Helvetica,sans-serif;font-size:11pt;color:#000000';
+	// podpis z Nastavení: obrázky uložené jako data: se posílají jako vložené přílohy (cid:), aby se zobrazily ve všech poštovních programech
+	function podpisDoZpravy() {
+		var prilohy = [], i = 0;
+		var html = String(N.podpisHtml || '').replace(/src=(["'])data:([^;]+);base64,([^"']+)\1/g, function (m, uv, typ, data) {
+			i++; var cid = 'eyeshub-podpis-' + i;
+			prilohy.push({ '@odata.type': '#microsoft.graph.fileAttachment', name: cid + '.' + (typ.split('/')[1] || 'png').replace('jpeg', 'jpg'), contentType: typ, contentBytes: data, isInline: true, contentId: cid });
+			return 'src=' + uv + 'cid:' + cid + uv;
+		});
+		return { html: html, prilohy: prilohy };
+	}
 	function pripominkaOdeslat(zpravaId, text, komu, kopie, rovnou) {
 		var draft = posta('POST', '/me/messages/' + zpravaId + '/createReplyAll', {});
-		var obsah = '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">' + textNaHtml(text) + '</div><br>' + ((draft.body && draft.body.content) || '');
+		var podpis = N.podpisHtml ? podpisDoZpravy() : { html: '', prilohy: [] };
+		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '') +
+			'<div style="' + STYL_OUTLOOK + '"><br></div>' + ((draft.body && draft.body.content) || '');
 		posta('PATCH', '/me/messages/' + draft.id, {
 			toRecipients: (komu || []).map(function (a) { return { emailAddress: a }; }),
 			ccRecipients: (kopie || []).map(function (a) { return { emailAddress: a }; }),
 			body: { contentType: 'HTML', content: obsah }
 		});
+		podpis.prilohy.forEach(function (a) { posta('POST', '/me/messages/' + draft.id + '/attachments', a); });
 		if (rovnou) posta('POST', '/me/messages/' + draft.id + '/send', {});
 		PRIPOMINKY_CACHE = null;
 		return { odeslano: !!rovnou, odkaz: draft.webLink || '' };
+	}
+	// podpis: načtení z posledního odeslaného e-mailu (HTML + vložené obrázky jako data:), uložení do nastavení
+	function podpisZPosty() {
+		var d = posta('GET', '/me/mailFolders/sentitems/messages?$top=10&$orderby=' + encodeURIComponent('sentDateTime desc') + '&$select=id,subject,body,hasAttachments');
+		var zpravy = (d.value || []).filter(function (m) { return m.body && /signature/i.test(m.body.content || ''); });
+		var m = zpravy[0] || (d.value || [])[0];
+		if (!m) throw new Error('V odeslané poště jsem nenašel žádný e-mail.');
+		var obrazky = {};
+		if (m.hasAttachments || /cid:/i.test(m.body.content)) {
+			try {
+				(posta('GET', '/me/messages/' + m.id + '/attachments').value || []).forEach(function (a) {
+					if (a.isInline && a.contentId && a.contentBytes) obrazky[a.contentId] = 'data:' + (a.contentType || 'image/png') + ';base64,' + a.contentBytes;
+				});
+			} catch (e) { log('podpis přílohy: ' + e.message); }
+		}
+		return { html: m.body.content, obrazky: obrazky, predmet: m.subject };
 	}
 	function pripominkaZtlumit(conv, ano) {
 		var u = pripominkyUloziste(); if (ano) u.ztlumeno[conv] = new Date().toISOString(); else delete u.ztlumeno[conv];
@@ -2069,6 +2101,9 @@ function mavebHub(ctx) {
 		if (akce === 'pripominky') return pripominky(!!d.obnovit);
 		if (akce === 'pripominkaOdeslat') return pripominkaOdeslat(d.zpravaId, String(d.text || ''), d.komu, d.kopie, !!d.rovnou);
 		if (akce === 'pripominkaZtlumit') return pripominkaZtlumit(d.conv, !!d.ano);
+		if (akce === 'podpisZPosty') return podpisZPosty();
+		if (akce === 'podpisNacti') return { html: N.podpisHtml || '' };
+		if (akce === 'podpisUloz') { N.podpisHtml = String(d.html || ''); ulozNastaveni(); PRIPOMINKY_CACHE = null; return true; }
 		if (akce === 'prehledTym') return tymCas();
 		if (akce === 'vykazyKlienti') return vykazyKlienti();
 		if (akce === 'vykazyProjekty') return vykazyProjekty(d.id);
