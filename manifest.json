@@ -1,9 +1,19 @@
 {
-	"verze": "1.20.0",
+	"verze": "1.20.1",
 	"soubor": "dist/hub.js",
-	"sha256": "cd937e26a3e2532744cc33e11519b337e111842958fb8dc1e6b703cd60e319f5",
-	"podpis": "MEUCIAFxYNXTUt+r2zkAO7JGGfQatUY/3k253+gIBzSRYSpZAiEA76ld3If9cKeylHYuf5b4iX4Lk3e9AqHB8HsbLb5IbwQ=",
+	"sha256": "ab9f95e4fb173361da74fca40fb885900f3b149b2142ce381b124d6cfdaf5877",
+	"podpis": "MEUCIEpX4qXDL1+Mw9V/sS2uB+XuBz+hWLhJBaoeldmH9xbNAiEA10BF+RtJcc7wgwDAwx+fPHbJ/3xMkUgH+NHBIr3QM3U=",
 	"historie": [
+		{
+			"verze": "1.20.1",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Rychlé přepínání sekcí: načtená data se ukážou hned a obnovují se tiše až po 5 minutách; méně dotazů do Fakturoidu při přehledech"
+				]
+			]
+		},
 		{
 			"verze": "1.20.0",
 			"datum": "2026-11-29",

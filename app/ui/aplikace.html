@@ -886,7 +886,14 @@ html.tmavy .oko i { background: #fff; }
 			if (!nacteno) nactiFormular(); else if (S.predvyber) { vyberKlienta(S.predvyber); S.predvyber = null; } else $('nazev').focus();
 		}
 	}
-	$('mPrehled').addEventListener('click', function () { ukaz('prehled'); nactiPrehled(); });
+	// přepínání sekcí: data, která už aplikace má, se ukážou hned; obnovují se tiše a až po vykreslení, pokud jsou starší než 5 minut
+	var NACTENO = {};
+	function sekce(klic, nacti) {
+		var cas = NACTENO[klic];
+		if (!cas) { NACTENO[klic] = Date.now(); nacti(false); return; }
+		if (Date.now() - cas > 5 * 60 * 1000) { NACTENO[klic] = Date.now(); setTimeout(function () { nacti(true); }, 350); }
+	}
+	$('mPrehled').addEventListener('click', function () { ukaz('prehled'); sekce('prehled', function () { nactiPrehled(); }); });
 	window.addEventListener('keydown', function (e) { if (e.metaKey && e.key === 'r') { e.preventDefault(); if (!$('vPrehled').classList.contains('skryte')) nactiPrehled(true); } });
 	$('mNovy').addEventListener('click', function () { resetFormular(); ukaz('novy'); });
 	$('mNastaveni').addEventListener('click', function () { ukaz('nastaveni'); nactiNastaveni(); });
@@ -1017,7 +1024,7 @@ html.tmavy .oko i { background: #fff; }
 			var c = $('popChyba'); c.textContent = 'Stav se nepodařilo změnit: ' + er.chyba; c.classList.add('vid');
 		});
 	}
-	$('mPoptavky').addEventListener('click', function () { ukaz('poptavky'); nactiPoptavky(true); });
+	$('mPoptavky').addEventListener('click', function () { ukaz('poptavky'); sekce('poptavky', function () { nactiPoptavky(true); }); });
 
 
 	/* ── klienti ── */
@@ -1038,7 +1045,7 @@ html.tmavy .oko i { background: #fff; }
 		$('klStav').textContent = obnovit ? 'Načítám z Fakturoidu a Freela…' : 'Načítám…';
 		if (!K.nacteno) $('klSeznam').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Načítám faktury z Fakturoidu a projekty z Freela – poprvé to chvíli potrvá…</div>';
 		hub('klienti', { obnovit: !!obnovit }).then(function (r) {
-			K.seznam = r.klienti; K.rok = r.rok; K.nacteno = true;
+			K.seznam = r.klienti; K.rok = r.rok; K.nacteno = true; NACTENO.klienti = Date.now();
 			$('klStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('klChyba').classList.remove('vid');
 			var letos = 0, loni = 0, aktivni = 0, dluh = 0, po = 0, rok = String(r.rok);
@@ -1124,7 +1131,7 @@ html.tmavy .oko i { background: #fff; }
 		vykresliKlienty();
 	});
 	$('klObnovit').addEventListener('click', function () { nactiKlienty(true); });
-	$('mKlienti').addEventListener('click', function () { ukaz('klienti'); nactiKlienty(false); });
+	$('mKlienti').addEventListener('click', function () { ukaz('klienti'); sekce('klienti', function () { nactiKlienty(false); }); });
 	$('klZpet').addEventListener('click', function () { ukaz('klienti'); if (!K.nacteno) nactiKlienty(false); });
 	$('klSeznam').addEventListener('click', function (e) {
 		var r = e.target.closest('.kl-radek'); if (!r) return;
@@ -1209,7 +1216,7 @@ html.tmavy .oko i { background: #fff; }
 		var archiv = PB.archiv;
 		return hub('palubovka', { archiv: archiv }).then(function (r) {
 			if (archiv !== PB.archiv) return;
-			PB.projekty = r.projekty; PB.nacteno = true;
+			PB.projekty = r.projekty; PB.nacteno = true; NACTENO['palubovka' + (archiv ? 'A' : '')] = Date.now();
 			document.querySelector('#vPalubovka .kpi .popisek').textContent = archiv ? 'Archivované projekty' : 'Aktivní projekty';
 			$('pbStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('pbChyba').classList.remove('vid');
@@ -1280,7 +1287,7 @@ html.tmavy .oko i { background: #fff; }
 		Array.prototype.forEach.call(this.children, function (c) { c.classList.toggle('aktivni', c === v); });
 		nactiPalubovku();
 	});
-	$('mPalubovka').addEventListener('click', function () { ukaz('palubovka'); nactiPalubovku(); });
+	$('mPalubovka').addEventListener('click', function () { ukaz('palubovka'); sekce('palubovka' + (PB.archiv ? 'A' : ''), function (tiche) { nactiPalubovku(tiche); }); });
 	$('pbSeznam').addEventListener('click', function (e) {
 		var h = e.target.closest('[data-razeni]');
 		if (h) { var k = h.getAttribute('data-razeni'); if (PB.razeni === k) PB.smer = -PB.smer; else { PB.razeni = k; PB.smer = k === 'nazev' ? 1 : -1; } vykresliPalubovku(); return; }
@@ -1887,8 +1894,8 @@ html.tmavy .oko i { background: #fff; }
 			var b = $('msBanner'); b.classList.remove('skryte');
 			$('msBannerBtn').onclick = function () { ukaz('nastaveni'); nactiNastaveni(); };
 		}
-		nactiPrehled();
-	}, function () { nactiPrehled(); });
+		NACTENO.prehled = Date.now(); nactiPrehled();
+	}, function () { NACTENO.prehled = Date.now(); nactiPrehled(); });
 
 	/* ── našeptávač klientů ── */
 	var nalezeno = [], aktivni = 0;

@@ -797,10 +797,12 @@ function mavebHub(ctx) {
 		};
 	}
 
-	function klientiZFakturoidu() {
+	function klientiZFakturoidu(rychle) {
 		var cesta = DIR + '/klienti.json';
 		var cache = null;
 		try { cache = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
+		// pro přehledy stačí seznam starý do 10 minut – ušetří dotaz do Fakturoidu
+		if (rychle && cache && cache.klienti && cache.sync && Date.now() - new Date(cache.sync).getTime() < 10 * 60 * 1000) return cache.klienti;
 		var ted = new Date().toISOString();
 		var mapa = {};
 		if (cache && cache.klienti && cache.sync) {
@@ -1392,7 +1394,8 @@ function mavebHub(ctx) {
 
 	var KLIENTI_DATA = null;
 	function sestavKlienty(obnovit) {
-		var subjekty = klientiZFakturoidu();
+		if (!obnovit && KLIENTI_DATA && Date.now() - KLIENTI_DATA.cas < 3 * 60 * 1000) return KLIENTI_DATA;
+		var subjekty = klientiZFakturoidu(!obnovit);
 		var faktury = fakturyCache(obnovit);
 		var projekty = [];
 		try { projekty = projektyFreeloCache(obnovit); } catch (e) { log('klienti projekty: ' + e.message); }
