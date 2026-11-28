@@ -1,8 +1,18 @@
 {
-	"verze": "1.18.2",
+	"verze": "1.18.3",
 	"soubor": "dist/hub.js",
-	"sha256": "19071b9dcf4769c36c30a11d5d7882e82f72759186fa284acf72446b61af5199",
+	"sha256": "188bfd358684eb34ed47e70e366a452bcf25752ffb290d356352b1a461c39615",
 	"historie": [
+		{
+			"verze": "1.18.3",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Výkaz: pod celkovou částkou jen K fakturaci bez DPH"
+				]
+			]
+		},
 		{
 			"verze": "1.18.2",
 			"datum": "2026-11-28",

@@ -1464,7 +1464,7 @@ html.tmavy .oko i { background: #fff; }
 			'<div class="vz-tab">' + r2('Období', obd) + r2('Datum vystavení', dd(denIso(dnes))) + '</div></div>' +
 			'<div class="vz-souhrn"><table><thead><tr><th>Čas</th><th>Sazba</th><th>Celkem bez DPH</th></tr></thead><tbody><tr>' +
 			'<td>' + hodinyDes(minCelkem) + '</td><td>' + (jednaSazba ? jednaSazba.toLocaleString('cs-CZ') + ' Kč/h' : 'dle projektu') + '</td><td>' + castka.toLocaleString('cs-CZ') + ',00 Kč</td></tr></tbody></table>' +
-			'<div class="vz-celkem">' + castka.toLocaleString('cs-CZ') + ' Kč<small>K fakturaci bez DPH · ' + hodinyText(minCelkem) + '</small></div></div>' +
+			'<div class="vz-celkem">' + castka.toLocaleString('cs-CZ') + ' Kč<small>K fakturaci bez DPH</small></div></div>' +
 			'</div>' +
 			bloky.map(function (b) {
 				return '<div class="vz-projekt"><h2>' + esc(b.p.nazev) + '<span>' + esc(b.p.cislo) + '</span></h2><table class="vz-zaznamy"><thead><tr><th class="n" style="width:66px">Datum</th><th class="n" style="width:74px">Čas</th><th style="width:100px">Kdo</th><th>Činnost</th><th class="n r" style="width:42px">Doba</th></tr></thead><tbody>' +
