@@ -1598,7 +1598,7 @@ html.tmavy .oko i { background: #fff; }
 			var komu = (v.komu || []).map(function (a) { return a.name ? a.name : a.address; }).join(', ');
 			var h = '<div class="pp" data-conv="' + esc(v.conv) + '"><div class="pp-hlava" data-otevrit="' + esc(v.conv) + '"><div style="min-width:0">' +
 				'<div class="pr-nazev">' + esc(v.klient) + ' – ' + esc(v.nazev) + (v.kolo ? ' <span class="znacka-mala spi">' + esc(v.kolo) + '</span>' : '') + '</div>' +
-				'<div class="pr-kontakt">' + esc(komu) + ' · bez odpovědi ' + v.dni + ' ' + (v.dni === 1 ? 'den' : v.dni < 5 ? 'dny' : 'dní') + (v.pocet ? ' · připomenuto ' + v.pocet + '×' : '') + '</div></div>' + stav + '</div>';
+				'<div class="pr-kontakt">' + esc(komu) + (v.ukol ? ' · úkol „' + esc(v.ukol.nazev) + '“' : '') + ' · bez odpovědi ' + v.dni + ' ' + (v.dni === 1 ? 'den' : v.dni < 5 ? 'dny' : 'dní') + (v.pocet ? ' · připomenuto ' + v.pocet + '×' : '') + '</div></div>' + stav + '</div>';
 			if (PP.otevreny === v.conv) {
 				h += '<div class="pp-detail"><div class="pp-komu">Komu: ' + esc((v.komu || []).map(function (a) { return (a.name ? a.name + ' ' : '') + '<' + a.address + '>'; }).join(', ')) +
 					(v.kopie && v.kopie.length ? ' · kopie: ' + esc(v.kopie.map(function (a) { return a.address; }).join(', ')) : '') + ' · Re: ' + esc(v.predmet) + '</div>' +
@@ -1606,6 +1606,8 @@ html.tmavy .oko i { background: #fff; }
 					'<div class="pp-podpis">' + (PP.podpis || '<span style="color:#999;font-size:12px">Bez grafického podpisu – nastavíš ho v Nastavení → Podpis v e-mailech.</span>') + '</div>' +
 					'<div class="pp-akce"><button class="tlacitko hlavni" data-odeslat="' + esc(v.conv) + '">Odeslat připomínku</button><button class="tlacitko" data-koncept="' + esc(v.conv) + '">Do konceptů</button>' +
 					(v.odkaz ? '<button class="tlacitko" data-vlakno="' + esc(v.conv) + '">Otevřít vlákno</button>' : '') +
+					'<button class="tlacitko" data-freelo-ukol="' + esc(v.conv) + '" title="' + esc(v.ukol ? v.ukol.nazev : 'projekt ' + v.cislo) + '">' + (v.ukol ? 'Úkol ve Freelu' : 'Projekt ve Freelu') + '</button>' +
+					'<button class="tlacitko" data-test="' + esc(v.conv) + '" title="Pošle tuhle připomínku jen tobě (' + esc(v.ja || '') + ')">Poslat zkoušku sobě</button>' +
 					'<button class="tlacitko" data-ztlumit="' + esc(v.conv) + '">' + (v.stav === 'ztlumeno' ? 'Znovu připomínat' : 'Nepřipomínat') + '</button>' +
 					'<span class="info" data-info="' + esc(v.conv) + '">' + (v.stav !== 'dnes' && v.stav !== 'ztlumeno' ? 'Podle pravidla se připomíná v út a čt – odeslat ale můžeš kdykoli.' : '') + '</span></div></div>';
 			}
@@ -1628,6 +1630,18 @@ html.tmavy .oko i { background: #fff; }
 				if (odeslat) { info.textContent = 'Odesláno ✓'; setTimeout(function () { PP.otevreny = null; nactiPripominky(true); }, 900); }
 				else { info.textContent = 'Uloženo do konceptů ✓'; if (r.odkaz) hub('otevri', { url: r.odkaz }); Array.prototype.forEach.call(t.closest('.pp-akce').querySelectorAll('button'), function (b) { b.disabled = false; }); }
 			}, function (er) { info.textContent = er.chyba; Array.prototype.forEach.call(t.closest('.pp-akce').querySelectorAll('button'), function (b) { b.disabled = false; }); });
+			return;
+		}
+		if ((x = t.closest('[data-freelo-ukol]'))) {
+			var vf = vlakno(x.getAttribute('data-freelo-ukol'));
+			hub('otevri', { url: vf.ukol ? 'https://app.freelo.io/task/' + vf.ukol.id : 'https://app.freelo.io/project/' + vf.projektId }); return;
+		}
+		if ((x = t.closest('[data-test]'))) {
+			var vt = vlakno(x.getAttribute('data-test')), inf = document.querySelector('[data-info="' + CSS.escape(vt.conv) + '"]');
+			x.disabled = true; inf.textContent = 'Posílám zkoušku…';
+			hub('pripominkaTest', { text: document.querySelector('[data-text="' + CSS.escape(vt.conv) + '"]').value, predmet: vt.predmet, adresa: vt.ja }).then(function (r) {
+				x.disabled = false; inf.textContent = 'Zkouška odeslána na ' + r.adresa + ' ✓';
+			}, function (er) { x.disabled = false; inf.textContent = er.chyba; });
 			return;
 		}
 		if ((x = t.closest('[data-vlakno]'))) { var v2 = vlakno(x.getAttribute('data-vlakno')); if (v2 && v2.odkaz) hub('otevri', { url: v2.odkaz }); return; }

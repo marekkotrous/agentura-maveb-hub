@@ -1,9 +1,19 @@
 {
-	"verze": "1.22.1",
+	"verze": "1.22.2",
 	"soubor": "dist/hub.js",
-	"sha256": "00b4612cd60a7cc0a6814540a1c10c6ba38c10ad61879dcabb31b6248829bf4f",
-	"podpis": "MEYCIQCCiqd/6GHpxlGG9wcfhJ/3QMT5aRrTv3RIbvj01vHzOQIhAJBaQe8s7xDW+0U44w5q9gOc+fvqk2GiwXOOCHm99fq6",
+	"sha256": "f0e63fa623868283261974cdf4257e4e58a4ff7fe3324e2a75bb3dd6c0bc0e2c",
+	"podpis": "MEUCIQCiQoDPIv8TaG7MrpgHylmnUG7rLlWdVL14GE84nrlQ9QIgV5QA92XWDB4/h+exkWXXDK7a3lITuBDhLpbz34hoDHk=",
 	"historie": [
+		{
+			"verze": "1.22.2",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Připomínky: tlačítko Úkol ve Freelu (úkol se štítkem U klienta, jinak projekt) a Poslat zkoušku sobě – stejná zpráva i s podpisem jen na tvou adresu"
+				]
+			]
+		},
 		{
 			"verze": "1.22.1",
 			"datum": "2026-11-29",

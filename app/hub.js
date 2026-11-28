@@ -1853,6 +1853,18 @@ function mavebHub(ctx) {
 			});
 			url = d['@odata.nextLink'] || null;
 		}
+		// úkol ve Freelu, který je u klienta (štítek „U klienta“), jinak se odkazuje na projekt
+		var ukoly = {};
+		function ukolUKlienta(projektId) {
+			if (ukoly[projektId] !== undefined) return ukoly[projektId];
+			ukoly[projektId] = null;
+			try {
+				var d = freelo('GET', '/all-tasks?projects_ids[]=' + projektId + '&order_by=date_edited_at&order=desc&p=0');
+				var u = ((d.data && d.data.tasks) || []).filter(function (t) { return (t.labels || []).some(function (l) { return /u klienta/i.test(l.name || ''); }); })[0];
+				if (u) ukoly[projektId] = { id: u.id, nazev: u.name };
+			} catch (e) { log('úkol u klienta: ' + e.message); }
+			return ukoly[projektId];
+		}
 		var vlakna = [];
 		Object.keys(nahledy).forEach(function (conv) {
 			var n = nahledy[conv], ja = String((n.m.from && n.m.from.emailAddress && n.m.from.emailAddress.address) || '').toLowerCase();
@@ -1878,7 +1890,8 @@ function mavebHub(ctx) {
 				klient: projekty[n.cislo].klient, nazev: projekty[n.cislo].nazev, kolo: (String(n.m.subject).match(/\bN\s?(\d+)\b/) || [])[0] || '',
 				odeslano: n.m.sentDateTime, posledni: posledni.sentDateTime || posledni.receivedDateTime, pocet: pocet,
 				komu: adresati, kopie: (n.m.ccRecipients || []).map(function (x) { return x.emailAddress; }),
-				pozdrav: rozbor.pozdrav, tykani: rozbor.tykani, podpis: rozbor.podpis, odkaz: posledni.webLink || ''
+				pozdrav: rozbor.pozdrav, tykani: rozbor.tykani, podpis: rozbor.podpis, odkaz: posledni.webLink || '', ja: ja,
+				ukol: ukolUKlienta(projekty[n.cislo].id)
 			});
 			void moje;
 		});
@@ -1927,6 +1940,22 @@ function mavebHub(ctx) {
 		if (rovnou) posta('POST', '/me/messages/' + draft.id + '/send', {});
 		PRIPOMINKY_CACHE = null;
 		return { odeslano: !!rovnou, odkaz: draft.webLink || '' };
+	}
+	// zkušební připomínka: stejná zpráva (text + podpis) jako nový e-mail jen na moji adresu
+	function pripominkaTest(text, predmet, adresa) {
+		if (!adresa) throw new Error('Nevím, na jakou adresu zkoušku poslat.');
+		var podpis = N.podpisHtml ? podpisDoZpravy() : { html: '', prilohy: [] };
+		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '');
+		posta('POST', '/me/sendMail', {
+			message: {
+				subject: 'Zkouška připomínky – Re: ' + predmet,
+				body: { contentType: 'HTML', content: obsah },
+				toRecipients: [{ emailAddress: { address: adresa } }],
+				attachments: podpis.prilohy
+			},
+			saveToSentItems: false
+		});
+		return { adresa: adresa };
 	}
 	// podpis: načtení z posledního odeslaného e-mailu (HTML + vložené obrázky jako data:), uložení do nastavení
 	function podpisZPosty() {
@@ -2102,6 +2131,7 @@ function mavebHub(ctx) {
 		if (akce === 'pripominkaOdeslat') return pripominkaOdeslat(d.zpravaId, String(d.text || ''), d.komu, d.kopie, !!d.rovnou);
 		if (akce === 'pripominkaZtlumit') return pripominkaZtlumit(d.conv, !!d.ano);
 		if (akce === 'podpisZPosty') return podpisZPosty();
+		if (akce === 'pripominkaTest') return pripominkaTest(String(d.text || ''), String(d.predmet || ''), d.adresa);
 		if (akce === 'podpisNacti') return { html: N.podpisHtml || '' };
 		if (akce === 'podpisUloz') { N.podpisHtml = String(d.html || ''); ulozNastaveni(); PRIPOMINKY_CACHE = null; return true; }
 		if (akce === 'prehledTym') return tymCas();
