@@ -1406,12 +1406,37 @@ function mavebHub(ctx) {
 			[e.kratky, bezPravniFormy(k.name)].forEach(function (j) { var x = klicJmena(j); if (x && !podleJmena[x]) podleJmena[x] = e; });
 		});
 		faktury.forEach(function (f) { var e = podleId[String(f.s)]; if (e) e.fak.push(f); });
+		// klient podle čísla zakázky z tabulky (je spolehlivější než začátek názvu ve Freelu, např. „IVAR“ × „IVAR CS“)
+		var klientCisla = {};
+		try {
+			var rokT = new Date().getFullYear(), listy = [];
+			for (var y = rokT - 3; y <= rokT; y++) listy.push(String(y));
+			var tab = xlsxCti(listy);
+			Object.keys(tab).forEach(function (l) {
+				var sl = sloupce(tab[l]);
+				tab[l].radky.slice(1).forEach(function (rr) {
+					var c = String(rr[sl.cislo] || '').trim(), k = String(rr[sl.klient] || '').trim();
+					if (/^\d+-\d{2}$/.test(c) && k) klientCisla[c] = k;
+				});
+			});
+		} catch (e) { log('klienti tabulka: ' + e.message); }
+		var klice = Object.keys(podleJmena);
+		function najdi(jmeno) {
+			var x = klicJmena(jmeno);
+			if (!x) return null;
+			if (podleJmena[x]) return podleJmena[x];
+			// zkrácený název (IVAR → IVAR CS) jen když je shoda jednoznačná
+			var kand = klice.filter(function (k) { return x.length >= 3 && (k.indexOf(x) === 0 || x.indexOf(k) === 0) && podleJmena[k] && !podleJmena[k].jenFreelo; });
+			var ruzne = kand.map(function (k) { return podleJmena[k]; }).filter(function (e, i, a) { return a.indexOf(e) === i; });
+			return ruzne.length === 1 ? ruzne[0] : null;
+		}
 		projekty.forEach(function (p) {
 			var cast = String(p.name || '').split(' / ');
 			if (cast.length < 2) return;
+			var cislo = (String(p.name).match(/(\d{4}-\d{2})\s*$/) || [])[1];
+			var e = (cislo && klientCisla[cislo] && najdi(klientCisla[cislo])) || najdi(cast[0]);
 			var x = klicJmena(cast[0]);
 			if (!x) return;
-			var e = podleJmena[x];
 			if (!e) {
 				e = { id: 'f-' + x, name: cast[0].trim(), kratky: cast[0].trim(), jenFreelo: true, fak: [], proj: [] };
 				podleJmena[x] = e; podleId[e.id] = e; vsichni.push(e);

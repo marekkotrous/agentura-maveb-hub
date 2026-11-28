@@ -1,8 +1,18 @@
 {
-	"verze": "1.17.0",
+	"verze": "1.17.1",
 	"soubor": "dist/hub.js",
-	"sha256": "400f66753eae60986be0b8c22ded60aa74c97d0b472f2cba9fda7e2936b62c47",
+	"sha256": "2888f3c8acd49bd7f6fdb569cb9f003292e4fb2be2c0d739c45458a0fffc4bf0",
 	"historie": [
+		{
+			"verze": "1.17.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Klienti: projekty ve Freelu se ke klientovi přiřazují podle čísla zakázky z tabulky (sloupec Klient) a zkrácené názvy jako „IVAR“ se spárují s „IVAR CS“, pokud je shoda jednoznačná"
+				]
+			]
+		},
 		{
 			"verze": "1.17.0",
 			"datum": "2026-11-28",
