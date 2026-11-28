@@ -1,9 +1,31 @@
 {
-	"verze": "1.22.7",
+	"verze": "1.23.0",
 	"soubor": "dist/hub.js",
-	"sha256": "e6c91296c8120b0c21429541375bf2e1ce0a5fd1324991ac65f132ccd679283a",
-	"podpis": "MEYCIQDIvBHh6wnoRcWktBCXZR+0CsPvTeCTjQHpOWz9TsLahwIhAKW7OPA1YCqp1O9husx9s3QoMggBA14viMw2mnSbw7ix",
+	"sha256": "44ca4cdcd418085a7f025f695fb937d6c52497a2f21e47975e7b12da88f8edb5",
+	"podpis": "MEUCIQC7P4OB8Ev0cFPWbW92nQW2ibVjU6R7LzHv09DUXU3FIAIgS+3iC4aqy07PVGIHRv7wLHtMi3SUfRkq5gkWqnEI1bI=",
 	"historie": [
+		{
+			"verze": "1.23.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Rychlejší načítání: víc dotazů do Freela a Microsoftu běží souběžně (až 8 najednou)"
+				],
+				[
+					"upraveno",
+					"Připomínky: první naplnění vyhledá jen e-maily s čísly aktivních zakázek místo procházení celé odeslané pošty; chybějící e-maily se dohledávají podle čísla a názvu projektu"
+				],
+				[
+					"upraveno",
+					"Výkazy: záznamy všech projektů klienta se stahují najednou"
+				],
+				[
+					"opraveno",
+					"Připomínky: dokončené úkoly se štítkem U klienta se už nehlídají"
+				]
+			]
+		},
 		{
 			"verze": "1.22.7",
 			"datum": "2026-11-29",

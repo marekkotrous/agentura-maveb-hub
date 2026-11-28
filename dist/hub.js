@@ -130,6 +130,34 @@ function mavebHub(ctx) {
 		return { kod: kod, data: data, text: text, hlavicky: hlavicky };
 	}
 
+	// víc GET dotazů najednou jedním spuštěním curl (paralelně, až 8 současně) – výrazně rychlejší než jeden po druhém
+	function httpVice(pozadavky) {
+		if (!pozadavky.length) return [];
+		var tmp = $.NSTemporaryDirectory().js + 'mvbhubv-' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
+		var esc = function (s) { return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"'); };
+		var r = ['parallel', 'parallel-max = 8'];
+		pozadavky.forEach(function (p, i) {
+			if (i) r.push('next');
+			r.push('url = "' + esc(p.url) + '"', 'silent', 'globoff', 'max-time = 90', 'header = "Accept: application/json"',
+				'header = "User-Agent: maveb Eyes Hub/' + ctx.verze + '"');
+			(p.headers || []).forEach(function (h) { r.push('header = "' + esc(h) + '"'); });
+			if (p.user) r.push('user = "' + esc(p.user) + '"');
+			r.push('dump-header = "' + esc(tmp + '.' + i + '.hdr') + '"', 'output = "' + esc(tmp + '.' + i + '.out') + '"');
+		});
+		zapis(tmp + '.cfg', r.join('\n') + '\n');
+		try { sh('/usr/bin/curl -K ' + q(tmp + '.cfg') + ' || true'); } catch (e) { }
+		var vysledky = pozadavky.map(function (p, i) {
+			var hl = cti(tmp + '.' + i + '.hdr') || '', text = cti(tmp + '.' + i + '.out') || '';
+			var kody = hl.match(/^HTTP\/[\d.]+ (\d+)/gm) || [];
+			var kod = kody.length ? parseInt(kody[kody.length - 1].split(' ')[1], 10) : 0;
+			var data = null;
+			try { data = text ? JSON.parse(text) : null; } catch (e) { }
+			return { kod: kod, data: data };
+		});
+		sh('rm -f ' + q(tmp) + '.*');
+		return vysledky;
+	}
+
 	/* ── Freelo ── */
 
 	function freelo(metoda, cesta, telo) {
@@ -266,6 +294,11 @@ function mavebHub(ctx) {
 		return http(metoda, cesta.indexOf('http') === 0 ? cesta : GRAPH + cesta, {
 			headers: ['Authorization: Bearer ' + microsoft()], json: telo
 		});
+	}
+	function postaVice(cesty, hlavicky) {
+		var tok = 'Authorization: Bearer ' + microsoft(MS_SCOPE_POSTA);
+		return httpVice(cesty.map(function (c) { return { url: c.indexOf('http') === 0 ? c : GRAPH + c, headers: [tok].concat(hlavicky || []) }; }))
+			.map(function (x) { return x.kod >= 200 && x.kod < 300 ? (x.data || {}) : { chyba: x.kod }; });
 	}
 	function posta(metoda, cesta, telo, hlavicky) {
 		var r = http(metoda, cesta.indexOf('http') === 0 ? cesta : GRAPH + cesta, {
@@ -1643,9 +1676,21 @@ function mavebHub(ctx) {
 		if (!KLIENTI_DATA || Date.now() - KLIENTI_DATA.cas > 15 * 60 * 1000) sestavKlienty(false);
 		var e = KLIENTI_DATA.podleId[String(id)];
 		if (!e) throw new Error('Klient nenalezen.');
-		var projekty = e.proj.filter(function (p) { return p.aktivni; }).map(function (p) {
+		var aktivni = e.proj.filter(function (p) { return p.aktivni; });
+		// první stránky záznamů všech projektů najednou, další stránky jen u projektů, které jich mají víc
+		var prihlaseni = N.freeloEmail + ':' + klicCti('freelo');
+		var prvni = httpVice(aktivni.map(function (p) { return { url: FREELO + '/work-reports?projects_ids[]=' + p.id + '&p=0', user: prihlaseni }; }));
+		var pole = function (d) {
+			var x = [];
+			if (d && d.data) { if (Array.isArray(d.data)) x = d.data; else Object.keys(d.data).forEach(function (k) { if (Array.isArray(d.data[k]) && !x.length) x = d.data[k]; }); }
+			return x;
+		};
+		var projekty = aktivni.map(function (p, pi) {
 			var c = String(p.name).split(' / ');
-			var zaznamy = zaznamyProjektu(p.id).map(function (z) {
+			var d0 = prvni[pi].data, vse = pole(d0);
+			if (prvni[pi].kod !== 200) vse = zaznamyProjektu(p.id);
+			else for (var st = 1; d0 && d0.total && vse.length < d0.total && st < 40; st++) { var dn = freelo('GET', '/work-reports?projects_ids[]=' + p.id + '&p=' + st), pn = pole(dn); if (!pn.length) break; vse = vse.concat(pn); }
+			var zaznamy = vse.map(function (z) {
 				return {
 					id: z.id, od: z.date_reported, min: z.minutes || 0,
 					kdo: (z.worker && z.worker.fullname) || (z.author && z.author.fullname) || '', kdoId: (z.worker && z.worker.id) || 0,
@@ -1856,20 +1901,25 @@ function mavebHub(ctx) {
 			if (m) projekty[m[1]] = info;
 		});
 		// 1) úkoly se štítkem „U klienta“ v aktivních projektech Grafiky
-		var ukZ = {}, idsP = Object.keys(podleId);
-		for (var i = 0; i < idsP.length; i += 40) {
-			var q = idsP.slice(i, i + 40).map(function (x) { return 'projects_ids[]=' + x; }).join('&');
-			for (var st = 0; st < 10; st++) {
-				var dt = freelo('GET', '/all-tasks?' + q + '&p=' + st);
-				var ul = (dt.data && dt.data.tasks) || [];
-				ul.forEach(function (t) {
-					if (!(t.labels || []).some(function (l) { return /u klienta/i.test(l.name || ''); })) return;
-					var pid = (t.project && t.project.id) || t.project_id;
-					if (podleId[pid]) ukZ[t.id] = { id: t.id, nazev: t.name, projektId: pid };
-				});
-				if (!ul.length || (dt.total && (st + 1) * (dt.per_page || 100) >= dt.total) || ul.length < (dt.per_page || 100)) break;
-			}
-		}
+		var ukZ = {}, idsP = Object.keys(podleId), davky = [];
+		for (var i = 0; i < idsP.length; i += 20) davky.push(idsP.slice(i, i + 20).map(function (x) { return 'projects_ids[]=' + x; }).join('&'));
+		var prihlaseni = N.freeloEmail + ':' + klicCti('freelo');
+		var zpracuj = function (dt) {
+			((dt && dt.data && dt.data.tasks) || []).forEach(function (t) {
+				if (!(t.labels || []).some(function (l) { return /u klienta/i.test(l.name || ''); })) return;
+				// dokončený (odškrtnutý) úkol je s klientem vyřešený, i když má štítek
+				var stav = t.state && (t.state.state || t.state);
+				if (stav === 'finished' || t.date_finished || t.finished) return;
+				var pid = (t.project && t.project.id) || t.project_id;
+				if (podleId[pid]) ukZ[t.id] = { id: t.id, nazev: t.name, projektId: pid };
+			});
+		};
+		// první stránky všech dávek najednou, případné další stránky dotáhnout
+		httpVice(davky.map(function (q) { return { url: FREELO + '/all-tasks?' + q + '&p=0', user: prihlaseni }; })).forEach(function (x, di) {
+			zpracuj(x.data);
+			var dt = x.data || {}, na = dt.per_page || 100, celkem = dt.total || 0;
+			for (var st = 1; st * na < celkem && st < 10; st++) zpracuj(freelo('GET', '/all-tasks?' + davky[di] + '&p=' + st));
+		});
 		// 2) odeslaná pošta za posledních 180 dní – z mezipaměti, ze serveru se dotahuje jen to, co přibylo od poslední kontroly
 		var text = ['Prefer: outlook.body-content-type="text"'];
 		var pc = null;
@@ -1877,25 +1927,49 @@ function mavebHub(ctx) {
 		if (!pc || pc.v !== 1) pc = { v: 1, sync: null, odeslane: [], vlakna: {} };
 		var zacatek = new Date().toISOString(), hranice = new Date(Date.now() - 180 * 86400000).toISOString();
 		var od = pc.sync ? new Date(new Date(pc.sync).getTime() - 3600 * 1000).toISOString() : hranice;
-		var url = '/me/mailFolders/sentitems/messages?$filter=' + encodeURIComponent('sentDateTime ge ' + od) +
-			'&$orderby=' + encodeURIComponent('sentDateTime desc') + '&$select=id,subject,conversationId,sentDateTime,from,toRecipients,ccRecipients,body&$top=50';
+		var VYBER = '&$select=id,subject,conversationId,sentDateTime,from,toRecipients,ccRecipients,body';
 		var znamo = {};
 		pc.odeslane.forEach(function (m) { znamo[m.id] = 1; });
-		for (var s2 = 0; s2 < 20 && url; s2++) {
-			var d = posta('GET', url, undefined, text);
-			(d.value || []).forEach(function (m) {
-				if (znamo[m.id]) return;
-				var obsah = (m.body && m.body.content) || '';
-				znamo[m.id] = 1;
-				pc.odeslane.push({
-					id: m.id, subject: m.subject, conversationId: m.conversationId, sentDateTime: m.sentDateTime, from: m.from,
-					toRecipients: m.toRecipients, ccRecipients: m.ccRecipients, maOdkaz: /sharepoint\.com/i.test(obsah),
-					odkaz: (obsah.match(/https:\/\/[^\s<>"\]\)]*sharepoint\.com[^\s<>"\]\)]*/i) || [])[0] || '',
-					rozbor: rozborZpravy(obsah)
-				});
+		var pridej = function (m) {
+			if (!m || !m.id || znamo[m.id] || m.sentDateTime < hranice) return;
+			var obsah = (m.body && m.body.content) || '';
+			znamo[m.id] = 1;
+			pc.odeslane.push({
+				id: m.id, subject: m.subject, conversationId: m.conversationId, sentDateTime: m.sentDateTime, from: m.from,
+				toRecipients: m.toRecipients, ccRecipients: m.ccRecipients, maOdkaz: /sharepoint\.com/i.test(obsah),
+				odkaz: (obsah.match(/https:\/\/[^\s<>"\]\)]*sharepoint\.com[^\s<>"\]\)]*/i) || [])[0] || '',
+				rozbor: rozborZpravy(obsah)
 			});
-			url = d['@odata.nextLink'] || null;
+		};
+		var hledej = function (vyrazy) {
+			postaVice(vyrazy.map(function (v) { return '/me/mailFolders/sentitems/messages?$search=' + encodeURIComponent('"subject:' + v.replace(/"/g, '') + '"') + VYBER + '&$top=25'; }), text)
+				.forEach(function (d) { (d.value || []).forEach(pridej); });
+		};
+		if (!pc.sync) {
+			// první naplnění: místo procházení celé odeslané pošty se najednou vyhledají jen e-maily s čísly aktivních zakázek v předmětu
+			hledej(Object.keys(projekty));
+		} else {
+			var url = '/me/mailFolders/sentitems/messages?$filter=' + encodeURIComponent('sentDateTime ge ' + od) +
+				'&$orderby=' + encodeURIComponent('sentDateTime desc') + VYBER + '&$top=50';
+			for (var s2 = 0; s2 < 20 && url; s2++) {
+				var d = posta('GET', url, undefined, text);
+				(d.value || []).forEach(pridej);
+				url = d['@odata.nextLink'] || null;
+			}
 		}
+		// úkoly U klienta, k jejichž projektu zatím nemám e-mail: dohledat podle čísla zakázky (u nových projektů) a podle názvu projektu
+		var chybi = {};
+		Object.keys(ukZ).forEach(function (tid) {
+			var info = podleId[ukZ[tid].projektId];
+			if (pc.hledano && pc.hledano[info.id]) return;
+			var ma = pc.odeslane.some(function (m) { return info.cislo && String(m.subject || '').indexOf(info.cislo) >= 0; });
+			if (!ma) chybi[info.id] = info;
+		});
+		var vyrazy = [];
+		Object.keys(chybi).forEach(function (id) { if (chybi[id].cislo) vyrazy.push(chybi[id].cislo); if (chybi[id].nazev.length > 4) vyrazy.push(chybi[id].nazev); });
+		if (vyrazy.length) hledej(vyrazy);
+		pc.hledano = pc.hledano || {};
+		Object.keys(chybi).forEach(function (id) { pc.hledano[id] = Date.now(); });
 		// nové zprávy ve sledovaných vláknech (odpovědi klientů i moje připomínky) od poslední kontroly
 		if (pc.sync) {
 			var url2 = '/me/messages?$filter=' + encodeURIComponent('receivedDateTime ge ' + od) + '&$select=id,conversationId,from,sentDateTime,receivedDateTime,isDraft,webLink&$top=100';
@@ -1936,6 +2010,15 @@ function mavebHub(ctx) {
 			nahledy[m.conversationId] = { m: m, info: projekty[c], ukoly: [] };
 		});
 		var adr = function (m) { return String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '').toLowerCase(); };
+		// vlákna, která ještě nemám v mezipaměti, se načtou všechna najednou
+		var nova = Object.keys(nahledy).filter(function (c) { return !pc.vlakna[c]; });
+		postaVice(nova.map(function (conv) {
+			return '/me/messages?$filter=' + encodeURIComponent("conversationId eq '" + conv.replace(/'/g, "''") + "'") + '&$select=id,from,sentDateTime,receivedDateTime,isDraft,webLink&$top=50';
+		})).forEach(function (d, i) {
+			if (d.chyba) return;
+			pc.vlakna[nova[i]] = (d.value || []).filter(function (m) { return !m.isDraft; })
+				.map(function (m) { return { id: m.id, from: m.from, d: m.sentDateTime || m.receivedDateTime, webLink: m.webLink }; });
+		});
 		var vlakna = [];
 		Object.keys(nahledy).forEach(function (conv) {
 			var n = nahledy[conv], ja = adr(n.m), info = n.info;
