@@ -1,8 +1,18 @@
 {
-	"verze": "1.6.1",
+	"verze": "1.6.2",
 	"soubor": "dist/hub.js",
-	"sha256": "60791cbf9aa8f875d5d1e67d4f621eb48dd505a60ef21464be5cb1bf9bb5d87f",
+	"sha256": "1c5d0bbc2c4956e553ce8203ce0a53fba977371ee9ba4542584f0e7cc4b1bb5f",
 	"historie": [
+		{
+			"verze": "1.6.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Štítek Grafika se bere jen z veřejných štítků kapitána, aplikace nikdy nezakládá vlastní."
+				]
+			]
+		},
 		{
 			"verze": "1.6.1",
 			"datum": "2026-11-28",

@@ -1022,8 +1022,9 @@ function mavebHub(ctx) {
 		var r = freelo('GET', '/project-labels/find-available');
 		var vse = r.labels || (r.data && r.data.labels) || [];
 		var stitek = vse.filter(function (l) { return String(l.name || '').trim().toLowerCase() === nazev.toLowerCase(); })[0];
-		if (stitek && stitek.id) freelo('POST', '/project-labels/add-to-project/' + projektId, { id: stitek.id });
-		else freelo('POST', '/project-labels/add-to-project/' + projektId, { name: nazev, is_private: false });
+		// používají se veřejné štítky kapitána – nový štítek nezakládáme, aby nevznikaly duplicity
+		if (!stitek || !stitek.id) throw new Error('veřejný štítek „' + nazev + '“ jsem mezi dostupnými štítky nenašel');
+		freelo('POST', '/project-labels/add-to-project/' + projektId, { id: stitek.id });
 		return 'štítek ' + nazev;
 	}
 
