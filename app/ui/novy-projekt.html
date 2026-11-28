@@ -211,7 +211,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		return new Promise(function (ok, chyba) {
 			// nech okno nejdřív překreslit (aplikace během práce stojí)
 			requestAnimationFrame(function () { setTimeout(function () {
-				fetch('eyeshub://api/' + akce + '?d=' + encodeURIComponent(JSON.stringify(data || {})), { cache: 'no-store' })
+				fetch('eyeshub://app/api/' + akce + '?d=' + encodeURIComponent(JSON.stringify(data || {})), { cache: 'no-store' })
 					.then(function (r) { return r.json(); })
 					.then(function (o) { if (o.ok) ok(o.data); else chyba(o); },
 						function (e) { chyba({ chyba: 'Spojení s aplikací selhalo: ' + e }); });

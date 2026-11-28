@@ -813,7 +813,7 @@ function mavebHub(ctx) {
 						var akce = '?';
 						try {
 							var url = ukol.request.URL.absoluteString.js;
-							var m = url.match(/^eyeshub:\/\/api\/([\w-]+)(?:\?d=(.*))?$/);
+							var m = url.match(/^eyeshub:\/\/app\/api\/([\w-]+)(?:\?d=(.*))?$/);
 							if (!m) throw new Error('Neplatný požadavek: ' + url);
 							akce = m[1];
 							var d = m[2] ? JSON.parse(decodeURIComponent(m[2])) : {};
