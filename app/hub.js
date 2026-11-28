@@ -1383,10 +1383,10 @@ function mavebHub(ctx) {
 			var obr = $.NSImage.alloc.initWithData(data);
 			$.NSApp.applicationIconImage = obr; // ikona v Docku za běhu
 			var cesta = $.NSBundle.mainBundle.bundlePath.js;
-			if (/\.app$/.test(cesta) && N.ikonaVerze !== 1) {
+			if (/\.app$/.test(cesta) && N.ikonaVerze !== 2) {
 				// trvalá ikona aplikace ve Finderu a v Docku
 				$.NSWorkspace.sharedWorkspace.setIconForFileOptions(obr, cesta, 0);
-				N.ikonaVerze = 1; ulozNastaveni();
+				N.ikonaVerze = 2; ulozNastaveni();
 			}
 		} catch (e) { log('ikona: ' + e); }
 	}

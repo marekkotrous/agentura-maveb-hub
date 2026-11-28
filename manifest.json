@@ -1,8 +1,22 @@
 {
-	"verze": "1.10.0",
+	"verze": "1.10.1",
 	"soubor": "dist/hub.js",
-	"sha256": "7bae70486383a512303b6bf30af9a32cea5936b0bab06bdc63d83a57b1661f00",
+	"sha256": "26c6552d582c79fba578819f7b4af0d9ed77d97d7eb0833ffd846bda1059dccb",
 	"historie": [
+		{
+			"verze": "1.10.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Oko v ikoně aplikace je o třetinu menší."
+				],
+				[
+					"upraveno",
+					"Z hlavičky formuláře Nový projekt zmizelo malé oko."
+				]
+			]
+		},
 		{
 			"verze": "1.10.0",
 			"datum": "2026-11-28",
