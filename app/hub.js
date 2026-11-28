@@ -1461,11 +1461,12 @@ function mavebHub(ctx) {
 			if (neuhrazena(f)) { dluh += f.t; if (f.sp && f.sp < dnes) poSplatnosti += f.t; }
 			if (!posledniF || f.d > posledniF.d) posledniF = f;
 		});
-		var aktivni = 0, minuty = 0, minutyOd = 0, naklad = 0, nakladOd = 0, fakturovanoOd = 0;
+		var aktivni = 0, minuty = 0, minutyOd = 0, naklad = 0, nakladOd = 0, fakturovanoOd = 0, bBudget = 0, bNaklad = 0, bMin = 0, bPocet = 0;
 		var od = (ted.getFullYear() - 3) + '-01-01';
 		e.fak.forEach(function (f) { if (platnaFaktura(f) && f.d >= od) fakturovanoOd += f.z; });
 		e.proj.forEach(function (p) {
 			minuty += p.min || 0; naklad += p.naklad || 0;
+			if (p.budget > 0) { bBudget += p.budget; bNaklad += p.naklad || 0; bMin += p.min || 0; bPocet++; }
 			if (String(p.date_add || '') >= od) { nakladOd += p.naklad || 0; minutyOd += p.min || 0; }
 			if (p.aktivni) aktivni++;
 			var d = String(p.date_add || '').slice(0, 10);
@@ -1480,7 +1481,8 @@ function mavebHub(ctx) {
 			dluh: Math.round(dluh), poSplatnosti: Math.round(poSplatnosti),
 			aktivniProjekty: aktivni, projektu: e.proj.length, faktur: e.fak.length, aktivita: akt,
 			minuty: minuty, minutyOd: minutyOd, naklad: Math.round(naklad), nakladOd: Math.round(nakladOd), fakturovanoOd: Math.round(fakturovanoOd), od: od,
-			efektivita: nakladOd ? Math.round(fakturovanoOd / nakladOd * 100) : null
+			// efektivita jen z projektů s budgetem: budget ÷ hodnota natrackované práce (nad 100 % = vešli jsme se do budgetu)
+			efektivita: bNaklad ? Math.round(bBudget / bNaklad * 100) : null, bBudget: Math.round(bBudget), bNaklad: Math.round(bNaklad), bMin: bMin, bPocet: bPocet
 		};
 	}
 

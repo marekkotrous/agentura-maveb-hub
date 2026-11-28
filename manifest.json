@@ -1,8 +1,26 @@
 {
-	"verze": "1.19.0",
+	"verze": "1.19.1",
 	"soubor": "dist/hub.js",
-	"sha256": "d78933db16d66d0a1a114d2696a42f1c749347ec3c95fa7a197ff6a31f3422df",
+	"sha256": "9b7775e90b0c0dc58f8f4d3ab72222edb5fd98f6c07744d7855b7b5a040ce81d",
 	"historie": [
+		{
+			"verze": "1.19.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Efektivita klienta jen z projektů s budgetem (budget ÷ hodnota natrackované práce) a reálná hodinovka"
+				],
+				[
+					"pridano",
+					"Vlastní kalendář pro výběr období: rozsah jedním výběrem, náhled rozsahu, rychlé volby (tento a minulý měsíc, 30 dní, čtvrtletí, letos)"
+				],
+				[
+					"upraveno",
+					"Výkazy: volba období pod názvem projektu"
+				]
+			]
+		},
 		{
 			"verze": "1.19.0",
 			"datum": "2026-11-28",
