@@ -1,8 +1,26 @@
 {
-	"verze": "1.8.4",
+	"verze": "1.9.0",
 	"soubor": "dist/hub.js",
-	"sha256": "2691fb01b8d4e5e324fde96a1f6c712297ebc028ea12e0822461b7c8c0bba512",
+	"sha256": "7b17162f583fa85548f27e61f62ea0df840f4be4611d46ea458e6f994f63fba8",
 	"historie": [
+		{
+			"verze": "1.9.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Nová sekce Poptávky: seznam poptávek z projektu Mavebáci / Poptávky služeb ve Freelu (sem je posílá plugin z webu) s datem, kontaktem, řešitelem a stavem. Filtry podle stavu, hledání, rozbalení popisu poptávky a odkaz do Freela."
+				],
+				[
+					"pridano",
+					"Stav poptávky jde změnit přímo v seznamu – úkol se ve Freelu přesune do příslušného to-do listu."
+				],
+				[
+					"pridano",
+					"V menu je u Poptávek počet nových (stav Poptávky)."
+				]
+			]
+		},
 		{
 			"verze": "1.8.4",
 			"datum": "2026-11-28",

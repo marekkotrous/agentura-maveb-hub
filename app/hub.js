@@ -89,7 +89,7 @@ function mavebHub(ctx) {
 		var r = [
 			'url = "' + esc(url) + '"',
 			'request = "' + metoda + '"',
-			'silent', 'show-error',
+			'silent', 'show-error', 'globoff',
 			'max-time = 90',
 			'header = "Accept: application/json"',
 			'header = "User-Agent: maveb Eyes Hub/' + ctx.verze + ' (' + esc(N.freeloEmail || 'info@maveb.cz') + ')"'
@@ -1102,6 +1102,54 @@ function mavebHub(ctx) {
 		return 'štítek ' + nazev;
 	}
 
+	/* ── Poptávky (projekt Mavebáci / Poptávky služeb ve Freelu, plní je plugin z webu) ── */
+
+	var POPTAVKY_PROJEKT = 105836;
+	var STAVY_POPTAVEK = ['Poptávky', 'Zpracováváme', 'Odesláno', 'Vyhráno', 'Ztraceno'];
+	var POPTAVKY_LISTY = null;
+
+	function poptavkyListy() {
+		if (POPTAVKY_LISTY) return POPTAVKY_LISTY;
+		var p = freelo('GET', '/project/' + (N.poptavkyProjekt || POPTAVKY_PROJEKT));
+		var mapa = {};
+		(p.tasklists || []).forEach(function (t) { mapa[String(t.name).trim()] = t.id; });
+		POPTAVKY_LISTY = STAVY_POPTAVEK.filter(function (n) { return mapa[n]; }).map(function (n) { return { id: mapa[n], nazev: n }; });
+		return POPTAVKY_LISTY;
+	}
+
+	function poleUlohy(u, cast) {
+		var f = (u.custom_fields || []).filter(function (c) { return bezDiakritiky(c.name || '').toLowerCase().indexOf(cast) >= 0; })[0];
+		return f && f.value ? String(f.value) : '';
+	}
+
+	function poptavky(strana) {
+		var d = freelo('GET', '/all-tasks?projects_ids[]=' + (N.poptavkyProjekt || POPTAVKY_PROJEKT) + '&order_by=date_add&order=desc&p=' + (strana || 0));
+		var ulohy = (d.data && d.data.tasks) || [];
+		var naStranu = d.per_page || 100;
+		return {
+			stavy: poptavkyListy(),
+			dalsi: ulohy.length >= naStranu || (d.total && ((strana || 0) + 1) * naStranu < d.total),
+			ulohy: ulohy.filter(function (u) { return !u.parent_task_id; }).map(function (u) {
+				return {
+					id: u.id, nazev: u.name, datum: String(u.date_add || '').slice(0, 10),
+					stav: (u.tasklist && u.tasklist.name) || '', stavId: u.tasklist && u.tasklist.id,
+					resitel: (u.worker && (u.worker.name || u.worker.fullname)) || '',
+					stitky: (u.labels || []).map(function (l) { return l.name; }),
+					email: poleUlohy(u, 'mail'), telefon: poleUlohy(u, 'telefon'),
+					komentare: u.count_comments || 0,
+					hotovo: !!(u.state && u.state.state === 'finished'),
+					web: /^(SMART c[ií]l|Zpr[aá]va z webu|Popt[aá]vka:)/i.test(String(u.name || ''))
+				};
+			})
+		};
+	}
+
+	function poptavkaDetail(id) {
+		var d = freelo('GET', '/task/' + id + '/description');
+		var c = d.content || (d.data && d.data.content) || d.description || '';
+		return { html: String(c) };
+	}
+
 	/* ── Přehled (dashboard) ── */
 
 	function projektyFreelo() {
@@ -1299,6 +1347,12 @@ function mavebHub(ctx) {
 
 	function obsluhaAplikace(akce, d, stav) {
 		if (akce === 'prehled') return prehled(!!d.obnovit);
+		if (akce === 'poptavky') return poptavky(d.strana || 0);
+		if (akce === 'poptavkaDetail') return poptavkaDetail(d.id);
+		if (akce === 'poptavkaPresun') {
+			freelo('POST', '/task/' + d.id + '/move/' + d.tasklistId, {});
+			return true;
+		}
 		if (akce === 'info') return { verze: verze(), email: N.freeloEmail || '', chybi: chybi(), msPrihlasen: msPrihlasen() };
 		if (akce === 'nastaveniNacti') return nastaveniNacti();
 		if (akce === 'nastaveniUloz') return ulozSekci(d.sekce, d);
