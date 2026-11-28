@@ -1,8 +1,26 @@
 {
-	"verze": "1.13.0",
+	"verze": "1.14.0",
 	"soubor": "dist/hub.js",
-	"sha256": "2366223c98d4c21fc3f64788fb1c75f2ffefb408a095f9d06762ac8825b6de0b",
+	"sha256": "f76d4669f6690bc45c78ea33bc32e0a8654efc6b16422a69a0ee4bbb622cd420",
 	"historie": [
+		{
+			"verze": "1.14.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Nové boční menu: logo Eyes Hub, sekce oddělené linkami, Rychlé hledání (⌘K), Založit nový projekt a Poptávky s počtem nových, Dashboard; dole Nastavení, Vzhled a Centrum aktualizací a karta přihlášeného uživatele."
+				],
+				[
+					"pridano",
+					"Menu jde sbalit na úzký pruh jen s ikonami (tlačítko vedle loga), aplikace si to pamatuje."
+				],
+				[
+					"pridano",
+					"Přepínač vzhledu v menu: automaticky / světlý / tmavý."
+				]
+			]
+		},
 		{
 			"verze": "1.13.0",
 			"datum": "2026-11-28",

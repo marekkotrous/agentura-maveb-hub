@@ -1390,7 +1390,18 @@ function mavebHub(ctx) {
 			freelo('POST', '/task/' + d.id + '/move/' + d.tasklistId, {});
 			return true;
 		}
-		if (akce === 'info') return { verze: verze(), email: N.freeloEmail || '', chybi: chybi(), msPrihlasen: msPrihlasen() };
+		if (akce === 'info') {
+			var jmeno = N.jmeno || '';
+			if (!jmeno && N.freeloEmail && klicCti('freelo')) {
+				try { var ja = freelo('GET', '/users/me'); jmeno = (ja.user && ja.user.fullname) || ''; N.jmeno = jmeno; MOJE_ID = ja.user && ja.user.id; ulozNastaveni(); } catch (e) { }
+			}
+			return { verze: verze(), email: N.freeloEmail || '', jmeno: jmeno, avatar: avatarUrl(jmeno), chybi: chybi(), msPrihlasen: msPrihlasen(), tema: N.tema || 'auto', menuSbalene: !!N.menuSbalene };
+		}
+		if (akce === 'volby') {
+			if (d.tema !== undefined) N.tema = d.tema;
+			if (d.menuSbalene !== undefined) N.menuSbalene = !!d.menuSbalene;
+			ulozNastaveni(); return true;
+		}
 		if (akce === 'nastaveniNacti') return nastaveniNacti();
 		if (akce === 'nastaveniUloz') return ulozSekci(d.sekce, d);
 		if (akce === 'msZacit') return msZacit();
