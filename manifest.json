@@ -1,8 +1,22 @@
 {
-	"verze": "1.12.3",
+	"verze": "1.12.4",
 	"soubor": "dist/hub.js",
-	"sha256": "1d2a8b6ed6ded463e8f3a14cc8f3019ed334b3d2da4e14278b2d8be9ad08e9cd",
+	"sha256": "ad7f74de4c9821b68b75e1d27d3de4ee10de4c0c80bcce3a399bc2ed818faf48",
 	"historie": [
+		{
+			"verze": "1.12.4",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Avatary s fotkou už nemají barevný okraj z podkladu s iniciálami."
+				],
+				[
+					"upraveno",
+					"Kompaktnější levé menu; hlavní barva tlačítek je modrá maveb #0071e3 místo černé."
+				]
+			]
+		},
 		{
 			"verze": "1.12.3",
 			"datum": "2026-11-28",
