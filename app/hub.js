@@ -1493,6 +1493,60 @@ function mavebHub(ctx) {
 		};
 	}
 
+
+	/* ── Palubovka: čerpání budgetů aktivních projektů Grafiky + notifikace ── */
+	var PRAHY = [75, 90, 100];
+	function notifikaceCti() {
+		try { return JSON.parse(cti(DIR + '/notifikace.json') || 'null') || { polozky: [], odeslano: {} }; } catch (e) { return { polozky: [], odeslano: {} }; }
+	}
+	function notifikaceZapis(n) {
+		n.polozky = n.polozky.slice(0, 200);
+		zapis(DIR + '/notifikace.json', JSON.stringify(n));
+	}
+	function castka(x) { return x && x.amount != null ? parseFloat(x.amount) / 100 : null; }
+	function palubovka() {
+		var projekty = freeloStrankovane('/all-projects?tags[]=' + encodeURIComponent(STITEK_PROJEKTU), 'projects').filter(function (p) {
+			var st = p.state && (p.state.state || p.state);
+			return st === 'active';
+		}).map(function (p) {
+			var c = String(p.name || '').split(' / ');
+			var budget = castka(p.budget), naklad = castka(p.real_cost) || 0;
+			var maBudget = budget !== null && budget > 0;
+			return {
+				id: p.id, name: p.name, klient: c.length > 1 ? c[0].trim() : '', nazev: c.length > 1 ? c[1].trim() : p.name,
+				cislo: c.length > 2 ? c[c.length - 1].trim() : '', budget: maBudget ? budget : null, naklad: naklad,
+				minuty: p.real_minutes_spent || 0, minutyBudget: p.minutes_budget || null,
+				procento: maBudget ? Math.round(naklad / budget * 1000) / 10 : null,
+				zmena: p.date_edited_at || p.date_add, vznik: p.date_add
+			};
+		});
+		// notifikace při překročení 75 / 90 / 100 % – každá hranice u projektu jen jednou
+		var n = notifikaceCti(), nove = 0, ted = new Date().toISOString();
+		projekty.forEach(function (p) {
+			if (p.procento === null) return;
+			var dosazeno = PRAHY.filter(function (h) { return p.procento >= h; });
+			if (!dosazeno.length) return;
+			var h = dosazeno[dosazeno.length - 1], klic = p.id + ':' + h;
+			if (n.odeslano[klic]) return;
+			dosazeno.forEach(function (x) { n.odeslano[p.id + ':' + x] = ted; });
+			n.polozky.unshift({ id: klic + ':' + Date.now(), projekt: p.id, nazev: p.name, prah: h, procento: p.procento, budget: p.budget, naklad: p.naklad, cas: ted, precteno: false });
+			nove++;
+		});
+		if (nove) notifikaceZapis(n);
+		zapis(DIR + '/palubovka.json', JSON.stringify({ cas: Date.now(), projekty: projekty }));
+		return { projekty: projekty, nove: nove, neprectene: n.polozky.filter(function (x) { return !x.precteno; }).length };
+	}
+	function notifikace() {
+		var n = notifikaceCti();
+		return { polozky: n.polozky, neprectene: n.polozky.filter(function (x) { return !x.precteno; }).length };
+	}
+	function notifikaceOznac(id) {
+		var n = notifikaceCti();
+		n.polozky.forEach(function (x) { if (!id || x.id === id) x.precteno = true; });
+		notifikaceZapis(n);
+		return notifikace();
+	}
+
 	/* ── Nastavení v aplikaci ── */
 
 	function verze() {
@@ -1612,6 +1666,9 @@ function mavebHub(ctx) {
 		if (akce === 'prehled') return prehled(!!d.obnovit);
 		if (akce === 'poptavky') return poptavky(d.strana || 0);
 		if (akce === 'klienti') return klienti(!!d.obnovit);
+		if (akce === 'palubovka') return palubovka();
+		if (akce === 'notifikace') return notifikace();
+		if (akce === 'notifikaceOznac') return notifikaceOznac(d.id || null);
 		if (akce === 'stitekNahled') return stitekNahled();
 		if (akce === 'stitekPridej') return stitekPridej(d.ids || []);
 		if (akce === 'klientDetail') return klientDetail(d.id);

@@ -1,8 +1,22 @@
 {
-	"verze": "1.16.1",
+	"verze": "1.17.0",
 	"soubor": "dist/hub.js",
-	"sha256": "7df46ff31a3f96d67470efcd2b88d22a5c0cd47fa0143eeae39b858d2eb31499",
+	"sha256": "400f66753eae60986be0b8c22ded60aa74c97d0b472f2cba9fda7e2936b62c47",
 	"historie": [
+		{
+			"verze": "1.17.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Palubovka: aktivní projekty Grafiky s čerpáním budgetu v procentech, u projektů bez budgetu naklikané hodiny a částka; filtry, hledání a řazení podle sloupců"
+				],
+				[
+					"pridano",
+					"Notifikace: upozornění při 75 %, 90 % a 100 % čerpání budgetu (kontrola při startu a každých 20 minut), počet nepřečtených v menu a oznámení v rohu okna"
+				]
+			]
+		},
 		{
 			"verze": "1.16.1",
 			"datum": "2026-11-28",

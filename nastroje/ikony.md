@@ -40,6 +40,11 @@ V HTML se ikona zapisuje kódem znaku: `<span class="ms">&#xe145;</span>` (add).
 | payments | ef63 |
 | schedule | e192 |
 | expand_less | e5ce |
+| speed | e9e4 |
+| notifications | e7f4 |
+| done_all | e877 |
+| timer | e425 |
+| check_circle | e86c |
 
 Přidání ikony: z balíčku npm `material-symbols` vzít `material-symbols-rounded.woff2`, zjistit kód ikony
 (harfbuzz – název ikony je ligatura), a fonttools `instancer` (GRAD=0, opsz=20, wght 400–600, FILL 0–1)
