@@ -1611,6 +1611,7 @@ html.tmavy .oko i { background: #fff; }
 					(v.kopie && v.kopie.length ? ' · kopie: ' + esc(v.kopie.map(function (a) { return a.address; }).join(', ')) : '') + ' · Re: ' + esc(v.predmet) + '</div>' +
 					'<textarea class="outlook" data-text="' + esc(v.conv) + '">' + esc(v.text) + '</textarea>' +
 					'<div class="pp-podpis">' + (PP.podpis || '<span style="color:#999;font-size:12px">Bez grafického podpisu – nastavíš ho v Nastavení → Podpis v e-mailech.</span>') + '</div>' +
+					(v.odkazNahled ? '<div class="pp-komu" style="margin:8px 0 0">„' + esc(v.odkazText) + '“ bude v e-mailu odkaz na <a href="#" data-url="' + esc(v.odkazNahled) + '">SharePoint</a>.</div>' : '') +
 					'<div class="pp-akce"><button class="tlacitko hlavni" data-odeslat="' + esc(v.conv) + '">Odeslat připomínku</button><button class="tlacitko" data-koncept="' + esc(v.conv) + '">Do konceptů</button>' +
 					(v.odkaz ? '<button class="tlacitko" data-vlakno="' + esc(v.conv) + '">Otevřít vlákno</button>' : '') +
 					'<button class="tlacitko" data-freelo-ukol="' + esc(v.conv) + '" title="' + esc(v.ukol ? v.ukol.nazev : 'projekt ' + v.cislo) + '">' + (v.ukol ? 'Úkol ve Freelu' : 'Projekt ve Freelu') + '</button>' +
@@ -1633,12 +1634,13 @@ html.tmavy .oko i { background: #fff; }
 			var info = document.querySelector('[data-info="' + CSS.escape(conv) + '"]');
 			Array.prototype.forEach.call(t.closest('.pp-akce').querySelectorAll('button'), function (b) { b.disabled = true; });
 			info.textContent = odeslat ? 'Odesílám…' : 'Ukládám do konceptů…';
-			hub('pripominkaOdeslat', { zpravaId: v.zpravaId, text: text, komu: v.komu, kopie: v.kopie, rovnou: !!odeslat }).then(function (r) {
+			hub('pripominkaOdeslat', { zpravaId: v.zpravaId, text: text, komu: v.komu, kopie: v.kopie, rovnou: !!odeslat, odkaz: v.odkazNahled, odkazText: v.odkazText }).then(function (r) {
 				if (odeslat) { info.textContent = 'Odesláno ✓'; setTimeout(function () { PP.otevreny = null; nactiPripominky(true); }, 900); }
 				else { info.textContent = 'Uloženo do konceptů ✓'; if (r.odkaz) hub('otevri', { url: r.odkaz }); Array.prototype.forEach.call(t.closest('.pp-akce').querySelectorAll('button'), function (b) { b.disabled = false; }); }
 			}, function (er) { info.textContent = er.chyba; Array.prototype.forEach.call(t.closest('.pp-akce').querySelectorAll('button'), function (b) { b.disabled = false; }); });
 			return;
 		}
+		if ((x = t.closest('a[data-url]'))) { e.preventDefault(); hub('otevri', { url: x.getAttribute('data-url') }); return; }
 		if ((x = t.closest('[data-freelo-ukol]'))) {
 			var vf = vlakno(x.getAttribute('data-freelo-ukol'));
 			hub('otevri', { url: vf.ukol ? 'https://app.freelo.io/task/' + vf.ukol.id : 'https://app.freelo.io/project/' + vf.projektId }); return;
@@ -1646,7 +1648,7 @@ html.tmavy .oko i { background: #fff; }
 		if ((x = t.closest('[data-test]'))) {
 			var vt = vlakno(x.getAttribute('data-test')), inf = document.querySelector('[data-info="' + CSS.escape(vt.conv) + '"]');
 			x.disabled = true; inf.textContent = 'Posílám zkoušku…';
-			hub('pripominkaTest', { text: document.querySelector('[data-text="' + CSS.escape(vt.conv) + '"]').value, predmet: vt.predmet, adresa: vt.ja }).then(function (r) {
+			hub('pripominkaTest', { text: document.querySelector('[data-text="' + CSS.escape(vt.conv) + '"]').value, predmet: vt.predmet, adresa: vt.ja, odkaz: vt.odkazNahled, odkazText: vt.odkazText }).then(function (r) {
 				x.disabled = false; inf.textContent = 'Zkouška odeslána na ' + r.adresa + ' ✓';
 			}, function (er) { x.disabled = false; inf.textContent = er.chyba; });
 			return;

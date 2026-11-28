@@ -1788,7 +1788,15 @@ function mavebHub(ctx) {
 
 
 	/* ── Připomínky náhledů: e-maily s náhledem (odkaz na SharePoint, číslo zakázky v předmětu), na které klient neodpověděl ── */
-	var PRIPOMINKY_MAX = 2, PRIPOMINKY_DNY = 7;
+	var PRIPOMINKY_MAX = 2, PRIPOMINKY_DNY = 7, ZAVER_PRIPOMINKY = 'Přeji prima den z mavebu 👋';
+	// odkaz na SharePoint se v e-mailu ukáže jako název složky či souboru (jako když ho vložíš v Outlooku)
+	function nazevOdkazu(url) {
+		try {
+			var id = (String(url).match(/[?&]id=([^&]+)/) || [])[1];
+			if (id) { var cesta = decodeURIComponent(id).split('/').filter(Boolean); if (cesta.length) return cesta[cesta.length - 1]; }
+		} catch (e) { }
+		return /:f:/.test(url) ? 'složka s náhledy' : 'náhled';
+	}
 	function pripominkyUloziste() { try { return JSON.parse(cti(DIR + '/pripominky.json') || 'null') || { ztlumeno: {}, notifikovano: {} }; } catch (e) { return { ztlumeno: {}, notifikovano: {} }; } }
 	function pripominkyUloz(u) { zapis(DIR + '/pripominky.json', JSON.stringify(u)); }
 	function radkyTextu(t) { return String(t || '').replace(/\r/g, '').split('\n').map(function (x) { return x.trim(); }); }
@@ -1818,10 +1826,12 @@ function mavebHub(ctx) {
 	function textPripominky(o) {
 		var pozdrav = o.pozdrav || (o.tykani ? 'Ahoj,' : 'Dobrý den,');
 		// zakončení před grafickým podpisem: pozdrav a případně krátký podpis pod ním (např. „Přeji prima den z mavebu 👋“ / „M.“)
+		// zakončení je vždy „Přeji prima den z mavebu 👋“, pod ním případně krátký podpis z tvého e-mailu (např. „M.“)
 		var radkyZ = o.podpis ? o.podpis.split('\n') : [];
-		var zaver = radkyZ.length ? radkyZ.slice(0, radkyZ[1] && radkyZ[1].length <= 12 ? 2 : 1).join('\n') : (o.tykani ? 'Díky' : 'S pozdravem');
+		var kratky = radkyZ.filter(function (x) { return x.length <= 12 && /^[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][\wÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž.]*\.?$/.test(x); })[0];
+		var zaver = ZAVER_PRIPOMINKY + (kratky ? '\n' + kratky : '');
 		// s grafickým podpisem končí text jen pozdravem (Díky / S pozdravem), jméno a kontakty jsou v podpisu
-		var podpis = N.podpisHtml ? zaver : (o.podpis || (o.tykani ? 'Díky\n' + String(N.jmeno || 'Marek').split(' ')[0] : 'S pozdravem\n' + (N.jmeno || 'Marek Kotrouš')));
+		var podpis = N.podpisHtml ? zaver : ZAVER_PRIPOMINKY + '\n' + (kratky || String(N.jmeno || 'Marek').split(' ')[0]);
 		var kolo = o.kolo ? ' ' + o.kolo : '';
 		var kdy = o.dni < 14 ? 'minulý týden' : 'před ' + Math.round(o.dni / 7) + ' týdny';
 		var t;
@@ -1829,7 +1839,7 @@ function mavebHub(ctx) {
 			: 'Jen se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“, který jsem posílal ' + kdy + '. Dej mi prosím vědět, jestli je to takhle v pořádku, nebo co upravit, ať se můžeme posunout dál.';
 		else t = o.pocet ? 'Ještě jednou se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“. Postačí krátká odpověď, zda je vše v pořádku, nebo co máme upravit.'
 			: 'Dovoluji si připomenout náhled' + kolo + ' k projektu „' + o.nazev + '“, který jsem Vám zasílal ' + kdy + '. Budu rád za zpětnou vazbu – zda je vše v pořádku, případně co upravit, ať můžeme pokračovat.';
-		if (o.odkazNahled) t += '\n\n' + (o.tykani ? 'Náhled najdeš tady: ' : 'Náhled najdete zde: ') + o.odkazNahled;
+		if (o.odkazNahled) t += '\n\n' + (o.tykani ? 'Náhled najdeš tady: ' : 'Náhled najdete zde: ') + o.odkazText;
 		// po oslovení zakončeném čárkou pokračuje věta malým písmenem (Dobrý den, pane Véle, / dovoluji si…)
 		if (/,\s*$/.test(pozdrav)) t = t.charAt(0).toLowerCase() + t.slice(1);
 		return pozdrav + '\n\n' + t + '\n\n' + podpis;
@@ -1924,6 +1934,7 @@ function mavebHub(ctx) {
 				// odkaz na složku s náhledy z původního e-mailu (klient k němu už má přístup)
 				odkazNahled: ((((n.m.body && n.m.body.content) || '').match(/https:\/\/[^\s<>"\]\)]*sharepoint\.com[^\s<>"\]\)]*/i) || [])[0] || '')
 			});
+			vlakna[vlakna.length - 1].odkazText = vlakna[vlakna.length - 1].odkazNahled ? nazevOdkazu(vlakna[vlakna.length - 1].odkazNahled) : '';
 		});
 		bezEmailu.forEach(function (b) {
 			vlakna.push({ conv: 'ukol-' + b.u.id, bezEmailu: true, cislo: b.info.cislo, projektId: b.info.id, klient: b.info.klient, nazev: b.info.nazev,
@@ -1946,10 +1957,16 @@ function mavebHub(ctx) {
 			return o;
 		}).sort(function (a, b) { return a.posledni < b.posledni ? -1 : 1; });
 	}
-	function textNaHtml(t) {
+	function escHtml(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+	function textNaHtml(t, odkaz, odkazText) {
+		var hotovo = false;
 		return String(t).split('\n').map(function (r) {
-			return r.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-				.replace(/(https?:\/\/[^\s<>"]+)/g, '<a href="$1">$1</a>');
+			var h = escHtml(r);
+			if (odkaz && odkazText && !hotovo && h.indexOf(escHtml(odkazText)) >= 0) {
+				hotovo = true;
+				return h.replace(escHtml(odkazText), '<a href="' + escHtml(odkaz) + '">' + escHtml(odkazText) + '</a>');
+			}
+			return h.replace(/(https?:\/\/[^\s<>"]+)/g, '<a href="$1">$1</a>');
 		}).join('<br>');
 	}
 	var STYL_OUTLOOK = 'font-family:Calibri,Arial,Helvetica,sans-serif;font-size:11pt;color:#000000';
@@ -1963,10 +1980,10 @@ function mavebHub(ctx) {
 		});
 		return { html: html, prilohy: prilohy };
 	}
-	function pripominkaOdeslat(zpravaId, text, komu, kopie, rovnou) {
+	function pripominkaOdeslat(zpravaId, text, komu, kopie, rovnou, odkaz, odkazText) {
 		var draft = posta('POST', '/me/messages/' + zpravaId + '/createReplyAll', {});
 		var podpis = N.podpisHtml ? podpisDoZpravy() : { html: '', prilohy: [] };
-		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '') +
+		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text, odkaz, odkazText) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '') +
 			'<div style="' + STYL_OUTLOOK + '"><br></div>' + ((draft.body && draft.body.content) || '');
 		posta('PATCH', '/me/messages/' + draft.id, {
 			toRecipients: (komu || []).map(function (a) { return { emailAddress: a }; }),
@@ -1979,10 +1996,10 @@ function mavebHub(ctx) {
 		return { odeslano: !!rovnou, odkaz: draft.webLink || '' };
 	}
 	// zkušební připomínka: stejná zpráva (text + podpis) jako nový e-mail jen na moji adresu
-	function pripominkaTest(text, predmet, adresa) {
+	function pripominkaTest(text, predmet, adresa, odkaz, odkazText) {
 		if (!adresa) throw new Error('Nevím, na jakou adresu zkoušku poslat.');
 		var podpis = N.podpisHtml ? podpisDoZpravy() : { html: '', prilohy: [] };
-		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '');
+		var obsah = '<div style="' + STYL_OUTLOOK + '">' + textNaHtml(text, odkaz, odkazText) + '</div>' + (podpis.html ? '<div style="' + STYL_OUTLOOK + '">' + podpis.html + '</div>' : '');
 		posta('POST', '/me/sendMail', {
 			message: {
 				subject: 'Zkouška připomínky – Re: ' + predmet,
@@ -2165,10 +2182,10 @@ function mavebHub(ctx) {
 		if (akce === 'palubovka') return palubovka(!!d.archiv);
 		if (akce === 'prehledPoptavky') return poptavkyStatistika();
 		if (akce === 'pripominky') return pripominky(!!d.obnovit);
-		if (akce === 'pripominkaOdeslat') return pripominkaOdeslat(d.zpravaId, String(d.text || ''), d.komu, d.kopie, !!d.rovnou);
+		if (akce === 'pripominkaOdeslat') return pripominkaOdeslat(d.zpravaId, String(d.text || ''), d.komu, d.kopie, !!d.rovnou, d.odkaz, d.odkazText);
 		if (akce === 'pripominkaZtlumit') return pripominkaZtlumit(d.conv, !!d.ano);
 		if (akce === 'podpisZPosty') return podpisZPosty();
-		if (akce === 'pripominkaTest') return pripominkaTest(String(d.text || ''), String(d.predmet || ''), d.adresa);
+		if (akce === 'pripominkaTest') return pripominkaTest(String(d.text || ''), String(d.predmet || ''), d.adresa, d.odkaz, d.odkazText);
 		if (akce === 'podpisNacti') return { html: N.podpisHtml || '' };
 		if (akce === 'podpisUloz') { N.podpisHtml = String(d.html || ''); ulozNastaveni(); PRIPOMINKY_CACHE = null; return true; }
 		if (akce === 'prehledTym') return tymCas();
