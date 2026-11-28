@@ -1,8 +1,22 @@
 {
-	"verze": "1.2.0",
+	"verze": "1.3.0",
 	"soubor": "app/hub.js",
-	"sha256": "f7c7b75e3f64e36da5cdf909620f07d8d8268bd118be91788b563b0a30efd1d2",
+	"sha256": "287fa2d068a49261653ad1916fc7b888326cbee512e97630c9af2a0869ed2cba",
 	"historie": [
+		{
+			"verze": "1.3.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Krátký název klienta: z oficiálního názvu se odstraní právní forma (IVAR CS spol. s r.o. → IVAR CS). Krátký název se používá v tabulce, v názvu projektu ve Freelu i na SharePointu; ve Freelu jako klient zůstává oficiální název s IČO. Aplikace se zeptá jen poprvé a pak si název pamatuje."
+				],
+				[
+					"pridano",
+					"Nastavení → Krátké názvy klientů pro jejich úpravu."
+				]
+			]
+		},
 		{
 			"verze": "1.2.0",
 			"datum": "2026-11-28",

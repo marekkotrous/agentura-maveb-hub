@@ -604,6 +604,19 @@ function mavebHub(ctx) {
 		});
 	}
 
+	function kratkeNazvy() {
+		var m = N.kratkeNazvy || {};
+		var klice = Object.keys(m);
+		if (!klice.length) { oznam('Zatím nemáš uložené žádné krátké názvy. Aplikace se na ně zeptá při zakládání projektu.'); return; }
+		var pol = klice.map(function (k) { return m[k] + '  ·  ' + (/^\d+$/.test(k) ? 'IČO ' + k : k); });
+		var v = vyber(pol, 'Který krátký název chceš upravit?');
+		var k = klice[pol.indexOf(v)];
+		var t = zeptej('Krátký název (v tabulce, ve Freelu a na SharePointu). Prázdné = zeptat se znovu při dalším projektu.', m[k]).text;
+		if (t) m[k] = t; else delete m[k];
+		N.kratkeNazvy = m;
+		ulozNastaveni();
+	}
+
 	function nastaveni() {
 		var moznosti = [
 			'Freelo (e-mail a API klíč)',
@@ -611,6 +624,7 @@ function mavebHub(ctx) {
 			'Fakturoid',
 			'Microsoft 365 a SharePoint',
 			'Tabulka s čísly projektů',
+			'Krátké názvy klientů',
 			'Odhlásit Microsoft 365 (přihlásit znovu)'
 		];
 		var v = vyber(moznosti, 'Co chceš nastavit?');
@@ -620,7 +634,8 @@ function mavebHub(ctx) {
 			else if (v === moznosti[2]) nastavFakturoid();
 			else if (v === moznosti[3]) nastavMicrosoft();
 			else if (v === moznosti[4]) nastavExcel();
-			else if (v === moznosti[5]) { try { sh('/usr/bin/security delete-generic-password -s ' + q(SLUZBA) + ' -a microsoft'); } catch (e) { } msToken = null; oznam('Při příštím zakládání projektu se znovu přihlásíš.'); }
+			else if (v === moznosti[5]) kratkeNazvy();
+			else if (v === moznosti[6]) { try { sh('/usr/bin/security delete-generic-password -s ' + q(SLUZBA) + ' -a microsoft'); } catch (e) { } msToken = null; oznam('Při příštím zakládání projektu se znovu přihlásíš.'); }
 		} catch (e) {
 			if (e.errorNumber === -128) return;
 			oznam(String(e.message));
@@ -641,6 +656,35 @@ function mavebHub(ctx) {
 			return { name: n };
 		}
 		return klienti[popisky.indexOf(v)];
+	}
+
+	// Krátký název klienta pro tabulku, název projektu ve Freelu a SharePoint (IVAR CS spol. s r.o. → IVAR CS).
+	var PRAVNI_FORMA = /[,\s]+(spol\.?\s*s\s*r\.?\s*o\.?|s\.?\s*r\.?\s*o\.?|a\.\s*s\.?|as|k\.\s*s\.?|v\.\s*o\.\s*s\.?|z\.\s*s\.?|z\.\s*ú\.?|o\.\s*p\.\s*s\.?|s\.\s*p\.?|se|gmbh|ltd\.?|inc\.?|llc)\s*$/i;
+	function bezPravniFormy(n) {
+		var t = String(n).trim();
+		for (var i = 0; i < 3; i++) t = t.replace(PRAVNI_FORMA, '').trim();
+		return t.replace(/[,\s]+$/, '') || String(n).trim();
+	}
+
+	function kratkyNazev(klient, data) {
+		var ico = String(klient.registration_no || '').replace(/\s/g, '');
+		N.kratkeNazvy = N.kratkeNazvy || {};
+		var klic = ico || klient.name;
+		if (N.kratkeNazvy[klic]) return N.kratkeNazvy[klic];
+		var navrh = bezPravniFormy(klient.name);
+		// když už klient v tabulce je, použij jeho zápis z tabulky
+		Object.keys(data || {}).forEach(function (rok) {
+			var list = data[rok], sl = sloupce(list);
+			list.radky.slice(1).forEach(function (r) {
+				var k = String(r[sl.klient] || '').trim();
+				if (k && slug(k).toLowerCase() === slug(navrh).toLowerCase()) navrh = k;
+			});
+		});
+		var t = zeptej('Jak má klient vystupovat v tabulce, v názvu projektu ve Freelu a na SharePointu?\n\n' +
+			'Oficiální název: ' + klient.name + '\n\nZapamatuju si to, příště se u tohoto klienta už ptát nebudu.', navrh).text || navrh;
+		N.kratkeNazvy[klic] = t;
+		ulozNastaveni();
+		return t;
 	}
 
 	function freeloKlient(k) {
@@ -685,15 +729,16 @@ function mavebHub(ctx) {
 		prubeh('Zjišťuji další číslo projektu…');
 		var data = excelCti([rok4, predchozi]);
 		var dalsi = dalsiCislo(data[rok4], rok2);
-		var freeloNazev = klient.name + ' / ' + nazev + ' / ' + dalsi.cislo;
-		var slozka = dalsi.cislo + '-' + slug(klient.name).toUpperCase() + '-' + slug(nazev).toLowerCase();
+		var kratky = kratkyNazev(klient, data);
+		var freeloNazev = kratky + ' / ' + nazev + ' / ' + dalsi.cislo;
+		var slozka = dalsi.cislo + '-' + slug(kratky).toUpperCase() + '-' + slug(nazev).toLowerCase();
 
 		oznam('Zkontroluj prosím:\n\n' +
 			'Číslo:  ' + dalsi.cislo + '\n' +
-			'Klient:  ' + klient.name + (klient.registration_no ? ' (IČO ' + klient.registration_no + ')' : '') + '\n' +
+			'Klient:  ' + kratky + (kratky !== klient.name ? '  (' + klient.name + ')' : '') + (klient.registration_no ? ', IČO ' + klient.registration_no : '') + '\n' +
 			'Budget:  ' + (budget ? kc(budget) : 'bez budgetu') + '\n\n' +
 			'Freelo:  ' + freeloNazev + '\n' +
-			'SharePoint:  ' + skupina(klient.name) + ' / ' + slug(klient.name).toLowerCase() + ' / podklady-maveb / ' + rok4 + ' /\n' + slozka + '  (' + podslozky().join(', ') + ')',
+			'SharePoint:  ' + skupina(kratky) + ' / ' + slug(kratky).toLowerCase() + ' / podklady-maveb / ' + rok4 + ' /\n' + slozka + '  (' + podslozky().join(', ') + ')',
 			['Zrušit', 'Založit projekt']);
 
 		var hotovo = [], chyby = [];
@@ -704,10 +749,10 @@ function mavebHub(ctx) {
 			var cerstve = dalsiCislo(excelCti([rok4])[rok4], rok2);
 			if (cerstve.cislo !== dalsi.cislo) {
 				dalsi = cerstve;
-				freeloNazev = klient.name + ' / ' + nazev + ' / ' + dalsi.cislo;
-				slozka = dalsi.cislo + '-' + slug(klient.name).toUpperCase() + '-' + slug(nazev).toLowerCase();
+				freeloNazev = kratky + ' / ' + nazev + ' / ' + dalsi.cislo;
+				slozka = dalsi.cislo + '-' + slug(kratky).toUpperCase() + '-' + slug(nazev).toLowerCase();
 			}
-			excelZapis(rok4, dalsi.radek, nazev, dalsi.cislo, klient.name);
+			excelZapis(rok4, dalsi.radek, nazev, dalsi.cislo, kratky);
 			hotovo.push('Číslo ' + dalsi.cislo + ' zapsané v tabulce');
 		} catch (e) {
 			oznam('Do tabulky se nepodařilo zapsat, projekt proto nezakládám.\n\n' + e.message);
@@ -739,7 +784,7 @@ function mavebHub(ctx) {
 		// 3) SharePoint – kopie vzorové složky
 		try {
 			prubeh('Vytvářím složku na SharePointu…');
-			slozkaUrl = zalozSlozkuProjektu(slozka, klient.name, rok4);
+			slozkaUrl = zalozSlozkuProjektu(slozka, kratky, rok4);
 			hotovo.push('Složka na SharePointu');
 			if (projektId) {
 				try {
