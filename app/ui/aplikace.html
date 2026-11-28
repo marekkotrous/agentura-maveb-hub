@@ -229,6 +229,7 @@ html.tmavy .vk-chybi { background: #3a1f1c; color: #ff9b90; }
 .vykaz .vz-souhrn .celkem .l { font-size: 8px; text-transform: uppercase; letter-spacing: .08em; color: #555; font-weight: 600; }
 .vykaz .vz-souhrn .celkem .v { font-size: 22px; font-weight: 700; color: #0071e3; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .vykaz .vz-souhrn .celkem .p { color: #777; font-size: 9px; }
+.vykaz .vz-pata, .vykaz .vz-info, .vykaz .vz-hlava { break-inside: avoid; }
 .vykaz h2 { font-size: 12px; margin: 18px 0 6px; display: flex; align-items: baseline; gap: 8px; break-after: avoid; }
 .vykaz h2 .c { font-family: ui-monospace, Menlo, monospace; font-size: 9.5px; font-weight: 600; color: #fff; background: #0071e3; border-radius: 4px; padding: 1px 5px; }
 .vykaz table { width: 100%; border-collapse: collapse; }
@@ -1449,7 +1450,7 @@ html.tmavy .oko i { background: #fff; }
 					}).join('') +
 					'<tr class="soucet"><td colspan="4">Celkem za projekt · ' + hodinyDes(b.min) + '</td><td class="n r">' + hhmm(b.min) + '</td></tr></tbody></table>';
 			}).join('') +
-			'<div class="vz-pata"><span>maveb. media s.r.o. · www.maveb.cz</span><span>Časy pod 5 minut jsou zaokrouhleny na 5 minut.</span></div>' +
+			'<div class="vz-pata"><span>maveb. media s.r.o. · www.maveb.cz</span><span>Výkaz práce · ' + esc(d.klient.kratky) + '</span></div>' +
 			'</div>';
 		var mes = function (iso) { return iso.slice(0, 7); };
 		VK.vykaz = { html: h, nazev: 'Výkaz práce – ' + d.klient.kratky.replace(/[\/:]/g, '-') + ' – ' + (mes(od) === mes(doD) ? mes(od) : mes(od) + ' až ' + mes(doD)) + '.pdf' };

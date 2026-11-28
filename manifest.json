@@ -1,8 +1,18 @@
 {
-	"verze": "1.18.0",
+	"verze": "1.18.1",
 	"soubor": "dist/hub.js",
-	"sha256": "d9fb784a17eaa468f5a342107d07039b6e5dccdaa2497d5f77d1b0fe56dd40d6",
+	"sha256": "47d86a6a5152ad94af5dfec8b9f854e3b64ab66fe97c3849c66758fa5aa6ff30",
 	"historie": [
+		{
+			"verze": "1.18.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Výkaz: bez poznámky o zaokrouhlení v patičce; bloky záhlaví se při stránkování nedělí"
+				]
+			]
+		},
 		{
 			"verze": "1.18.0",
 			"datum": "2026-11-28",
