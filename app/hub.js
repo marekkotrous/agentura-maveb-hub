@@ -1617,7 +1617,8 @@ function mavebHub(ctx) {
 				sazba: min ? Math.round(cena / min * 60 / 100) : 0, zaznamy: zaznamy
 			};
 		});
-		return { klient: { kratky: e.kratky, name: e.name, ico: e.ico || '' }, projekty: projekty };
+		var k = e.k || {};
+		return { klient: { kratky: e.kratky, name: e.name, ico: e.ico || '', dic: e.dic || '', ulice: k.street || '', mesto: [k.zip, k.city].filter(Boolean).join(' ') }, projekty: projekty };
 	}
 	function vykazPoznamka(id, pozn) {
 		try { freelo('POST', '/work-reports/' + id, { note: pozn }); }

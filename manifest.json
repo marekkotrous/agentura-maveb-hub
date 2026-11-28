@@ -1,8 +1,18 @@
 {
-	"verze": "1.18.1",
+	"verze": "1.18.2",
 	"soubor": "dist/hub.js",
-	"sha256": "47d86a6a5152ad94af5dfec8b9f854e3b64ab66fe97c3849c66758fa5aa6ff30",
+	"sha256": "19071b9dcf4769c36c30a11d5d7882e82f72759186fa284acf72446b61af5199",
 	"historie": [
+		{
+			"verze": "1.18.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Výkaz práce ve stylu faktur maveb: písmo IBM Plex Sans, červené akcenty, Dodavatel/Odběratel, souhrn Čas · Sazba · Celkem bez DPH a patička s obchodním rejstříkem"
+				]
+			]
+		},
 		{
 			"verze": "1.18.1",
 			"datum": "2026-11-28",
