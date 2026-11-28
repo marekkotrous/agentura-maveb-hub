@@ -1,8 +1,22 @@
 {
-	"verze": "1.1.1",
+	"verze": "1.2.0",
 	"soubor": "app/hub.js",
-	"sha256": "e694c22c48e21d3c3559b24b79ace31a0747b7ab49351a9364e810e26f2dc039",
+	"sha256": "f7c7b75e3f64e36da5cdf909620f07d8d8268bd118be91788b563b0a30efd1d2",
 	"historie": [
+		{
+			"verze": "1.2.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"SharePoint: složka projektu se zakládá rovnou s podsložkami Náhledy a Výstup (dají se změnit v Nastavení), vzorová složka projektu už není potřeba."
+				],
+				[
+					"pridano",
+					"Nový klient bez složky na SharePointu dostane kopii vzorové složky klienta (např. 00-klient-vzorova-slozka), pokud je nastavená."
+				]
+			]
+		},
 		{
 			"verze": "1.1.1",
 			"datum": "2026-11-28",

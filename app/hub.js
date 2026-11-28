@@ -318,35 +318,51 @@ function mavebHub(ctx) {
 		vse.sort(function (a, b) { return a.name.localeCompare(b.name, 'cs'); });
 		var v = vyber([nova].concat(vse.map(function (x) { return x.name; })),
 			'Složku klienta „' + klient + '“ jsem v knihovně ' + skupina(klient) + ' nenašel. Vyber ji, nebo založ novou:');
-		if (v === nova) return zajistiSlozku(driveId, null, nazev);
+		if (v === nova) {
+			if (N.sp.klientVzorUrl) {
+				if (!N.sp.klientVzor) { N.sp.klientVzor = najdiSlozku(N.sp.klientVzorUrl); ulozNastaveni(); }
+				var root = graph('GET', '/drives/' + driveId + '/root');
+				return kopiruj(N.sp.klientVzor, driveId, root.data.id, nazev);
+			}
+			return zajistiSlozku(driveId, null, nazev);
+		}
 		return vse.filter(function (x) { return x.name === v; })[0];
 	}
 
-	function zkopirujSlozku(nazev, klient, rok) {
-		if (!N.sp.sablona) { N.sp.sablona = najdiSlozku(N.sp.sablonaUrl); ulozNastaveni(); }
-		if (!N.sp.web) { N.sp.web = najdiWeb(N.sp.webUrl); ulozNastaveni(); }
-		var driveId = N.sp.web.knihovny[skupina(klient)];
-		var k = slozkaKlienta(driveId, klient);
-		var podklady = zajistiSlozku(driveId, k.id, 'podklady-maveb');
-		var roku = zajistiSlozku(driveId, podklady.id, rok);
-		N.sp.cil = { driveId: driveId, id: roku.id };
-		var r = graph('POST', '/drives/' + N.sp.sablona.driveId + '/items/' + N.sp.sablona.id + '/copy', {
-			parentReference: { driveId: N.sp.cil.driveId, id: N.sp.cil.id }, name: nazev
+	// Zkopíruje složku (i s obsahem) pod nový název a počká, než SharePoint kopírování dokončí.
+	function kopiruj(zdroj, driveId, rodic, nazev) {
+		var r = graph('POST', '/drives/' + zdroj.driveId + '/items/' + zdroj.id + '/copy', {
+			parentReference: { driveId: driveId, id: rodic }, name: nazev
 		});
 		if (r.kod === 409) throw new Error('Složka „' + nazev + '“ už na SharePointu existuje.');
 		if (r.kod !== 202) throw new Error('Kopírování složky se nepovedlo (' + r.kod + '). ' + ((r.data && r.data.error && r.data.error.message) || ''));
 		var mon = (r.hlavicky.match(/^location:\s*(\S+)/im) || [])[1];
 		var konec = Date.now() + 120000;
 		while (mon && Date.now() < konec) {
-			var s = http('GET', mon);
-			var st = s.data && s.data.status;
+			var st = (http('GET', mon).data || {}).status;
 			if (st === 'completed') break;
 			if (st === 'failed') throw new Error('Kopírování složky na SharePointu selhalo.');
 			delay(2);
 		}
-		var it = graph('GET', '/drives/' + N.sp.cil.driveId + '/items/' + N.sp.cil.id + ':/' + encodeURIComponent(nazev));
-		if (it.kod !== 200) throw new Error('Složka se kopíruje, ale zatím ji nejde najít. Zkontroluj ji na SharePointu za chvíli.');
-		return it.data.webUrl;
+		var it = polozka(driveId, rodic, nazev);
+		if (!it) throw new Error('Složka „' + nazev + '“ se kopíruje, ale zatím ji nejde najít. Zkontroluj ji na SharePointu za chvíli.');
+		return it;
+	}
+
+	function zalozSlozkuProjektu(nazev, klient, rok) {
+		if (!N.sp.web) { N.sp.web = najdiWeb(N.sp.webUrl); ulozNastaveni(); }
+		var driveId = N.sp.web.knihovny[skupina(klient)];
+		var k = slozkaKlienta(driveId, klient);
+		var podklady = zajistiSlozku(driveId, k.id, 'podklady-maveb');
+		var roku = zajistiSlozku(driveId, podklady.id, rok);
+		if (polozka(driveId, roku.id, nazev)) throw new Error('Složka „' + nazev + '“ už na SharePointu existuje.');
+		var projekt = zajistiSlozku(driveId, roku.id, nazev);
+		podslozky().forEach(function (p) { zajistiSlozku(driveId, projekt.id, p); });
+		return projekt.webUrl;
+	}
+
+	function podslozky() {
+		return (N.sp.podslozky || 'Náhledy, Výstup').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
 	}
 
 	/* ── Excel (přes aplikaci Microsoft Excel, aby zůstalo formátování) ── */
@@ -535,15 +551,20 @@ function mavebHub(ctx) {
 		N.ms.tenant = zeptej('Microsoft 365 – ID adresáře (tenanta).\n\nNajdeš ho v Entra → Registrace aplikací → maveb aplikace → Přehled.', N.ms.tenant || '').text;
 		N.ms.client = zeptej('Microsoft 365 – ID aplikace (klienta):', N.ms.client || '').text;
 		var web = zeptej('SharePoint – odkaz na web „Agentura maveb“ (ten s knihovnami A-F, G-L, M-R, S-Z).\n\nStačí zkopírovat adresu z prohlížeče, třeba https://maveb.sharepoint.com/sites/…', N.sp.webUrl || '').text;
-		var sab = zeptej('SharePoint – odkaz na vzorovou složku, která se má pro každý projekt kopírovat:', N.sp.sablonaUrl || '').text;
+		var vzor = zeptej('SharePoint – vzorová složka KLIENTA (nepovinné).\n\nZkopíruje se jen tehdy, když klient na SharePointu ještě nemá svou složku (třeba 00-klient-vzorova-slozka). Nech prázdné, pokud se má založit prázdná složka.', N.sp.klientVzorUrl || '').text;
+		var pod = zeptej('Podsložky, které se založí v každém novém projektu (oddělené čárkou):', N.sp.podslozky || 'Náhledy, Výstup').text;
 		if (web !== N.sp.webUrl) { N.sp.webUrl = web; delete N.sp.web; }
-		if (sab !== N.sp.sablonaUrl) { N.sp.sablonaUrl = sab; delete N.sp.sablona; }
+		if (vzor !== (N.sp.klientVzorUrl || '')) { N.sp.klientVzorUrl = vzor; delete N.sp.klientVzor; }
+		N.sp.podslozky = pod;
+		delete N.sp.sablonaUrl; delete N.sp.sablona; delete N.sp.cil; delete N.sp.cilUrl;
 		ulozNastaveni();
 		msToken = null;
 		N.sp.web = najdiWeb(N.sp.webUrl);
-		N.sp.sablona = najdiSlozku(N.sp.sablonaUrl);
+		if (N.sp.klientVzorUrl) N.sp.klientVzor = najdiSlozku(N.sp.klientVzorUrl);
 		ulozNastaveni();
-		oznam('SharePoint je připojený.\n\nWeb: ' + N.sp.web.nazev + ' (knihovny A-F, G-L, M-R, S-Z)\nVzorová složka: ' + N.sp.sablona.nazev);
+		oznam('SharePoint je připojený.\n\nWeb: ' + N.sp.web.nazev + ' (knihovny A-F, G-L, M-R, S-Z)\n' +
+			'Vzor složky klienta: ' + (N.sp.klientVzor ? N.sp.klientVzor.nazev : 'prázdná složka') + '\n' +
+			'Podsložky projektu: ' + podslozky().join(', '));
 	}
 
 	function nastavExcel() {
@@ -557,7 +578,7 @@ function mavebHub(ctx) {
 		if (!N.freeloEmail || !klicCti('freelo')) c.push('freelo');
 		if (!N.freeloSablona) c.push('sablona');
 		if (!N.fakturoid || !N.fakturoid.slug || !klicCti('fakturoid')) c.push('fakturoid');
-		if (!N.ms || !N.ms.client || !N.sp || !N.sp.webUrl || !N.sp.sablonaUrl) c.push('microsoft');
+		if (!N.ms || !N.ms.client || !N.sp || !N.sp.webUrl) c.push('microsoft');
 		if (!N.excel) c.push('excel');
 		return c;
 	}
@@ -672,7 +693,7 @@ function mavebHub(ctx) {
 			'Klient:  ' + klient.name + (klient.registration_no ? ' (IČO ' + klient.registration_no + ')' : '') + '\n' +
 			'Budget:  ' + (budget ? kc(budget) : 'bez budgetu') + '\n\n' +
 			'Freelo:  ' + freeloNazev + '\n' +
-			'SharePoint:  ' + skupina(klient.name) + ' / ' + slug(klient.name).toLowerCase() + ' / podklady-maveb / ' + rok4 + ' /\n' + slozka,
+			'SharePoint:  ' + skupina(klient.name) + ' / ' + slug(klient.name).toLowerCase() + ' / podklady-maveb / ' + rok4 + ' /\n' + slozka + '  (' + podslozky().join(', ') + ')',
 			['Zrušit', 'Založit projekt']);
 
 		var hotovo = [], chyby = [];
@@ -718,7 +739,7 @@ function mavebHub(ctx) {
 		// 3) SharePoint – kopie vzorové složky
 		try {
 			prubeh('Vytvářím složku na SharePointu…');
-			slozkaUrl = zkopirujSlozku(slozka, klient.name, rok4);
+			slozkaUrl = zalozSlozkuProjektu(slozka, klient.name, rok4);
 			hotovo.push('Složka na SharePointu');
 			if (projektId) {
 				try {
