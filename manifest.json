@@ -1,8 +1,18 @@
 {
-	"verze": "1.0.1",
+	"verze": "1.0.2",
 	"soubor": "app/hub.js",
-	"sha256": "6a85c205839a754dac5d968852b3d713cd74a6c259354921d5126a7d986ea7b6",
+	"sha256": "55b4dd89e23b75385fad566e56ad7a4cc45b6dbf23b7ff189b9e0a363fab4fed",
 	"historie": [
+		{
+			"verze": "1.0.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Když nastavení zůstane nedokončené, průvodce při dalším spuštění ukáže, co ještě zbývá, místo úvodního uvítání."
+				]
+			]
+		},
 		{
 			"verze": "1.0.1",
 			"datum": "2026-11-28",
