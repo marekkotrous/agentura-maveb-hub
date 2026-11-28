@@ -1805,7 +1805,7 @@ function mavebHub(ctx) {
 			(/\b(ti|tě|tebe|tvůj|tvoje|tvého|dej|pošli|mrkni|máš|můžeš|napiš)\b/i.test(cele) && !/\b(Vám|Vás|Váš|Vaše|dejte|pošlete|můžete|máte|napište)\b/.test(cele));
 		var podpis = '', i = -1;
 		for (var j = plne.length - 1; j >= Math.max(1, plne.length - 10); j--) {
-			if (/^(s pozdravem|s přáním|děkuji|díky|dík|hezký den|pěkný den|krásný den|měj se|mějte se|zdraví|zdravím|ať se daří)/i.test(plne[j])) { i = j; break; }
+			if (/^(s pozdravem|s přáním|přeji|přeju|děkuji|díky|dík|hezký den|pěkný den|krásný den|prima den|měj se|mějte se|zdraví|zdravím|ať se daří)/i.test(plne[j])) { i = j; break; }
 		}
 		if (i > 0) podpis = plne.slice(i, i + 8).join('\n');
 		return { pozdrav: pozdrav, tykani: tykani, podpis: podpis };
@@ -1817,7 +1817,9 @@ function mavebHub(ctx) {
 	}
 	function textPripominky(o) {
 		var pozdrav = o.pozdrav || (o.tykani ? 'Ahoj,' : 'Dobrý den,');
-		var zaver = o.podpis ? o.podpis.split('\n')[0] : (o.tykani ? 'Díky' : 'S pozdravem');
+		// zakončení před grafickým podpisem: pozdrav a případně krátký podpis pod ním (např. „Přeji prima den z mavebu 👋“ / „M.“)
+		var radkyZ = o.podpis ? o.podpis.split('\n') : [];
+		var zaver = radkyZ.length ? radkyZ.slice(0, radkyZ[1] && radkyZ[1].length <= 12 ? 2 : 1).join('\n') : (o.tykani ? 'Díky' : 'S pozdravem');
 		// s grafickým podpisem končí text jen pozdravem (Díky / S pozdravem), jméno a kontakty jsou v podpisu
 		var podpis = N.podpisHtml ? zaver : (o.podpis || (o.tykani ? 'Díky\n' + String(N.jmeno || 'Marek').split(' ')[0] : 'S pozdravem\n' + (N.jmeno || 'Marek Kotrouš')));
 		var kolo = o.kolo ? ' ' + o.kolo : '';
@@ -1827,6 +1829,7 @@ function mavebHub(ctx) {
 			: 'Jen se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“, který jsem posílal ' + kdy + '. Dej mi prosím vědět, jestli je to takhle v pořádku, nebo co upravit, ať se můžeme posunout dál.';
 		else t = o.pocet ? 'Ještě jednou se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“. Postačí krátká odpověď, zda je vše v pořádku, nebo co máme upravit.'
 			: 'Dovoluji si připomenout náhled' + kolo + ' k projektu „' + o.nazev + '“, který jsem Vám zasílal ' + kdy + '. Budu rád za zpětnou vazbu – zda je vše v pořádku, případně co upravit, ať můžeme pokračovat.';
+		if (o.odkazNahled) t += '\n\n' + (o.tykani ? 'Náhled najdeš tady: ' : 'Náhled najdete zde: ') + o.odkazNahled;
 		// po oslovení zakončeném čárkou pokračuje věta malým písmenem (Dobrý den, pane Véle, / dovoluji si…)
 		if (/,\s*$/.test(pozdrav)) t = t.charAt(0).toLowerCase() + t.slice(1);
 		return pozdrav + '\n\n' + t + '\n\n' + podpis;
@@ -1834,68 +1837,97 @@ function mavebHub(ctx) {
 	var PRIPOMINKY_CACHE = null;
 	function pripominky(obnovit) {
 		if (!obnovit && PRIPOMINKY_CACHE && Date.now() - PRIPOMINKY_CACHE.cas < 30 * 60 * 1000) return pripominkyVystup(PRIPOMINKY_CACHE.vlakna);
-		var projekty = {};
+		var projekty = {}, podleId = {};
 		projektyFreeloCache(false).forEach(function (p) {
 			if (!p.aktivni) return;
 			var c = String(p.name).split(' / '), m = String(p.name).match(/(\d{4}-\d{2})\s*$/);
-			if (m) projekty[m[1]] = { id: p.id, klient: c[0].trim(), nazev: c.length > 1 ? c[1].trim() : p.name };
+			var info = { id: p.id, cislo: m ? m[1] : '', klient: c[0].trim(), nazev: c.length > 1 ? c[1].trim() : p.name };
+			podleId[p.id] = info;
+			if (m) projekty[m[1]] = info;
 		});
+		// 1) úkoly se štítkem „U klienta“ v aktivních projektech Grafiky
+		var ukZ = {}, idsP = Object.keys(podleId);
+		for (var i = 0; i < idsP.length; i += 40) {
+			var q = idsP.slice(i, i + 40).map(function (x) { return 'projects_ids[]=' + x; }).join('&');
+			for (var st = 0; st < 10; st++) {
+				var dt = freelo('GET', '/all-tasks?' + q + '&p=' + st);
+				var ul = (dt.data && dt.data.tasks) || [];
+				ul.forEach(function (t) {
+					if (!(t.labels || []).some(function (l) { return /u klienta/i.test(l.name || ''); })) return;
+					var pid = (t.project && t.project.id) || t.project_id;
+					if (podleId[pid]) ukZ[t.id] = { id: t.id, nazev: t.name, projektId: pid };
+				});
+				if (!ul.length || (dt.total && (st + 1) * (dt.per_page || 100) >= dt.total) || ul.length < (dt.per_page || 100)) break;
+			}
+		}
+		// 2) odeslaná pošta za posledních 180 dní
 		var text = ['Prefer: outlook.body-content-type="text"'];
-		var od = new Date(Date.now() - 120 * 86400000).toISOString();
+		var od = new Date(Date.now() - 180 * 86400000).toISOString();
 		var url = '/me/mailFolders/sentitems/messages?$filter=' + encodeURIComponent('sentDateTime ge ' + od) +
 			'&$orderby=' + encodeURIComponent('sentDateTime desc') + '&$select=id,subject,conversationId,sentDateTime,from,toRecipients,ccRecipients,body&$top=50';
-		var nahledy = {};
-		for (var s = 0; s < 8 && url; s++) {
+		var odeslane = [];
+		for (var s2 = 0; s2 < 20 && url; s2++) {
 			var d = posta('GET', url, undefined, text);
-			(d.value || []).forEach(function (m) {
-				var cislo = (String(m.subject || '').match(/\b(\d{4}-\d{2})\b/) || [])[1];
-				if (!cislo || !projekty[cislo]) return;
-				if (!/sharepoint\.com/i.test((m.body && m.body.content) || '')) return;
-				if (!nahledy[m.conversationId]) nahledy[m.conversationId] = { m: m, cislo: cislo };
-			});
+			odeslane = odeslane.concat(d.value || []);
 			url = d['@odata.nextLink'] || null;
 		}
-		// úkol ve Freelu, který je u klienta (štítek „U klienta“), jinak se odkazuje na projekt
-		var ukoly = {};
-		function ukolUKlienta(projektId) {
-			if (ukoly[projektId] !== undefined) return ukoly[projektId];
-			ukoly[projektId] = null;
-			try {
-				var d = freelo('GET', '/all-tasks?projects_ids[]=' + projektId + '&order_by=date_edited_at&order=desc&p=0');
-				var u = ((d.data && d.data.tasks) || []).filter(function (t) { return (t.labels || []).some(function (l) { return /u klienta/i.test(l.name || ''); }); })[0];
-				if (u) ukoly[projektId] = { id: u.id, nazev: u.name };
-			} catch (e) { log('úkol u klienta: ' + e.message); }
-			return ukoly[projektId];
+		var klic = function (t) { return bezDiakritiky(String(t || '')).toLowerCase(); };
+		var maOdkaz = function (m) { return /sharepoint\.com/i.test((m.body && m.body.content) || ''); };
+		// e-mail k projektu: nejnovější odeslaný s číslem zakázky v předmětu (přednost má ten s odkazem na SharePoint), jinak podle názvu projektu
+		function emailProjektu(info) {
+			var k = odeslane.filter(function (m) { return info.cislo && String(m.subject || '').indexOf(info.cislo) >= 0; });
+			if (!k.length && info.nazev.length > 4) { var n = klic(info.nazev); k = odeslane.filter(function (m) { return klic(m.subject).indexOf(n) >= 0; }); }
+			return k.filter(maOdkaz)[0] || k[0] || null;
 		}
+		var nahledy = {}; // conversationId → { m, info, ukoly[] }
+		var bezEmailu = [];
+		Object.keys(ukZ).forEach(function (tid) {
+			var u = ukZ[tid], info = podleId[u.projektId], m = emailProjektu(info);
+			if (!m) { bezEmailu.push({ u: u, info: info }); return; }
+			var n = nahledy[m.conversationId] || (nahledy[m.conversationId] = { m: m, info: info, ukoly: [] });
+			n.ukoly.push({ id: u.id, nazev: u.nazev });
+		});
+		// náhledy s číslem zakázky a odkazem na SharePoint, i když úkol štítek nemá
+		odeslane.forEach(function (m) {
+			var c = (String(m.subject || '').match(/\b(\d{4}-\d{2})\b/) || [])[1];
+			if (!c || !projekty[c] || !maOdkaz(m) || nahledy[m.conversationId]) return;
+			if (Object.keys(nahledy).some(function (x) { return nahledy[x].info.cislo === c; })) return;
+			nahledy[m.conversationId] = { m: m, info: projekty[c], ukoly: [] };
+		});
+		var adr = function (m) { return String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '').toLowerCase(); };
 		var vlakna = [];
 		Object.keys(nahledy).forEach(function (conv) {
-			var n = nahledy[conv], ja = String((n.m.from && n.m.from.emailAddress && n.m.from.emailAddress.address) || '').toLowerCase();
+			var n = nahledy[conv], ja = adr(n.m), info = n.info;
 			var zpravy = (posta('GET', '/me/messages?$filter=' + encodeURIComponent("conversationId eq '" + conv.replace(/'/g, "''") + "'") +
-				'&$select=id,from,sentDateTime,receivedDateTime,isDraft,subject,uniqueBody,webLink&$top=50', undefined, text).value || [])
+				'&$select=id,from,sentDateTime,receivedDateTime,isDraft,subject,webLink&$top=50').value || [])
 				.filter(function (m) { return !m.isDraft; })
 				.sort(function (a, b) { return (a.sentDateTime || a.receivedDateTime) < (b.sentDateTime || b.receivedDateTime) ? -1 : 1; });
 			if (!zpravy.length) return;
 			var posledni = zpravy[zpravy.length - 1];
-			var odKoho = String((posledni.from && posledni.from.emailAddress && posledni.from.emailAddress.address) || '').toLowerCase();
-			if (odKoho !== ja) return; // klient odpověděl
-			var moje = zpravy.filter(function (m) { return String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '').toLowerCase() === ja; });
+			var odpovedel = adr(posledni) !== ja;
+			if (odpovedel && !n.ukoly.length) return; // klient odpověděl a úkol už u klienta není
 			var iNahled = zpravy.findIndex(function (m) { return m.id === n.m.id; });
-			// připomínky = moje zprávy po náhledu (nebo po mé poslední odpovědi na reakci klienta)
 			var posledniCizi = -1;
-			zpravy.forEach(function (m, i) { if (String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '').toLowerCase() !== ja) posledniCizi = i; });
+			zpravy.forEach(function (m, i) { if (adr(m) !== ja) posledniCizi = i; });
 			var zaklad = Math.max(iNahled, posledniCizi + 1);
-			var pocet = zaklad >= 0 ? Math.max(0, zpravy.length - 1 - zaklad) : 0;
+			var pocet = odpovedel ? 0 : (zaklad >= 0 ? Math.max(0, zpravy.length - 1 - zaklad) : 0);
 			var rozbor = rozborZpravy((n.m.body && n.m.body.content) || '');
-			var adresati = (n.m.toRecipients || []).map(function (x) { return x.emailAddress; });
+			// odpovídá se na moji poslední zprávu ve vlákně
+			var mojePosledni = zpravy.filter(function (m) { return adr(m) === ja; }).pop() || posledni;
 			vlakna.push({
-				conv: conv, zpravaId: posledni.id, nahledId: n.m.id, predmet: n.m.subject, cislo: n.cislo, projektId: projekty[n.cislo].id,
-				klient: projekty[n.cislo].klient, nazev: projekty[n.cislo].nazev, kolo: (String(n.m.subject).match(/\bN\s?(\d+)\b/) || [])[0] || '',
-				odeslano: n.m.sentDateTime, posledni: posledni.sentDateTime || posledni.receivedDateTime, pocet: pocet,
-				komu: adresati, kopie: (n.m.ccRecipients || []).map(function (x) { return x.emailAddress; }),
+				conv: conv, zpravaId: mojePosledni.id, nahledId: n.m.id, predmet: n.m.subject, cislo: info.cislo, projektId: info.id,
+				klient: info.klient, nazev: info.nazev, kolo: (String(n.m.subject).match(/\bN\s?(\d+)\b/) || [])[0] || '',
+				odeslano: n.m.sentDateTime, posledni: posledni.sentDateTime || posledni.receivedDateTime, pocet: pocet, odpovedel: odpovedel,
+				komu: (n.m.toRecipients || []).map(function (x) { return x.emailAddress; }), kopie: (n.m.ccRecipients || []).map(function (x) { return x.emailAddress; }),
 				pozdrav: rozbor.pozdrav, tykani: rozbor.tykani, podpis: rozbor.podpis, odkaz: posledni.webLink || '', ja: ja,
-				ukol: ukolUKlienta(projekty[n.cislo].id)
+				ukol: n.ukoly[0] || null, ukoly: n.ukoly,
+				// odkaz na složku s náhledy z původního e-mailu (klient k němu už má přístup)
+				odkazNahled: ((((n.m.body && n.m.body.content) || '').match(/https:\/\/[^\s<>"\]\)]*sharepoint\.com[^\s<>"\]\)]*/i) || [])[0] || '')
 			});
-			void moje;
+		});
+		bezEmailu.forEach(function (b) {
+			vlakna.push({ conv: 'ukol-' + b.u.id, bezEmailu: true, cislo: b.info.cislo, projektId: b.info.id, klient: b.info.klient, nazev: b.info.nazev,
+				ukol: { id: b.u.id, nazev: b.u.nazev }, ukoly: [{ id: b.u.id, nazev: b.u.nazev }], posledni: new Date().toISOString(), pocet: 0, komu: [] });
 		});
 		PRIPOMINKY_CACHE = { cas: Date.now(), vlakna: vlakna };
 		return pripominkyVystup(vlakna);
@@ -1907,15 +1939,18 @@ function mavebHub(ctx) {
 			var dni = Math.floor((dnes - new Date(v.posledni)) / 86400000);
 			var mozno = new Date(new Date(v.posledni).getTime() + PRIPOMINKY_DNY * 86400000);
 			var termin = dalsiUtCt(mozno < dnes ? dnes : mozno);
-			var stav = u.ztlumeno[v.conv] ? 'ztlumeno' : v.pocet >= PRIPOMINKY_MAX ? 'mlci' : (dni >= PRIPOMINKY_DNY && jeDen) ? 'dnes' : 'ceka';
+			var stav = v.bezEmailu ? 'bezemailu' : u.ztlumeno[v.conv] ? 'ztlumeno' : v.odpovedel ? 'odpovedel' : v.pocet >= PRIPOMINKY_MAX ? 'mlci' : (dni >= PRIPOMINKY_DNY && jeDen) ? 'dnes' : 'ceka';
 			var o = JSON.parse(JSON.stringify(v));
 			o.dni = dni; o.stav = stav; o.termin = isoDen(termin); o.dnesJe = dnesIso;
-			o.text = textPripominky(o);
+			o.text = v.bezEmailu ? '' : textPripominky(o);
 			return o;
 		}).sort(function (a, b) { return a.posledni < b.posledni ? -1 : 1; });
 	}
 	function textNaHtml(t) {
-		return String(t).split('\n').map(function (r) { return r.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }).join('<br>');
+		return String(t).split('\n').map(function (r) {
+			return r.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+				.replace(/(https?:\/\/[^\s<>"]+)/g, '<a href="$1">$1</a>');
+		}).join('<br>');
 	}
 	var STYL_OUTLOOK = 'font-family:Calibri,Arial,Helvetica,sans-serif;font-size:11pt;color:#000000';
 	// podpis z Nastavení: obrázky uložené jako data: se posílají jako vložené přílohy (cid:), aby se zobrazily ve všech poštovních programech

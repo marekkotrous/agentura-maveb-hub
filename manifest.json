@@ -1,9 +1,27 @@
 {
-	"verze": "1.22.3",
+	"verze": "1.22.4",
 	"soubor": "dist/hub.js",
-	"sha256": "17085be640baab60c4d4d65e9fccd86d2a1147d379379e1727ea183d08938c7a",
-	"podpis": "MEUCIAbgnYkVxmRZ91ghRvpfiT6DBEOuYqRHQ6H/u0ZHf3l/AiEA4yZuNrBEJBhaQ0lvubujrWx5gYs65hfWZCH2w44EUzU=",
+	"sha256": "7dc6fe9b8cb95826371c51206a233fb98818afaba5bdae9cbd6af36779edd075",
+	"podpis": "MEUCIA1EQrgk1W69YqCWOIhv9EyMeJIRaAubpfONA9sPxBVJAiEAsW2a9YgHx47yoUfIkqIMn86OZJ5Xj0+8apWiYzneI8Q=",
 	"historie": [
+		{
+			"verze": "1.22.4",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Připomínky vychází ze všech úkolů se štítkem U klienta: ke každému se dohledá e-mail (číslo zakázky nebo název projektu v předmětu); úkoly bez e-mailu ve filtru Bez e-mailu"
+				],
+				[
+					"pridano",
+					"Připomínka obsahuje odkaz na složku s náhledy z původního e-mailu"
+				],
+				[
+					"upraveno",
+					"Zakončení připomínky převezme i krátký podpis (např. Přeji prima den z mavebu 👋 / M.)"
+				]
+			]
+		},
 		{
 			"verze": "1.22.3",
 			"datum": "2026-11-29",

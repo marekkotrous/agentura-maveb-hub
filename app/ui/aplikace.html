@@ -709,7 +709,7 @@ html.tmavy .oko i { background: #fff; }
 <section id="vPripominky" class="skryte">
 	<div class="obal">
 		<header><h2>Připomínky</h2><span class="verze" id="ppStav" style="margin-left:auto"></span><button class="tlacitko" id="ppObnovit" style="padding:6px 12px 6px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">&#xe5d5;</span>Obnovit</button></header>
-		<div class="napoveda" style="margin:-8px 0 14px">Náhledy poslané e-mailem (číslo zakázky v předmětu a odkaz na SharePoint), na které klient neodpověděl. Připomínat se dá v úterý a ve čtvrtek, nejdřív 7 dní po poslední zprávě, nejvýš dvakrát.</div>
+		<div class="napoveda" style="margin:-8px 0 14px">Úkoly se štítkem U klienta a náhledy poslané e-mailem (číslo zakázky v předmětu a odkaz na SharePoint), na které klient neodpověděl. Připomínat se dá v úterý a ve čtvrtek, nejdřív 7 dní po poslední zprávě, nejvýš dvakrát.</div>
 		<div class="chyba" id="ppChyba"></div>
 		<div class="filtry" id="ppFiltry"></div>
 		<div class="seznam" id="ppSeznam"></div>
@@ -1587,19 +1587,26 @@ html.tmavy .oko i { background: #fff; }
 	function vykresliPripominky() {
 		var dnes = PP.seznam.filter(function (v) { return v.stav === 'dnes'; }).length;
 		var b = $('mPripominkyPocet'); b.textContent = dnes || ''; b.classList.toggle('skryte', !dnes);
-		var testy = { dnes: function (v) { return v.stav === 'dnes'; }, ceka: function (v) { return v.stav === 'ceka'; }, mlci: function (v) { return v.stav === 'mlci'; }, '': function () { return true; } };
+		var testy = { dnes: function (v) { return v.stav === 'dnes'; }, ceka: function (v) { return v.stav === 'ceka'; }, mlci: function (v) { return v.stav === 'mlci'; }, bezemailu: function (v) { return v.stav === 'bezemailu'; }, '': function () { return true; } };
 		var volba = function (f, t) { return '<span class="volba' + (PP.filtr === f ? ' aktivni' : '') + '" data-f="' + f + '">' + t + '<span class="pocet">' + PP.seznam.filter(testy[f]).length + '</span></span>'; };
-		$('ppFiltry').innerHTML = '<span class="segment">' + volba('dnes', 'Připomenout dnes') + volba('ceka', 'Čekají') + volba('mlci', 'Klient mlčí') + volba('', 'Vše') + '</span>';
+		$('ppFiltry').innerHTML = '<span class="segment">' + volba('dnes', 'Připomenout dnes') + volba('ceka', 'Čekají') + volba('mlci', 'Klient mlčí') + volba('bezemailu', 'Bez e-mailu') + volba('', 'Vše') + '</span>';
 		var vyber = PP.seznam.filter(testy[PP.filtr]);
 		$('ppSeznam').innerHTML = vyber.length ? vyber.map(function (v) {
 			var t = new Date(v.termin + 'T00:00:00');
 			var stav = v.stav === 'dnes' ? '<span class="pp-stav dnes">Připomenout dnes</span>' : v.stav === 'mlci' ? '<span class="pp-stav mlci">Klient mlčí</span>' :
+				v.stav === 'bezemailu' ? '<span class="pp-stav">E-mail nenalezen</span>' : v.stav === 'odpovedel' ? '<span class="pp-stav" style="background:var(--ok-bg);color:var(--ok-fg)">Klient odpověděl</span>' :
 				v.stav === 'ztlumeno' ? '<span class="pp-stav">Nepřipomínat</span>' : '<span class="pp-stav">Připomenout ' + DNY_TYDNE[t.getDay()] + ' ' + kratkeDatum(v.termin) + '</span>';
 			var komu = (v.komu || []).map(function (a) { return a.name ? a.name : a.address; }).join(', ');
 			var h = '<div class="pp" data-conv="' + esc(v.conv) + '"><div class="pp-hlava" data-otevrit="' + esc(v.conv) + '"><div style="min-width:0">' +
 				'<div class="pr-nazev">' + esc(v.klient) + ' – ' + esc(v.nazev) + (v.kolo ? ' <span class="znacka-mala spi">' + esc(v.kolo) + '</span>' : '') + '</div>' +
-				'<div class="pr-kontakt">' + esc(komu) + (v.ukol ? ' · úkol „' + esc(v.ukol.nazev) + '“' : '') + ' · bez odpovědi ' + v.dni + ' ' + (v.dni === 1 ? 'den' : v.dni < 5 ? 'dny' : 'dní') + (v.pocet ? ' · připomenuto ' + v.pocet + '×' : '') + '</div></div>' + stav + '</div>';
-			if (PP.otevreny === v.conv) {
+				'<div class="pr-kontakt">' + [komu, (v.ukoly || []).length ? 'úkol ' + v.ukoly.map(function (u) { return '„' + esc(u.nazev) + '“'; }).join(', ') : '',
+					v.bezEmailu ? 'štítek U klienta' : v.odpovedel ? 'poslední zpráva od klienta ' + kratkeDatum(v.posledni.slice(0, 10)) : 'bez odpovědi ' + v.dni + ' ' + (v.dni === 1 ? 'den' : v.dni < 5 ? 'dny' : 'dní'),
+					v.pocet ? 'připomenuto ' + v.pocet + '×' : ''].filter(Boolean).map(function (x, i) { return i === 0 ? esc(x) : x; }).join(' · ') + '</div></div>' + stav + '</div>';
+			if (PP.otevreny === v.conv && (v.bezEmailu || v.odpovedel)) {
+				h += '<div class="pp-detail"><div class="pp-komu">' + (v.bezEmailu ? 'K úkolu jsem v odeslané poště za posledních 6 měsíců nenašel e-mail – v předmětu chybí číslo zakázky ' + esc(v.cislo || '') + ' i název projektu. Příští náhled pošli s číslem zakázky v předmětu.' :
+					'Klient ve vlákně odpověděl, ale úkol má pořád štítek U klienta – zkontroluj, jestli ho nesundat.') + '</div><div class="pp-akce">' +
+					'<button class="tlacitko" data-freelo-ukol="' + esc(v.conv) + '">Úkol ve Freelu</button>' + (v.odkaz ? '<button class="tlacitko" data-vlakno="' + esc(v.conv) + '">Otevřít vlákno</button>' : '') + '</div></div>';
+			} else if (PP.otevreny === v.conv) {
 				h += '<div class="pp-detail"><div class="pp-komu">Komu: ' + esc((v.komu || []).map(function (a) { return (a.name ? a.name + ' ' : '') + '<' + a.address + '>'; }).join(', ')) +
 					(v.kopie && v.kopie.length ? ' · kopie: ' + esc(v.kopie.map(function (a) { return a.address; }).join(', ')) : '') + ' · Re: ' + esc(v.predmet) + '</div>' +
 					'<textarea class="outlook" data-text="' + esc(v.conv) + '">' + esc(v.text) + '</textarea>' +
