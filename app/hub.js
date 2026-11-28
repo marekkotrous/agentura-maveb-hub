@@ -1,11 +1,11 @@
-// maveb Hub – hlavní část aplikace (stahuje ji a aktualizuje spouštěč launcher.js)
+// Oko – hlavní část aplikace (stahuje ji a aktualizuje spouštěč launcher.js)
 // Spouštěč zavolá mavebHub(ctx). Návratová hodnota 'restart' = po aktualizaci spustit znovu.
 
 function mavebHub(ctx) {
 	ObjC.import('Foundation');
 
 	var app = ctx.app;
-	var NAZEV = 'maveb Hub';
+	var NAZEV = 'Oko';
 	var DIR = ctx.dir;
 	var SLUZBA = 'cz.maveb.hub';
 	var NASTAVENI = DIR + '/nastaveni.json';
@@ -87,7 +87,7 @@ function mavebHub(ctx) {
 			'silent', 'show-error',
 			'max-time = 90',
 			'header = "Accept: application/json"',
-			'header = "User-Agent: maveb Hub/' + ctx.verze + ' (' + esc(N.freeloEmail || 'info@maveb.cz') + ')"'
+			'header = "User-Agent: maveb Oko/' + ctx.verze + ' (' + esc(N.freeloEmail || 'info@maveb.cz') + ')"'
 		];
 		(o.headers || []).forEach(function (h) { r.push('header = "' + esc(h) + '"'); });
 		if (o.user) r.push('user = "' + esc(o.user) + '"');
@@ -359,7 +359,7 @@ function mavebHub(ctx) {
 		if (v.isNil()) {
 			var d = ObjC.deepUnwrap(chyba[0]) || {};
 			var cislo = d.NSAppleScriptErrorNumber;
-			if (cislo === -1743) throw new Error('macOS nepovolil ovládání Excelu. Povol ho v Nastavení systému → Soukromí a zabezpečení → Automatizace → maveb Hub → Microsoft Excel.');
+			if (cislo === -1743) throw new Error('macOS nepovolil ovládání Excelu. Povol ho v Nastavení systému → Soukromí a zabezpečení → Automatizace → Oko → Microsoft Excel.');
 			throw new Error('Excel: ' + (d.NSAppleScriptErrorMessage || 'neznámá chyba') + (cislo ? ' (' + cislo + ')' : ''));
 		}
 		var t = v.stringValue;
@@ -566,7 +566,7 @@ function mavebHub(ctx) {
 		var JMENA = { excel: 'Tabulka s čísly projektů', freelo: 'Freelo', sablona: 'Šablona projektu ve Freelu', fakturoid: 'Fakturoid', microsoft: 'Microsoft 365 a SharePoint' };
 		var zbyva = chybi();
 		if (zbyva.length >= 4) {
-			oznam('Vítej v maveb Hubu.\n\nNejdřív jednou propojíme Freelo, Fakturoid, Microsoft 365 a tabulku s čísly projektů. Hesla a klíče se uloží do Klíčenky na tomhle Macu.', ['Zrušit', 'Začít']);
+			oznam('Vítej v Oku – aplikaci agentury maveb pro projekty a přehled.\n\nNejdřív jednou propojíme Freelo, Fakturoid, Microsoft 365 a tabulku s čísly projektů. Hesla a klíče se uloží do Klíčenky na tomhle Macu.', ['Zrušit', 'Začít']);
 		} else {
 			oznam('Nastavení ještě není dokončené. Zbývá:\n\n• ' + zbyva.map(function (k) { return JMENA[k]; }).join('\n• ') +
 				'\n\nCo už máš vyplněné, zůstává uložené.', ['Zrušit', 'Pokračovat']);

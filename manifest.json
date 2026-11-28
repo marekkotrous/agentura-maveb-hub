@@ -1,8 +1,18 @@
 {
-	"verze": "1.0.2",
+	"verze": "1.1.0",
 	"soubor": "app/hub.js",
-	"sha256": "55b4dd89e23b75385fad566e56ad7a4cc45b6dbf23b7ff189b9e0a363fab4fed",
+	"sha256": "2131a6bfeb8924fd6d8a88daf8abb24055e83ca671951e46ee471be6c7c3a7a2",
 	"historie": [
+		{
+			"verze": "1.1.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Aplikace se jmenuje Oko. Pro nový název v Docku a ve složce Aplikace stačí jednou znovu spustit instalační příkaz – nastavení i klíče zůstanou."
+				]
+			]
+		},
 		{
 			"verze": "1.0.2",
 			"datum": "2026-11-28",
