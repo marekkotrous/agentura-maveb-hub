@@ -1,0 +1,25 @@
+{
+	"verze": "1.0.0",
+	"soubor": "app/hub.js",
+	"sha256": "2e452fc28053ab7a9b99b8c7265a3a73ec750be570a088705e2a7e07c98dd5c6",
+	"historie": [
+		{
+			"verze": "1.0.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Nový projekt: číslo zakázky v tabulce, projekt ve Freelu ze šablony s klientem z Fakturoidu a budgetem, kopie vzorové složky na SharePointu a připnutý odkaz ve Freelu."
+				],
+				[
+					"pridano",
+					"Průvodce prvním nastavením a Nastavení (Freelo, Fakturoid, Microsoft 365, tabulka, šablona)."
+				],
+				[
+					"pridano",
+					"Centrum aktualizací – nové verze jedním kliknutím."
+				]
+			]
+		}
+	]
+}
