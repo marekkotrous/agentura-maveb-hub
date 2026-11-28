@@ -476,6 +476,73 @@ function mavebHub(ctx) {
 		return out;
 	}
 
+	// Čtení xlsx přímo ze souboru (unzip + XML), bez otevírání Excelu. Stejný výstup jako excelCti.
+	function xmlText(s) {
+		return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+			.replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(parseInt(n, 10)); })
+			.replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
+			.replace(/&amp;/g, '&');
+	}
+	function atributy(tag) {
+		var a = {}, re = /([\w:]+)="([^"]*)"/g, m;
+		while ((m = re.exec(tag))) a[m[1]] = xmlText(m[2]);
+		return a;
+	}
+	function unzipCti(cesta) {
+		try { return sh('/usr/bin/unzip -p ' + q(N.excel) + ' ' + q(cesta)); } catch (e) { return ''; }
+	}
+	function xlsxCti(listy) {
+		var wb = unzipCti('xl/workbook.xml');
+		if (!wb) throw new Error('Tabulku nejde přečíst: ' + N.excel);
+		var rels = {};
+		(unzipCti('xl/_rels/workbook.xml.rels').match(/<Relationship\b[^>]*>/g) || []).forEach(function (t) {
+			var a = atributy(t); rels[a.Id] = a.Target;
+		});
+		var sdilene = [];
+		var ss = unzipCti('xl/sharedStrings.xml');
+		(ss.match(/<si>[\s\S]*?<\/si>/g) || []).forEach(function (si) {
+			var t = '';
+			(si.match(/<t\b[^>]*>[\s\S]*?<\/t>|<t\b[^>]*\/>/g) || []).forEach(function (x) {
+				t += xmlText(x.replace(/^<t\b[^>]*>|<\/t>$|^<t\b[^>]*\/>$/g, ''));
+			});
+			sdilene.push(t);
+		});
+		var out = {};
+		(wb.match(/<sheet\b[^>]*>/g) || []).forEach(function (t) {
+			var a = atributy(t);
+			if (listy.indexOf(a.name) < 0) return;
+			var cil = rels[a['r:id']] || '';
+			cil = cil.replace(/^\//, '');
+			if (cil.indexOf('xl/') !== 0) cil = 'xl/' + cil;
+			var xml = unzipCti(cil);
+			var mrizka = [], maxSl = 0;
+			var re = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, m;
+			while ((m = re.exec(xml))) {
+				var ca = atributy(m[1]);
+				var ref = (ca.r || '').match(/^([A-Z]+)(\d+)$/);
+				if (!ref) continue;
+				var sl = 0;
+				for (var i = 0; i < ref[1].length; i++) sl = sl * 26 + (ref[1].charCodeAt(i) - 64);
+				var rd = parseInt(ref[2], 10);
+				var obsah = m[2] || '', hodnota = '';
+				var v = obsah.match(/<v>([\s\S]*?)<\/v>/);
+				if (ca.t === 's' && v) hodnota = sdilene[parseInt(v[1], 10)] || '';
+				else if (ca.t === 'inlineStr') hodnota = xmlText((obsah.match(/<t\b[^>]*>([\s\S]*?)<\/t>/) || [])[1] || '');
+				else if (v) hodnota = xmlText(v[1]);
+				(mrizka[rd - 1] = mrizka[rd - 1] || [])[sl - 1] = hodnota;
+				if (sl > maxSl) maxSl = sl;
+			}
+			var radky = [];
+			for (var r = 0; r < mrizka.length; r++) {
+				var radek = [];
+				for (var c = 0; c < Math.max(maxSl, 3); c++) radek.push((mrizka[r] && mrizka[r][c]) || '');
+				radky.push(radek);
+			}
+			out[a.name] = { r0: 1, c0: 1, radky: radky };
+		});
+		return out;
+	}
+
 	function sloupce(list) {
 		// najde sloupce podle hlavičky; výchozí A = název, B = číslo, C = klient
 		var s = { nazev: 0, cislo: 1, klient: 2 };
@@ -829,7 +896,7 @@ function mavebHub(ctx) {
 		var win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(ramec, 1 | 2 | 4 | 8, 2, false);
 		win.title = titulek;
 		win.releasedWhenClosed = false;
-		win.minSize = $.NSMakeSize(560, 520);
+		win.minSize = $.NSMakeSize(980, 660);
 		win.delegate = most;
 		var web = $.WKWebView.alloc.initWithFrameConfiguration(ramec, cfg);
 		web.autoresizingMask = 2 | 16;
@@ -846,17 +913,18 @@ function mavebHub(ctx) {
 		$.NSApp.runModalForWindow(win);
 		log('okno zavřeno');
 		win.orderOut(null);
+		return stav;
 	}
 
 	/* ── Nový projekt ── */
 
-	var UI_NOVY_PROJEKT = /*UI:novy-projekt.html*/ null;
+	var UI_APLIKACE = /*UI:aplikace.html*/ null;
 
 	function obsluhaNovehoProjektu(akce, d, stav) {
 		var rok4 = String(new Date().getFullYear()), rok2 = rok4.slice(2), predchozi = String(parseInt(rok4, 10) - 1);
 
 		if (akce === 'init') {
-			var data = excelCti([rok4, predchozi]);
+			var data = xlsxCti([rok4, predchozi]);
 			var dalsi = dalsiCislo(data[rok4], rok2);
 			var vExcelu = {};
 			Object.keys(data).forEach(function (r) {
@@ -932,34 +1000,107 @@ function mavebHub(ctx) {
 			return true;
 		}
 		if (akce === 'otevri') { app.openLocation(d.url); return true; }
-		if (akce === 'znovu') { stav.web.loadHTMLStringBaseURL(stav.html, $()); return true; }
-		if (akce === 'zavrit') { stav.zavreno = true; stav.win.close; return true; }
 		throw new Error('Neznámá akce: ' + akce);
 	}
 
-	function novyProjekt() {
-		if (!UI_NOVY_PROJEKT) throw new Error('Chybí rozhraní aplikace. Spusť Centrum aktualizací.');
-		// přihlášení k Microsoftu ještě před otevřením okna (může potřebovat prohlížeč)
-		microsoft();
-		okno(UI_NOVY_PROJEKT, NAZEV + ' – Nový projekt', 760, 820, obsluhaNovehoProjektu);
+	/* ── Přehled (dashboard) ── */
+
+	function projektyFreelo() {
+		var mapa = {};
+		['/all-projects', '/archived-projects'].forEach(function (cesta) {
+			try {
+				freeloStrankovane(cesta, 'projects').forEach(function (p) { if (p && p.id) mapa[p.id] = p; });
+			} catch (e) { log('přehled ' + cesta + ': ' + e.message); }
+		});
+		return Object.keys(mapa).map(function (i) { return mapa[i]; }).filter(function (p) {
+			var st = p.state && (p.state.state || p.state);
+			return st !== 'template' && p.date_add;
+		});
 	}
 
-	/* ── Hlavní nabídka ── */
+	function prehled() {
+		var ted = new Date();
+		var rok = ted.getFullYear(), mes = ted.getMonth();
+		var rok4 = String(rok), predchozi = String(rok - 1);
+		var klic = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); };
+		var projekty = projektyFreelo().map(function (p) {
+			return { id: p.id, name: p.name, datum: String(p.date_add).slice(0, 10), mesic: String(p.date_add).slice(0, 7) };
+		});
+		var podleMesice = {};
+		projekty.forEach(function (p) { podleMesice[p.mesic] = (podleMesice[p.mesic] || 0) + 1; });
+		var mesice = [];
+		for (var i = 11; i >= 0; i--) {
+			var d = new Date(rok, mes - i, 1), l = new Date(rok - 1, mes - i, 1);
+			mesice.push({ klic: klic(d), pocet: podleMesice[klic(d)] || 0, loni: podleMesice[klic(l)] || 0 });
+		}
+		var den = ted.getDate();
+		var vObdobi = function (r, doMesice, doDne) {
+			return projekty.filter(function (p) {
+				var y = parseInt(p.datum.slice(0, 4), 10), m = parseInt(p.datum.slice(5, 7), 10) - 1, dd = parseInt(p.datum.slice(8, 10), 10);
+				return y === r && (m < doMesice || (m === doMesice && dd <= doDne));
+			}).length;
+		};
+		var tentoMesic = podleMesice[klic(ted)] || 0;
+		var minuly = new Date(rok, mes - 1, 1);
+		var minulyDoDne = projekty.filter(function (p) {
+			return p.mesic === klic(minuly) && parseInt(p.datum.slice(8, 10), 10) <= den;
+		}).length;
+
+		// zakázky z tabulky (čísla zakázek a klienti)
+		var data = {};
+		try { data = xlsxCti([rok4, predchozi]); } catch (e) { log('přehled tabulka: ' + e.message); }
+		var pocetZakazek = function (list) {
+			if (!list) return 0;
+			var sl = sloupce(list);
+			return list.radky.filter(function (r) { return /^\d+-\d{2}$/.test(String(r[sl.cislo] || '').trim()); }).length;
+		};
+		var klienti = {};
+		if (data[rok4]) {
+			var sl = sloupce(data[rok4]);
+			data[rok4].radky.slice(1).forEach(function (r) {
+				var k = String(r[sl.klient] || '').trim();
+				if (k && /^\d+-\d{2}$/.test(String(r[sl.cislo] || '').trim())) klienti[k] = (klienti[k] || 0) + 1;
+			});
+		}
+		var top = Object.keys(klienti).map(function (k) { return [k, klienti[k]]; })
+			.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8);
+		var posledni = (data[rok4] ? data[rok4].radky.slice(1) : []).filter(function (r) {
+			return /^\d+-\d{2}$/.test(String(r[sloupce(data[rok4]).cislo] || '').trim());
+		}).slice(-8).reverse().map(function (r) {
+			var s2 = sloupce(data[rok4]);
+			return { cislo: r[s2.cislo], nazev: r[s2.nazev], klient: r[s2.klient] };
+		});
+
+		return {
+			rok: rok, mesice: mesice,
+			tentoMesic: tentoMesic, minulyDoDne: minulyDoDne, minulyCelkem: podleMesice[klic(minuly)] || 0,
+			letos: vObdobi(rok, mes, den), loniStejne: vObdobi(rok - 1, mes, den),
+			zakazkyLetos: pocetZakazek(data[rok4]), zakazkyLoni: pocetZakazek(data[predchozi]),
+			topKlienti: top, posledni: posledni
+		};
+	}
+
+	function obsluhaAplikace(akce, d, stav) {
+		if (akce === 'prehled') return prehled();
+		if (akce === 'nastaveni') {
+			try { nastaveni(); } catch (e) { if (e.errorNumber !== -128) throw e; }
+			return true;
+		}
+		if (akce === 'aktualizace') {
+			if (ctx.centrum()) { stav.restart = true; stav.zavreno = true; stav.win.close; }
+			return true;
+		}
+		if (akce === 'info') return { verze: ctx.verze, email: N.freeloEmail || '' };
+		return obsluhaNovehoProjektu(akce, d, stav);
+	}
+
+	/* ── Spuštění ── */
 
 	if (!N.excel) N.excel = VYCHOZI_EXCEL;
 	if (chybi().length) pruvodce();
-
-	while (true) {
-		var POLOZKY = ['Nový projekt', 'Nastavení', 'Centrum aktualizací  ·  verze ' + ctx.verze];
-		var volba;
-		try { volba = vyber(POLOZKY, 'Co chceš udělat?', POLOZKY[0]); } catch (e) { return; }
-		try {
-			if (volba === POLOZKY[0]) { novyProjekt(); return; }
-			if (volba === POLOZKY[1]) nastaveni();
-			if (volba === POLOZKY[2]) { if (ctx.centrum()) return 'restart'; }
-		} catch (e) {
-			if (e.errorNumber === -128) continue;
-			oznam(String(e.message || e));
-		}
-	}
+	if (!UI_APLIKACE) throw new Error('Chybí rozhraní aplikace. Spusť aplikaci znovu, stáhne se aktualizace.');
+	// přihlášení k Microsoftu ještě před otevřením okna (může potřebovat prohlížeč)
+	try { microsoft(); } catch (e) { if (e.errorNumber === -128) return; log('microsoft: ' + e.message); }
+	var vysledek = okno(UI_APLIKACE, NAZEV, 1180, 820, obsluhaAplikace);
+	return vysledek && vysledek.restart ? 'restart' : undefined;
 }

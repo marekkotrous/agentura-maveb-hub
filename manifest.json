@@ -1,8 +1,30 @@
 {
-	"verze": "1.5.7",
+	"verze": "1.6.0",
 	"soubor": "dist/hub.js",
-	"sha256": "45eae4a80aaa6493889c6ee321b052d3fc57d55f3355f96c17c750dcc70b58c8",
+	"sha256": "23196883b2ef6aea384a4210c4cd7b9d0d672d5abfa309eb44e97ce3ba407981",
 	"historie": [
+		{
+			"verze": "1.6.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Celá aplikace v jednom okně: levé menu s rychlou akcí Založit nový projekt, dashboard a oddělené Nastavení a Centrum aktualizací."
+				],
+				[
+					"pridano",
+					"Dashboard: nové projekty ve Freelu tento měsíc a letos s porovnáním, graf po měsících proti loňsku, nejčastější klienti letos a poslední zakázky."
+				],
+				[
+					"upraveno",
+					"Po založení projektu se aplikace nezavře, tlačítko Hotovo vrátí na dashboard."
+				],
+				[
+					"upraveno",
+					"Tabulka se při načítání čte přímo ze souboru, Excel se otevírá jen při zápisu čísla."
+				]
+			]
+		},
 		{
 			"verze": "1.5.7",
 			"datum": "2026-11-28",
