@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <style>
+/* Material Symbols Rounded (Google, Apache 2.0) – podmnožina použitých ikon, vložená přímo, funguje i offline */
+@font-face { font-family: 'Material Symbols Rounded'; font-style: normal; font-weight: 400 600; font-display: block; src: url(data:font/woff2;base64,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) format('woff2'); }
 :root {
 	color-scheme: light dark;
 	--bg: #f4f3ef; --karta: #fff; --text: #16161a; --sede: #6d6d75; --linka: #e4e2dc;
@@ -39,7 +41,10 @@ aside { position: fixed; left: 0; top: 0; bottom: 0; width: 248px; padding-top: 
 .nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; cursor: pointer; color: var(--text); font-weight: 500; }
 .nav:hover { background: var(--hover); }
 .nav.aktivni { background: var(--karta); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-.nav .ik { width: 18px; text-align: center; color: var(--sede); }
+.ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; font-size: 20px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; flex: none; }
+.nav .ms { color: var(--sede); }
+.nav.aktivni .ms { color: var(--text); font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+.akce-hlavni .ms { font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 20; }
 .akce-hlavni { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--hl-bg); color: var(--hl-fg); font-weight: 600; cursor: pointer; margin-bottom: 14px; }
 .akce-hlavni:hover { background: var(--hl-hover); }
 .skupina { font-size: 11px; font-weight: 600; color: var(--sede); text-transform: uppercase; letter-spacing: .06em; padding: 14px 10px 6px; }
@@ -159,12 +164,12 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 <div class="appka">
 <aside>
 	<div class="znacka" style="display:none"><div class="oci"><i style="background:var(--zluta)"></i><i style="background:var(--modra)"></i><i style="background:var(--cervena)"></i><i style="background:var(--zelena)"></i></div>Eyes Hub</div>
-	<div class="akce-hlavni" id="mNovy"><span>＋</span>Založit nový projekt</div>
+	<div class="akce-hlavni" id="mNovy"><span class="ms">&#xe145;</span>Založit nový projekt</div>
 	<div class="skupina">Přehled</div>
-	<div class="nav aktivni" id="mPrehled"><span class="ik">◧</span>Dashboard</div>
+	<div class="nav aktivni" id="mPrehled"><span class="ms">&#xe66b;</span>Dashboard</div>
 	<div class="dole">
-		<div class="nav" id="mNastaveni"><span class="ik">⚙︎</span>Nastavení</div>
-		<div class="nav" id="mAktualizace"><span class="ik">↻</span>Centrum aktualizací<span class="stitek skryte" id="mNova" style="margin-left:auto">nová verze</span></div>
+		<div class="nav" id="mNastaveni"><span class="ms">&#xe8b8;</span>Nastavení</div>
+		<div class="nav" id="mAktualizace"><span class="ms">&#xe8d7;</span>Centrum aktualizací<span class="stitek skryte" id="mNova" style="margin-left:auto">nová verze</span></div>
 		<div class="verze-mala" id="verze"></div>
 	</div>
 </aside>
@@ -172,7 +177,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 <main id="hlavni">
 <section id="vPrehled">
 	<div class="obal">
-		<header><h2 id="pozdrav">Přehled</h2><span class="verze" id="prehledStav"></span><button class="tlacitko" id="obnovit" style="padding:7px 12px;font-size:12px">Obnovit</button></header>
+		<header><h2 id="pozdrav">Přehled</h2><span class="verze" id="prehledStav"></span><button class="tlacitko" id="obnovit" style="padding:6px 12px 6px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">&#xe5d5;</span>Obnovit</button></header>
 		<div class="chyba" id="chybaPrehled"></div>
 		<div class="banner skryte" id="msBanner">Nejsi přihlášený k Microsoft 365 – bez toho se nezaloží složka na SharePointu.<button class="tlacitko" id="msBannerBtn">Přihlásit</button></div>
 		<div class="mrizka">

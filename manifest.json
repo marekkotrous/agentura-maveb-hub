@@ -1,8 +1,18 @@
 {
-	"verze": "1.8.1",
+	"verze": "1.8.2",
 	"soubor": "dist/hub.js",
-	"sha256": "d28b4abc94db0be2f3c9ac849b6c82eac60ba1ccd07bd35dd0a5b76138009562",
+	"sha256": "bb61b854eb50e625401357256a13e88430c1cbe9a1334c9868e170cc43f89a86",
 	"historie": [
+		{
+			"verze": "1.8.2",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Ikony v menu jsou Google Material Symbols – stejně velké, zarovnané, aktivní položka má vyplněnou ikonu. Ikony jsou součástí aplikace a fungují i offline."
+				]
+			]
+		},
 		{
 			"verze": "1.8.1",
 			"datum": "2026-11-28",

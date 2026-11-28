@@ -1,0 +1,19 @@
+# Ikony
+
+Ikony jsou Material Symbols Rounded od Googlu (licence Apache 2.0). Do `app/ui/aplikace.html` je vložená jen
+podmnožina použitých ikon (soubor `app/ui/fonty/material-symbols-rounded-subset.woff2`, base64 v `@font-face`),
+takže fungují i bez internetu a nic se nestahuje.
+
+V HTML se ikona zapisuje kódem znaku: `<span class="ms">&#xe145;</span>` (add).
+
+| Ikona | Kód |
+|---|---|
+| add | e145 |
+| refresh | e5d5 |
+| settings | e8b8 |
+| space_dashboard | e66b |
+| system_update_alt | e8d7 |
+
+Přidání ikony: z balíčku npm `material-symbols` vzít `material-symbols-rounded.woff2`, zjistit kód ikony
+(harfbuzz – název ikony je ligatura), a fonttools `instancer` (GRAD=0, opsz=20, wght 400–600, FILL 0–1)
++ `subset` s `unicodes` všech použitých kódů. Výsledek uložit do `fonty/` a znovu vložit base64 do HTML.
