@@ -1,8 +1,30 @@
 {
-	"verze": "1.8.0",
+	"verze": "1.8.1",
 	"soubor": "dist/hub.js",
-	"sha256": "dfd4775be7c22c0e278d38c8cde5ac76ed4acebb5233ddd0ac7919c16b9d8ada",
+	"sha256": "d28b4abc94db0be2f3c9ac849b6c82eac60ba1ccd07bd35dd0a5b76138009562",
 	"historie": [
+		{
+			"verze": "1.8.1",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Okno jde přesouvat tažením za horní lištu, dvojklik ji maximalizuje."
+				],
+				[
+					"opraveno",
+					"Ukončení z Docku i ⌘Q aplikaci opravdu ukončí."
+				],
+				[
+					"opraveno",
+					"V režimu celé obrazovky už nahoře není bílý pruh."
+				],
+				[
+					"upraveno",
+					"Rychlejší dashboard: projekty z Freela se drží v mezipaměti a obnovují se po hodině nebo tlačítkem Obnovit (⌘R). Tým a údaje o uživateli se načítají jen jednou."
+				]
+			]
+		},
 		{
 			"verze": "1.8.0",
 			"datum": "2026-11-28",

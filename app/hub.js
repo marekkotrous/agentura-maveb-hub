@@ -827,7 +827,7 @@ function mavebHub(ctx) {
 		var aplikace = $.NSMenuItem.alloc.init;
 		hlavni.addItem(aplikace);
 		var am = $.NSMenu.alloc.init;
-		am.addItemWithTitleActionKeyEquivalent('Ukončit ' + NAZEV, 'terminate:', 'q');
+		am.addItemWithTitleActionKeyEquivalent('Ukončit ' + NAZEV, 'performClose:', 'q');
 		aplikace.submenu = am;
 		var upravy = $.NSMenuItem.alloc.init;
 		hlavni.addItem(upravy);
@@ -878,6 +878,15 @@ function mavebHub(ctx) {
 						} catch (e) { log('odpověď selhala: ' + e); }
 					}
 				},
+				'handleQuit:withReply:': {
+					types: ['void', ['id', 'id']],
+					implementation: function () {
+						log('ukončení z Docku / ⌘Q');
+						stav.zavreno = true;
+						$.NSApp.stopModal;
+						try { stav.win.orderOut(null); } catch (e) { }
+					}
+				},
 				'windowWillClose:': {
 					types: ['void', ['id']],
 					implementation: function () { stav.zavreno = true; $.NSApp.stopModal; }
@@ -894,12 +903,6 @@ function mavebHub(ctx) {
 		win.title = titulek;
 		win.titlebarAppearsTransparent = true;
 		win.titleVisibility = 1; // skrytý titulek
-		try {
-			var lista = $.NSToolbar.alloc.initWithIdentifier('EyesHubLista');
-			lista.showsBaselineSeparator = false;
-			win.toolbar = lista;
-			win.toolbarStyle = 3; // unified – vyšší lišta, tlačítka okna svisle uprostřed
-		} catch (e) { log('toolbar: ' + e); }
 		win.collectionBehavior = 128; // podpora režimu celé obrazovky
 		win.setFrameAutosaveName('EyesHubOkno');
 		win.releasedWhenClosed = false;
@@ -907,11 +910,40 @@ function mavebHub(ctx) {
 		win.delegate = most;
 		var web = $.WKWebView.alloc.initWithFrameConfiguration(ramec, cfg);
 		web.autoresizingMask = 2 | 16;
-		win.contentView = web;
+		// kontejner: webview + průhledný pruh nahoře (52 px), za který jde okno táhnout a dvojklikem maximalizovat
+		var obal = $.NSView.alloc.initWithFrame(ramec);
+		obal.autoresizesSubviews = true;
+		obal.addSubview(web);
+		var tahTrida = 'EyesHubTah' + Date.now() + Math.floor(Math.random() * 1000);
+		ObjC.registerSubclass({
+			name: tahTrida,
+			superclass: 'NSView',
+			methods: {
+				'mouseDown:': {
+					types: ['void', ['id']],
+					implementation: function (ev) {
+						if (ev.clickCount >= 2) stav.win.performZoom(null);
+						else stav.win.performWindowDragWithEvent(ev);
+					}
+				},
+				'mouseDownCanMoveWindow': { types: ['bool', []], implementation: function () { return true; } }
+			}
+		});
+		var tah = $[tahTrida].alloc.initWithFrame($.NSMakeRect(248, vyska - 52, sirka - 248, 52));
+		tah.autoresizingMask = 2 | 8; // šířka se natahuje, drží se horního okraje
+		var tahMenu = $[tahTrida].alloc.initWithFrame($.NSMakeRect(80, vyska - 40, 168, 40));
+		tahMenu.autoresizingMask = 8;
+		obal.addSubview(tah);
+		obal.addSubview(tahMenu);
+		stav.tah = [tah, tahMenu];
+		win.contentView = obal;
 		web.loadHTMLStringBaseURL(html, $());
 		stav.win = win;
 		stav.web = web;
 		hlavniMenu();
+		try {
+			$.NSAppleEventManager.sharedAppleEventManager.setEventHandlerAndSelectorForEventClassAndEventID(most, 'handleQuit:withReply:', 0x61657674, 0x71756974);
+		} catch (e) { log('quit handler: ' + e); }
 		$.NSApp.setActivationPolicy(0);
 		if (!$.NSUserDefaults.standardUserDefaults.objectForKey('NSWindow Frame EyesHubOkno')) win.center;
 		$.NSApp.activateIgnoringOtherApps(true);
@@ -938,14 +970,15 @@ function mavebHub(ctx) {
 				var sl = sloupce(data[r]);
 				data[r].radky.slice(1).forEach(function (x) { var k = String(x[sl.klient] || '').trim(); if (k) vExcelu[k] = 1; });
 			});
-			var tym = [];
-			try {
+			var tym = TYM_CACHE || [];
+			if (!TYM_CACHE) try {
 				var ja = freelo('GET', '/users/me');
 				var mojeId = ja && ja.user && ja.user.id;
 				var sab = freelo('GET', '/project/' + N.freeloSablona);
 				tym = (sab.workers || []).filter(function (w) {
 					return w.id !== mojeId && w.id !== (N.freeloMajitel || VYCHOZI_MAJITEL);
 				}).map(function (w) { return { id: w.id, jmeno: w.fullname }; });
+				TYM_CACHE = tym; MOJE_ID = mojeId;
 			} catch (e) { log('tým: ' + e.message); }
 			return {
 				verze: verze(), rok: rok4, cislo: dalsi.cislo, klienti: klientiZFakturoidu(), tym: tym,
@@ -986,9 +1019,9 @@ function mavebHub(ctx) {
 		if (akce === 'freelo') {
 			var v = { kroky: [], chyby: [] };
 			var sablona = freelo('GET', '/project/' + N.freeloSablona);
-			var ja2 = freelo('GET', '/users/me');
 			var lide = [];
-			if (ja2 && ja2.user && ja2.user.id) lide.push(ja2.user.id);
+			if (!MOJE_ID) { var ja2 = freelo('GET', '/users/me'); MOJE_ID = ja2 && ja2.user && ja2.user.id; }
+			if (MOJE_ID) lide.push(MOJE_ID);
 			(d.spolupracovnici || []).forEach(function (id) { if (lide.indexOf(id) < 0) lide.push(id); });
 			var tp = { name: d.kratky + ' / ' + d.nazev + ' / ' + d.cislo, currency_iso: 'CZK' };
 			if (lide.length) tp.users_ids = lide;
@@ -1035,6 +1068,7 @@ function mavebHub(ctx) {
 	}
 
 	var STITEK_PROJEKTU = 'Grafika';
+	var TYM_CACHE = null, MOJE_ID = null;
 
 	// Zajistí, že projekt má štítek (existující štítek použije, jinak ho založí).
 	function stitekProjektu(projektId, nazev) {
@@ -1062,12 +1096,23 @@ function mavebHub(ctx) {
 		});
 	}
 
-	function prehled() {
+	// projekty z Freela jsou v mezipaměti (načítání všech stránek trvá); obnovují se po hodině nebo tlačítkem Obnovit
+	function projektyFreeloCache(obnovit) {
+		var cesta = DIR + '/projekty.json';
+		var c = null;
+		try { c = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
+		if (!obnovit && c && c.cas && Date.now() - c.cas < 3600 * 1000) return c.projekty;
+		var projekty = projektyFreeloCache(obnovit).map(function (p) { return { id: p.id, name: p.name, date_add: p.date_add }; });
+		zapis(cesta, JSON.stringify({ cas: Date.now(), projekty: projekty }));
+		return projekty;
+	}
+
+	function prehled(obnovit) {
 		var ted = new Date();
 		var rok = ted.getFullYear(), mes = ted.getMonth();
 		var rok4 = String(rok), predchozi = String(rok - 1);
 		var klic = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); };
-		var projekty = projektyFreelo().map(function (p) {
+		var projekty = projektyFreeloCache(obnovit).map(function (p) {
 			return { id: p.id, name: p.name, datum: String(p.date_add).slice(0, 10), mesic: String(p.date_add).slice(0, 7) };
 		});
 		var podleMesice = {};
@@ -1232,7 +1277,7 @@ function mavebHub(ctx) {
 	}
 
 	function obsluhaAplikace(akce, d, stav) {
-		if (akce === 'prehled') return prehled();
+		if (akce === 'prehled') return prehled(!!d.obnovit);
 		if (akce === 'info') return { verze: verze(), email: N.freeloEmail || '', chybi: chybi(), msPrihlasen: msPrihlasen() };
 		if (akce === 'nastaveniNacti') return nastaveniNacti();
 		if (akce === 'nastaveniUloz') return ulozSekci(d.sekce, d);

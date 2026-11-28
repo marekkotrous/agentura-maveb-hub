@@ -34,7 +34,7 @@ body {
 }
 input, textarea { -webkit-user-select: text; user-select: text; }
 .appka { min-height: 100vh; }
-aside { position: fixed; left: 0; top: 0; bottom: 0; width: 248px; padding-top: 58px !important; background: var(--panel); border-right: 1px solid var(--linka); display: flex; flex-direction: column; padding: 18px 12px 14px; z-index: 20; }
+aside { position: fixed; left: 0; top: 0; bottom: 0; width: 248px; padding-top: 52px !important; background: var(--panel); border-right: 1px solid var(--linka); display: flex; flex-direction: column; padding: 18px 12px 14px; z-index: 20; }
 .znacka { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font-weight: 700; font-size: 15px; }
 .nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; cursor: pointer; color: var(--text); font-weight: 500; }
 .nav:hover { background: var(--hover); }
@@ -172,7 +172,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 <main id="hlavni">
 <section id="vPrehled">
 	<div class="obal">
-		<header><h2 id="pozdrav">Přehled</h2><span class="verze" id="prehledStav"></span></header>
+		<header><h2 id="pozdrav">Přehled</h2><span class="verze" id="prehledStav"></span><button class="tlacitko" id="obnovit" style="padding:7px 12px;font-size:12px">Obnovit</button></header>
 		<div class="chyba" id="chybaPrehled"></div>
 		<div class="banner skryte" id="msBanner">Nejsi přihlášený k Microsoft 365 – bez toho se nezaloží složka na SharePointu.<button class="tlacitko" id="msBannerBtn">Přihlásit</button></div>
 		<div class="mrizka">
@@ -477,6 +477,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		}
 	}
 	$('mPrehled').addEventListener('click', function () { ukaz('prehled'); nactiPrehled(); });
+	window.addEventListener('keydown', function (e) { if (e.metaKey && e.key === 'r') { e.preventDefault(); if (!$('vPrehled').classList.contains('skryte')) nactiPrehled(true); } });
 	$('mNovy').addEventListener('click', function () { resetFormular(); ukaz('novy'); });
 	$('mNastaveni').addEventListener('click', function () { ukaz('nastaveni'); nactiNastaveni(); });
 	$('mAktualizace').addEventListener('click', function () { ukaz('aktualizace'); zkontrolujAktualizace(); });
@@ -612,11 +613,12 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		e.className = 'trend ' + (rozdil > 0 ? 'nahoru' : rozdil < 0 ? 'dolu' : 'stejne');
 		e.textContent = (rozdil > 0 ? '▲ ' : rozdil < 0 ? '▼ ' : '= ') + (rozdil > 0 ? '+' : '') + rozdil + (pct !== null ? ' (' + (pct > 0 ? '+' : '') + pct + ' %)' : '') + ' ' + popis;
 	}
-	function nactiPrehled() {
-		$('prehledStav').textContent = 'Načítám…';
+	$('obnovit').addEventListener('click', function () { nactiPrehled(true); });
+	function nactiPrehled(obnovit) {
+		$('prehledStav').textContent = obnovit ? 'Načítám z Freela…' : 'Načítám…';
 		var h = new Date().getHours();
 		$('pozdrav').textContent = h < 10 ? 'Dobré ráno' : h < 18 ? 'Dobrý den' : 'Dobrý večer';
-		hub('prehled').then(function (p) {
+		hub('prehled', { obnovit: !!obnovit }).then(function (p) {
 			$('prehledStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('chybaPrehled').classList.remove('vid');
 			$('kMesic').textContent = p.tentoMesic;
