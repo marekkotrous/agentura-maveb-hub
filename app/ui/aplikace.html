@@ -451,6 +451,17 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			<div class="stav" id="st-microsoft"></div>
 		</div>
 		<div class="karta">
+			<label class="popis">Složka projektu na Macu</label>
+			<label class="popis" for="sLokalCil" style="font-weight:500">Kde se zakládají projekty</label>
+			<input class="pole" id="sLokalCil" autocomplete="off">
+			<div class="mezera"></div>
+			<label class="popis" for="sLokalVzor" style="font-weight:500">Vzorová složka <span style="font-weight:400;color:var(--sede)">(prázdné = založí se prázdná složka)</span></label>
+			<input class="pole" id="sLokalVzor" autocomplete="off">
+			<div class="napoveda">Cestu zkopíruješ ve Finderu: pravé tlačítko se stisknutým ⌥ → Zkopírovat jako cestu.</div>
+			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="lokal">Uložit</button></div>
+			<div class="stav" id="st-lokal"></div>
+		</div>
+		<div class="karta">
 			<label class="popis" for="sExcel">Tabulka s čísly projektů</label>
 			<input class="pole" id="sExcel" autocomplete="off">
 			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="excel">Uložit</button></div>
@@ -701,6 +712,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			$('sTenant').value = n.tenant; $('sClient').value = n.client;
 			$('sWeb').value = n.webUrl; $('sVzor').value = n.klientVzorUrl; $('sPodslozky').value = n.podslozky;
 			$('sExcel').value = n.excel;
+			$('sLokalCil').value = n.lokalCil; $('sLokalVzor').value = n.lokalVzor;
 			vykresliMs(n.msPrihlasen);
 			var k = Object.keys(n.kratke || {});
 			$('sKratke').innerHTML = k.length ? k.map(function (klic) {
@@ -744,6 +756,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			if (sekce === 'fakturoid') { d.clientId = $('sFakId').value; d.secret = $('sFakSecret').value; d.slug = $('sFakSlug').value; }
 			if (sekce === 'microsoft') { d.tenant = $('sTenant').value; d.client = $('sClient').value; d.webUrl = $('sWeb').value; d.klientVzorUrl = $('sVzor').value; d.podslozky = $('sPodslozky').value; }
 			if (sekce === 'excel') d.cesta = $('sExcel').value;
+			if (sekce === 'lokal') { d.cil = $('sLokalCil').value; d.vzor = $('sLokalVzor').value; }
 			if (sekce === 'kratke') {
 				d.mapa = {};
 				document.querySelectorAll('#sKratke input[data-klic]').forEach(function (i) { if (i.value.trim()) d.mapa[i.getAttribute('data-klic')] = i.value.trim(); });
@@ -1027,7 +1040,8 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			(S.vybrani.length ? '<br><span class="cesta">+ ' + esc(S.tym.filter(function (c) { return S.vybrani.indexOf(c.id) >= 0; }).map(function (c) { return c.jmeno; }).join(', ')) + '</span>' : '') + '</dd>' +
 			'<dt>Složka na SharePointu</dt><dd><span class="cesta">' + (h.kratky ? esc(h.cesta) : '…') + '</span><br>' +
 			(h.nazev && h.kratky ? esc(h.slozka) : '<span style="color:var(--slaby)">…</span>') +
-			(S.podslozky.length ? '<br><span class="cesta">└ ' + esc(S.podslozky.join(', ')) + '</span>' : '') + '</dd>';
+			(S.podslozky.length ? '<br><span class="cesta">└ ' + esc(S.podslozky.join(', ')) + '</span>' : '') + '</dd>' +
+			'<dt>Složka na Macu</dt><dd><span class="cesta">Zakázky /</span> ' + (h.nazev && h.kratky ? esc(h.slozka) : '<span style="color:var(--slaby)">…</span>') + '</dd>';
 	}
 	['nazev', 'kratky'].forEach(function (i) { $(i).addEventListener('input', function () { if (i === 'kratky') S.volbaSlozky = null; prekresli(); }); });
 	$('nazev').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); (S.klient ? $('budget') : $('hledat')).focus(); } });
@@ -1090,6 +1104,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		['excel', 'Číslo zakázky v tabulce'],
 		['freelo', 'Projekt ve Freelu (šablona, budget, štítek Grafika)'],
 		['sharepoint', 'Složka na SharePointu'],
+		['lokalni', 'Složka na Macu (Zakázky)'],
 		['pin', 'Odkaz na složku připnutý ve Freelu']
 	];
 	function krok(id, stav, pozn) {
@@ -1122,7 +1137,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 			}, function (e) { V.chyby++; krok('freelo', 'ne', esc(e.chyba)); });
 		}, function (e) {
 			krok('excel', 'ne', esc(e.chyba) + '<br>Projekt jsem proto nezakládal.');
-			['freelo', 'sharepoint', 'pin'].forEach(function (x) { krok(x, 'preskoceno'); });
+			['freelo', 'sharepoint', 'lokalni', 'pin'].forEach(function (x) { krok(x, 'preskoceno'); });
 			throw 'stop';
 		}).then(function () {
 			krok('sharepoint', 'bezi');
@@ -1130,6 +1145,12 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 				V.url = r.url;
 				krok('sharepoint', 'ok', esc(h.cesta) + ' ' + esc(h.slozka));
 			}, function (e) { V.chyby++; krok('sharepoint', 'ne', esc(e.chyba)); });
+		}).then(function () {
+			krok('lokalni', 'bezi');
+			return hub('lokalni', { slozka: h.slozka }).then(function (r) {
+				V.lokal = r.cesta;
+				krok('lokalni', 'ok', esc(r.cesta) + (r.vzor ? '' : ' (vzorová složka nenalezena – založena prázdná)'));
+			}, function (e) { V.chyby++; krok('lokalni', 'ne', esc(e.chyba)); });
 		}).then(function () {
 			if (!V.url || !V.projektId) { krok('pin', 'preskoceno'); return; }
 			krok('pin', 'bezi');
@@ -1142,11 +1163,13 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		$('nadpis').textContent = V.chyby ? 'Hotovo, ale něco se nepovedlo' : 'Projekt ' + V.cislo + ' je založený';
 		var t = $('vysledekTlacitka'), h = '';
 		if (V.projektId) h += '<button class="tlacitko" id="otFreelo">Otevřít ve Freelu</button>';
-		if (V.url) h += '<button class="tlacitko" id="otSlozka">Otevřít složku</button>';
+		if (V.url) h += '<button class="tlacitko" id="otSlozka">Otevřít SharePoint</button>';
+		if (V.lokal) h += '<button class="tlacitko" id="otLokal">Otevřít ve Finderu</button>';
 		h += '<button class="tlacitko" id="dalsi">Založit další</button><button class="tlacitko hlavni" id="konec">Hotovo</button>';
 		t.innerHTML = h;
 		if (V.projektId) $('otFreelo').onclick = function () { hub('otevri', { url: 'https://app.freelo.io/project/' + V.projektId }); };
 		if (V.url) $('otSlozka').onclick = function () { hub('otevri', { url: V.url }); };
+		if (V.lokal) $('otLokal').onclick = function () { hub('otevriSlozku', { cesta: V.lokal }); };
 		$('dalsi').onclick = function () { resetFormular(); nactiFormular(); };
 		$('konec').onclick = function () { resetFormular(); nacteno = false; ukaz('prehled'); nactiPrehled(); };
 	}

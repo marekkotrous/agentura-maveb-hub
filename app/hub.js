@@ -14,6 +14,8 @@ function mavebHub(ctx) {
 	var GRAPH = 'https://graph.microsoft.com/v1.0';
 	var MS_SCOPE = 'offline_access Files.ReadWrite.All Sites.ReadWrite.All';
 	var VYCHOZI_EXCEL = $.NSHomeDirectory().js + '/Library/CloudStorage/OneDrive-maveb.medias.r.o/Agentura maveb/Čísla projektů.xlsx';
+	var VYCHOZI_LOKAL_CIL = $.NSHomeDirectory().js + '/Zakázky';
+	var VYCHOZI_LOKAL_VZOR = $.NSHomeDirectory().js + '/Zakázky/0000-26-NAZEV-KLIENTA-nazev-projektu';
 	var VYCHOZI_SABLONA = 527290; // Grafické studio: Nový projekt
 	var VYCHOZI_MAJITEL = 37848; // Vašek Blažek – kapitán týmu, projekty se zakládají na jeho tarif
 
@@ -1079,6 +1081,19 @@ function mavebHub(ctx) {
 			} catch (e) { v.chyby.push('Štítek ' + STITEK_PROJEKTU + ': ' + e.message); }
 			return v;
 		}
+		if (akce === 'lokalni') {
+			var cil = (N.lokalCil || VYCHOZI_LOKAL_CIL).replace(/\/+$/, '');
+			var vzor = N.lokalVzor || VYCHOZI_LOKAL_VZOR;
+			var nova = cil + '/' + d.slozka;
+			try { sh('test -d ' + q(cil)); } catch (e) { throw new Error('Složka ' + cil + ' na Macu neexistuje (Nastavení → Složka na Macu).'); }
+			try { sh('test -e ' + q(nova)); throw new Error('Složka „' + d.slozka + '“ už na Macu existuje.'); } catch (e) { if (/existuje/.test(e.message)) throw e; }
+			var maVzor = true;
+			try { sh('test -d ' + q(vzor)); } catch (e) { maVzor = false; }
+			if (maVzor) sh('/usr/bin/ditto ' + q(vzor) + ' ' + q(nova));
+			else sh('mkdir -p ' + q(nova));
+			return { cesta: nova, vzor: maVzor };
+		}
+		if (akce === 'otevriSlozku') { sh('/usr/bin/open ' + q(d.cesta)); return true; }
 		if (akce === 'sharepoint') return { url: zalozSlozkuProjektu(d.slozka, d.kratky, rok4, d.volba) };
 		if (akce === 'pin') {
 			freelo('POST', '/project/' + d.projektId + '/pinned-items', { link: d.url, title: 'Složka projektu na SharePointu' });
@@ -1278,6 +1293,7 @@ function mavebHub(ctx) {
 			tenant: (N.ms && N.ms.tenant) || '', client: (N.ms && N.ms.client) || '', msPrihlasen: msPrihlasen(),
 			webUrl: (N.sp && N.sp.webUrl) || '', klientVzorUrl: (N.sp && N.sp.klientVzorUrl) || '',
 			podslozky: (N.sp && N.sp.podslozky) || 'Náhledy, Výstup',
+			lokalCil: N.lokalCil || VYCHOZI_LOKAL_CIL, lokalVzor: N.lokalVzor || VYCHOZI_LOKAL_VZOR,
 			excel: N.excel || VYCHOZI_EXCEL, kratke: N.kratkeNazvy || {}, chybi: chybi()
 		};
 	}
@@ -1325,6 +1341,13 @@ function mavebHub(ctx) {
 			try { sh('test -f ' + q(c)); } catch (e) { throw new Error('Soubor neexistuje: ' + c); }
 			N.excel = c; ulozNastaveni();
 			return 'Tabulka uložena.';
+		}
+		if (sekce === 'lokal') {
+			var c2 = String(d.cil || '').trim().replace(/\/+$/, ''), v2 = String(d.vzor || '').trim().replace(/\/+$/, '');
+			try { sh('test -d ' + q(c2)); } catch (e) { throw new Error('Složka neexistuje: ' + c2); }
+			if (v2) { try { sh('test -d ' + q(v2)); } catch (e) { throw new Error('Vzorová složka neexistuje: ' + v2); } }
+			N.lokalCil = c2; N.lokalVzor = v2; ulozNastaveni();
+			return 'Uloženo. Projekty se budou zakládat v ' + c2 + (v2 ? ' podle vzoru.' : ' jako prázdné složky.');
 		}
 		if (sekce === 'kratke') {
 			N.kratkeNazvy = d.mapa || {}; ulozNastaveni();

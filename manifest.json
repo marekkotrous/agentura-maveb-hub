@@ -1,8 +1,22 @@
 {
-	"verze": "1.12.4",
+	"verze": "1.13.0",
 	"soubor": "dist/hub.js",
-	"sha256": "ad7f74de4c9821b68b75e1d27d3de4ee10de4c0c80bcce3a399bc2ed818faf48",
+	"sha256": "2366223c98d4c21fc3f64788fb1c75f2ffefb408a095f9d06762ac8825b6de0b",
 	"historie": [
+		{
+			"verze": "1.13.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Při zakládání projektu se vytvoří i složka na Macu v ~/Zakázky jako kopie vzorové složky 0000-26-NAZEV-KLIENTA-nazev-projektu, se stejným názvem jako na SharePointu. Na konci tlačítko Otevřít ve Finderu."
+				],
+				[
+					"pridano",
+					"Nastavení → Složka projektu na Macu (kam a podle jakého vzoru)."
+				]
+			]
+		},
 		{
 			"verze": "1.12.4",
 			"datum": "2026-11-28",
