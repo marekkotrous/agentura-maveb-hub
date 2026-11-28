@@ -1219,7 +1219,11 @@ function mavebHub(ctx) {
 		var mapa = {};
 		['/all-projects', '/archived-projects'].forEach(function (cesta) {
 			try {
-				freeloStrankovane(cesta, 'projects').forEach(function (p) { if (p && p.id) mapa[p.id] = p; });
+				freeloStrankovane(cesta, 'projects').forEach(function (p) {
+					if (!p || !p.id) return;
+					if (cesta === '/archived-projects') p._archiv = true;
+					if (!mapa[p.id] || p._archiv) mapa[p.id] = p;
+				});
 			} catch (e) { log('přehled ' + cesta + ': ' + e.message); }
 		});
 		return Object.keys(mapa).map(function (i) { return mapa[i]; }).filter(function (p) {
@@ -1233,9 +1237,12 @@ function mavebHub(ctx) {
 		var cesta = DIR + '/projekty.json';
 		var c = null;
 		try { c = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
-		if (!obnovit && c && c.cas && Date.now() - c.cas < 3600 * 1000) return c.projekty;
-		var projekty = projektyFreelo().map(function (p) { return { id: p.id, name: p.name, date_add: p.date_add }; });
-		zapis(cesta, JSON.stringify({ cas: Date.now(), projekty: projekty }));
+		if (!obnovit && c && c.cas && c.v === 2 && Date.now() - c.cas < 3600 * 1000) return c.projekty;
+		var projekty = projektyFreelo().map(function (p) {
+			var st = p.state && (p.state.state || p.state);
+			return { id: p.id, name: p.name, date_add: p.date_add, aktivni: !p._archiv && (!st || st === 'active') };
+		});
+		zapis(cesta, JSON.stringify({ v: 2, cas: Date.now(), projekty: projekty }));
 		return projekty;
 	}
 
@@ -1298,6 +1305,151 @@ function mavebHub(ctx) {
 			letos: vObdobi(rok, mes, den), loniStejne: vObdobi(rok - 1, mes, den),
 			zakazkyLetos: pocetZakazek(data[rok4]), zakazkyLoni: pocetZakazek(data[predchozi]),
 			topKlienti: top, posledni: posledni
+		};
+	}
+
+
+	/* ── Klienti: faktury z Fakturoidu + projekty z Freela ── */
+
+	// faktury se drží v mezipaměti (faktury.json); poprvé se stáhnou za poslední roky, pak jen změny (updated_since)
+	function fakturyCache(obnovit) {
+		var cesta = DIR + '/faktury.json';
+		var c = null;
+		try { c = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
+		var od = (new Date().getFullYear() - 3) + '-01-01';
+		if (!obnovit && c && c.cas && c.od === od && Date.now() - c.cas < 15 * 60 * 1000) return c.faktury;
+		var mapa = {}, dotaz;
+		if (c && c.sync && c.od === od) {
+			c.faktury.forEach(function (f) { mapa[f.id] = f; });
+			dotaz = 'updated_since=' + encodeURIComponent(c.sync);
+		} else {
+			dotaz = 'since=' + encodeURIComponent(od + 'T00:00:00+01:00');
+		}
+		var sync = new Date().toISOString();
+		for (var p = 1; p <= 300; p++) {
+			var d = fakturoid('/accounts/' + N.fakturoid.slug + '/invoices.json?' + dotaz + '&page=' + p) || [];
+			d.forEach(function (f) {
+				if (f.document_type === 'proforma' || f.proforma) { delete mapa[f.id]; return; }
+				var cislo = function (x) { var n = parseFloat(x); return isNaN(n) ? 0 : n; };
+				mapa[f.id] = {
+					id: f.id, c: f.number, s: f.subject_id, d: f.issued_on, sp: f.due_on, pl: f.paid_on || null,
+					st: f.status, z: cislo(f.native_subtotal != null ? f.native_subtotal : f.subtotal),
+					t: cislo(f.native_total != null ? f.native_total : f.total), cur: f.currency, u: f.html_url
+				};
+			});
+			if (d.length < 40) break;
+		}
+		var faktury = Object.keys(mapa).map(function (i) { return mapa[i]; });
+		zapis(cesta, JSON.stringify({ cas: Date.now(), sync: sync, od: od, faktury: faktury }));
+		return faktury;
+	}
+
+	function klicJmena(t) { return bezDiakritiky(String(t || '')).toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+	function platnaFaktura(f) { return f.st !== 'cancelled' && f.st !== 'uncollectible'; }
+	function neuhrazena(f) { return platnaFaktura(f) && !f.pl && f.st !== 'paid'; }
+
+	var KLIENTI_DATA = null;
+	function sestavKlienty(obnovit) {
+		var subjekty = klientiZFakturoidu();
+		var faktury = fakturyCache(obnovit);
+		var projekty = [];
+		try { projekty = projektyFreeloCache(obnovit); } catch (e) { log('klienti projekty: ' + e.message); }
+		var kr = N.kratkeNazvy || {};
+		var podleId = {}, podleJmena = {}, vsichni = [];
+		subjekty.forEach(function (k) {
+			var e = {
+				id: String(k.id), fid: k.id, name: k.name, kratky: kr[k.ico] || kr[k.name] || bezPravniFormy(k.name),
+				ico: k.ico, dic: k.dic, adresa: [k.street, [k.zip, k.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+				email: k.email, k: k, fak: [], proj: []
+			};
+			podleId[e.id] = e; vsichni.push(e);
+			[e.kratky, bezPravniFormy(k.name)].forEach(function (j) { var x = klicJmena(j); if (x && !podleJmena[x]) podleJmena[x] = e; });
+		});
+		faktury.forEach(function (f) { var e = podleId[String(f.s)]; if (e) e.fak.push(f); });
+		projekty.forEach(function (p) {
+			var cast = String(p.name || '').split(' / ');
+			if (cast.length < 2) return;
+			var x = klicJmena(cast[0]);
+			if (!x) return;
+			var e = podleJmena[x];
+			if (!e) {
+				e = { id: 'f-' + x, name: cast[0].trim(), kratky: cast[0].trim(), jenFreelo: true, fak: [], proj: [] };
+				podleJmena[x] = e; podleId[e.id] = e; vsichni.push(e);
+			}
+			e.proj.push(p);
+		});
+		KLIENTI_DATA = { podleId: podleId, vsichni: vsichni, cas: Date.now() };
+		return KLIENTI_DATA;
+	}
+
+	function souhrnKlienta(e, ted) {
+		var rok = String(ted.getFullYear()), loni = String(ted.getFullYear() - 1);
+		var dnes = ted.toISOString().slice(0, 10), loniDnes = loni + dnes.slice(4);
+		var letos = 0, loniKDni = 0, loniCelkem = 0, dluh = 0, poSplatnosti = 0, posledniF = null, posledniP = null;
+		e.fak.forEach(function (f) {
+			if (!platnaFaktura(f)) return;
+			var r = String(f.d || '').slice(0, 4);
+			if (r === rok) letos += f.z;
+			if (r === loni) { loniCelkem += f.z; if (f.d <= loniDnes) loniKDni += f.z; }
+			if (neuhrazena(f)) { dluh += f.t; if (f.sp && f.sp < dnes) poSplatnosti += f.t; }
+			if (!posledniF || f.d > posledniF.d) posledniF = f;
+		});
+		var aktivni = 0;
+		e.proj.forEach(function (p) {
+			if (p.aktivni) aktivni++;
+			var d = String(p.date_add || '').slice(0, 10);
+			if (!posledniP || d > posledniP.d) posledniP = { d: d, nazev: p.name };
+		});
+		var akt = null;
+		if (posledniF) akt = { d: posledniF.d, typ: 'faktura', text: 'Faktura ' + posledniF.c };
+		if (posledniP && (!akt || posledniP.d > akt.d)) akt = { d: posledniP.d, typ: 'projekt', text: String(posledniP.nazev).split(' / ')[1] || posledniP.nazev };
+		return {
+			id: e.id, name: e.name, kratky: e.kratky, ico: e.ico || '', jenFreelo: !!e.jenFreelo,
+			letos: Math.round(letos), loniKDni: Math.round(loniKDni), loni: Math.round(loniCelkem),
+			dluh: Math.round(dluh), poSplatnosti: Math.round(poSplatnosti),
+			aktivniProjekty: aktivni, projektu: e.proj.length, faktur: e.fak.length, aktivita: akt
+		};
+	}
+
+	function klienti(obnovit) {
+		var data = sestavKlienty(obnovit), ted = new Date();
+		var seznam = data.vsichni.filter(function (e) { return e.fak.length || e.proj.length; }).map(function (e) { return souhrnKlienta(e, ted); });
+		return { klienti: seznam, rok: ted.getFullYear(), bezHistorie: data.vsichni.length - seznam.length };
+	}
+
+	function klientDetail(id) {
+		if (!KLIENTI_DATA || Date.now() - KLIENTI_DATA.cas > 15 * 60 * 1000) sestavKlienty(false);
+		var e = KLIENTI_DATA.podleId[String(id)];
+		if (!e) throw new Error('Klient nenalezen.');
+		var ted = new Date(), rok = ted.getFullYear();
+		var mesice = [];
+		for (var m = 0; m < 12; m++) mesice.push({ letos: 0, loni: 0 });
+		var roky = {};
+		e.fak.forEach(function (f) {
+			if (!platnaFaktura(f) || !f.d) return;
+			var r = parseInt(f.d.slice(0, 4), 10), mm = parseInt(f.d.slice(5, 7), 10) - 1;
+			roky[r] = (roky[r] || 0) + f.z;
+			if (r === rok) mesice[mm].letos += f.z;
+			if (r === rok - 1) mesice[mm].loni += f.z;
+		});
+		var faktury = e.fak.slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }).slice(0, 60).map(function (f) {
+			return { id: f.id, cislo: f.c, datum: f.d, splatnost: f.sp, zaplaceno: f.pl, stav: f.st, bezDph: Math.round(f.z), sDph: Math.round(f.t), mena: f.cur, url: f.u, dluh: neuhrazena(f) };
+		});
+		var projekty = e.proj.slice().sort(function (a, b) {
+			if (a.aktivni !== b.aktivni) return a.aktivni ? -1 : 1;
+			return a.date_add < b.date_add ? 1 : -1;
+		}).map(function (p) {
+			var c = String(p.name).split(' / ');
+			return { id: p.id, nazev: c.length > 1 ? c[1] : p.name, cislo: c.length > 2 ? c[c.length - 1] : '', datum: String(p.date_add || '').slice(0, 10), aktivni: !!p.aktivni };
+		});
+		var souhrn = souhrnKlienta(e, ted);
+		var platne = e.fak.filter(platnaFaktura);
+		return {
+			souhrn: souhrn, name: e.name, kratky: e.kratky, ico: e.ico || '', dic: e.dic || '', adresa: e.adresa || '', email: e.email || '',
+			klient: e.k || null, fakturoidUrl: e.fid ? 'https://app.fakturoid.cz/' + N.fakturoid.slug + '/subjects/' + e.fid : '',
+			mesice: mesice, roky: Object.keys(roky).sort().reverse().map(function (r) { return { rok: r, castka: Math.round(roky[r]) }; }),
+			prumer: platne.length ? Math.round(platne.reduce(function (a, f) { return a + f.z; }, 0) / platne.length) : 0,
+			faktury: faktury, fakturCelkem: e.fak.length, projekty: projekty, rok: rok
 		};
 	}
 
@@ -1419,6 +1571,8 @@ function mavebHub(ctx) {
 	function obsluhaAplikace(akce, d, stav) {
 		if (akce === 'prehled') return prehled(!!d.obnovit);
 		if (akce === 'poptavky') return poptavky(d.strana || 0);
+		if (akce === 'klienti') return klienti(!!d.obnovit);
+		if (akce === 'klientDetail') return klientDetail(d.id);
 		if (akce === 'poptavkaDetail') return poptavkaDetail(d.id);
 		if (akce === 'poptavkaPresun') {
 			freelo('POST', '/task/' + d.id + '/move/' + d.tasklistId, {});

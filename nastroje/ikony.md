@@ -25,6 +25,20 @@ V HTML se ikona zapisuje kódem znaku: `<span class="ms">&#xe145;</span>` (add).
 | person | e7fd |
 | expand_more | e5cf |
 | language | e894 |
+| dark_mode | e51c |
+| light_mode | e518 |
+| contrast | eb37 |
+| left_panel_close | f717 |
+| left_panel_open | f716 |
+| group | e7ef |
+| receipt_long | ef6e |
+| folder_open | e2c8 |
+| arrow_back | e5c4 |
+| warning | e002 |
+| bedtime | e1f9 |
+| trending_up | e8e5 |
+| payments | ef63 |
+| schedule | e192 |
 
 Přidání ikony: z balíčku npm `material-symbols` vzít `material-symbols-rounded.woff2`, zjistit kód ikony
 (harfbuzz – název ikony je ligatura), a fonttools `instancer` (GRAD=0, opsz=20, wght 400–600, FILL 0–1)

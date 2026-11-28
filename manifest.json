@@ -1,8 +1,22 @@
 {
-	"verze": "1.14.4",
+	"verze": "1.15.0",
 	"soubor": "dist/hub.js",
-	"sha256": "3bc193c95942a4b8747be565ac2d9675a31d08037d60867b570cc4eca6ba7354",
+	"sha256": "809a1b862dd360d01111c7a0a7756a7aac60be8ca68db008083506a95ffb206f",
 	"historie": [
+		{
+			"verze": "1.15.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Nová sekce Klienti: přehled klientů s poslední aktivitou (faktura nebo projekt), obratem letos a loni, neuhrazenými fakturami a filtry Aktivní letos / Spící / Neuhrazeno"
+				],
+				[
+					"pridano",
+					"Detail klienta: fakturace po měsících letos vs. loni, souhrn po letech, aktivní projekty z Freela a faktury z Fakturoidu, tlačítko Založit projekt s předvyplněným klientem"
+				]
+			]
+		},
 		{
 			"verze": "1.14.4",
 			"datum": "2026-11-28",
