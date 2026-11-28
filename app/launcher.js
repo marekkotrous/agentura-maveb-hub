@@ -9,7 +9,8 @@ app.includeStandardAdditions = true;
 
 var NAZEV = 'Eyes Hub';
 var REPO = 'marekkotrous/agentura-maveb-hub';
-var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
+// GitHub API vrací vždy aktuální soubory (raw.githubusercontent.com je drží až 5 minut v mezipaměti)
+var API = 'https://api.github.com/repos/' + REPO + '/contents/';
 var DIR = $.NSHomeDirectory().js + '/Library/Application Support/maveb Hub'; // interní složka s nastavením (název zůstává kvůli kompatibilitě)
 
 function sh(c) { return app.doShellScript(c); }
@@ -21,7 +22,7 @@ function cti(p) {
 function json(p) { try { var t = cti(p); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 
 function stahni(cesta, kam) {
-	sh('/usr/bin/curl -fsSL --max-time 30 -H "Cache-Control: no-cache" -o ' + q(kam) + ' ' + q(RAW + cesta + '?t=' + Date.now()));
+	sh('/usr/bin/curl -fsSL --max-time 30 -H "Accept: application/vnd.github.raw" -H "Cache-Control: no-cache" -o ' + q(kam) + ' ' + q(API + cesta + '?ref=main&t=' + Date.now()));
 }
 
 function porovnej(a, b) {

@@ -11,7 +11,7 @@ Interní aplikace agentury maveb pro Mac. Založí nový projekt na jedno spušt
 V Terminálu jednou spusť:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/marekkotrous/agentura-maveb-hub/main/install.sh | bash
+curl -fsSL -H "Accept: application/vnd.github.raw" https://api.github.com/repos/marekkotrous/agentura-maveb-hub/contents/install.sh | bash
 ```
 
 Aplikace se objeví v `~/Applications/Eyes Hub.app`. Při prvním spuštění projde průvodce nastavením (Freelo, Fakturoid, Microsoft 365, tabulka). Klíče a hesla se ukládají do Klíčenky macOS, ne do tohoto repozitáře.
