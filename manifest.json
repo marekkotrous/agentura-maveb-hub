@@ -1,8 +1,26 @@
 {
-	"verze": "1.18.3",
+	"verze": "1.19.0",
 	"soubor": "dist/hub.js",
-	"sha256": "188bfd358684eb34ed47e70e366a452bcf25752ffb290d356352b1a461c39615",
+	"sha256": "d78933db16d66d0a1a114d2696a42f1c749347ec3c95fa7a197ff6a31f3422df",
 	"historie": [
+		{
+			"verze": "1.19.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Palubovka: přepínač Aktivní / Archivované projekty"
+				],
+				[
+					"pridano",
+					"Detail klienta: natrackovaný čas a hodnota práce, efektivita projektů (vyfakturováno ÷ hodnota natrackované práce) a průměrná vyfakturovaná hodinovka; u projektů čas a čerpání budgetu"
+				],
+				[
+					"upraveno",
+					"Výkazy: PDF jde připravit i se záznamy bez poznámky, aplikace na ně upozorní a ve výkazu se u nich uvede název úkolu"
+				]
+			]
+		},
 		{
 			"verze": "1.18.3",
 			"datum": "2026-11-28",

@@ -621,7 +621,7 @@ html.tmavy .oko i { background: #fff; }
 </section>
 <section id="vPalubovka" class="skryte">
 	<div class="obal">
-		<header><h2>Palubovka</h2><span class="verze" id="pbStav"></span><button class="tlacitko" id="pbObnovit" style="padding:6px 12px 6px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">&#xe5d5;</span>Obnovit</button></header>
+		<header><h2>Palubovka</h2><span class="segment" id="pbRezim" style="margin-left:8px"><span class="volba aktivni" data-rezim="aktivni">Aktivní</span><span class="volba" data-rezim="archiv">Archivované</span></span><span class="verze" id="pbStav" style="margin-left:auto"></span><button class="tlacitko" id="pbObnovit" style="padding:6px 12px 6px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">&#xe5d5;</span>Obnovit</button></header>
 		<div class="chyba" id="pbChyba"></div>
 		<div class="mrizka ctyri">
 			<div class="karta kpi"><div class="popisek">Aktivní projekty</div><div class="hodnota mensi" id="pbK1">–</div><div class="trend stejne" id="pbT1"></div></div>
@@ -1124,7 +1124,9 @@ html.tmavy .oko i { background: #fff; }
 					'</div><div class="mes">' + MESICE[i] + '</div></div>';
 			}).join('');
 			var projekty = d.projekty.slice(0, 40).map(function (p) {
-				return '<tr class="klik" data-freelo="' + p.id + '"><td class="mono">' + esc(p.cislo || '') + '</td><td><span class="tecka' + (p.aktivni ? '' : ' archiv') + '" title="' + (p.aktivni ? 'aktivní' : 'archiv') + '"></span>' + esc(p.nazev) + '</td><td class="vpravo" style="color:var(--sede)">' + kratkeDatum(p.datum) + '</td></tr>';
+				return '<tr class="klik" data-freelo="' + p.id + '"><td class="mono">' + esc(p.cislo || '') + '</td><td><span class="tecka' + (p.aktivni ? '' : ' archiv') + '" title="' + (p.aktivni ? 'aktivní' : 'archiv') + '"></span>' + esc(p.nazev) + '</td>' +
+					'<td class="vpravo" style="color:var(--sede)">' + (p.min ? hhmm(p.min) + ' h' : '') + (p.cerpani != null ? ' · <span style="font-weight:600;color:' + (p.cerpani > 100 ? 'var(--cervena)' : p.cerpani >= 75 ? '#EA7B2C' : 'var(--text)') + '">' + p.cerpani + ' %</span>' : '') + '</td>' +
+					'<td class="vpravo" style="color:var(--sede)">' + kratkeDatum(p.datum) + '</td></tr>';
 			}).join('') || '<tr><td class="pr" style="text-align:left">Žádné projekty ve Freelu.</td></tr>';
 			var faktury = d.faktury.map(function (f) {
 				var st = f.dluh && f.splatnost && dnyDo(f.splatnost) < 0 ? STAVY_FAKTUR.overdue : STAVY_FAKTUR[f.stav] || [f.stav, 'spi'];
@@ -1136,6 +1138,11 @@ html.tmavy .oko i { background: #fff; }
 				'<div class="karta kpi"><div class="popisek">Loni celkem</div><div class="hodnota mensi">' + kc(s.loni) + '</div><div class="trend stejne">bez DPH</div></div>' +
 				'<div class="karta kpi"><div class="popisek">Neuhrazeno</div><div class="hodnota mensi">' + kc(s.dluh) + '</div><div class="trend ' + (s.poSplatnosti ? 'dolu' : 'stejne') + '">' + (s.poSplatnosti ? kc(s.poSplatnosti) + ' po splatnosti' : 'nic po splatnosti') + '</div></div>' +
 				'<div class="karta kpi"><div class="popisek">Průměrná faktura</div><div class="hodnota mensi">' + kc(d.prumer) + '</div><div class="trend stejne">' + d.fakturCelkem + ' faktur · ' + d.projekty.length + ' projektů</div></div>' +
+				'</div>' +
+				'<div class="mrizka">' +
+				'<div class="karta kpi"><div class="popisek">Natrackováno celkem</div><div class="hodnota mensi">' + hodinyText(s.minuty) + '</div><div class="trend stejne">hodnota práce ' + kc(s.naklad) + ' podle sazby</div></div>' +
+				'<div class="karta kpi"><div class="popisek">Efektivita projektů</div><div class="hodnota mensi"' + (s.efektivita === null ? '' : ' style="color:' + (s.efektivita >= 100 ? 'var(--zelena)' : s.efektivita >= 80 ? '#EA7B2C' : 'var(--cervena)') + '"') + '>' + (s.efektivita === null ? '—' : s.efektivita + ' %') + '</div><div class="trend stejne">vyfakturováno ' + kc(s.fakturovanoOd) + ' z ' + kc(s.nakladOd) + ' natrackované práce od ' + s.od.slice(0, 4) + '</div></div>' +
+				'<div class="karta kpi"><div class="popisek">Průměrná hodinovka</div><div class="hodnota mensi">' + (s.minutyOd ? Math.round(s.fakturovanoOd / s.minutyOd * 60).toLocaleString('cs-CZ') + ' Kč/h' : '—') + '</div><div class="trend stejne">vyfakturováno na hodinu natrackované práce</div></div>' +
 				'</div>' +
 				'<div class="karta"><div style="display:flex;align-items:center;margin-bottom:6px"><label class="popis" style="margin:0">Fakturace po měsících (tis. Kč bez DPH)</label>' +
 				'<div class="legenda" style="margin-left:auto"><span><i style="background:var(--graf)"></i>' + d.rok + '</span><span><i style="background:var(--loni)"></i>' + (d.rok - 1) + '</span></div></div>' +
@@ -1161,14 +1168,17 @@ html.tmavy .oko i { background: #fff; }
 
 
 	/* ── palubovka ── */
-	var PB = { projekty: [], filtr: '', razeni: 'cerpani', smer: -1, nacteno: false };
+	var PB = { projekty: [], filtr: '', razeni: 'cerpani', smer: -1, nacteno: false, archiv: false };
 	function hodiny(min) { min = Math.round(min || 0); var h = Math.floor(min / 60), m = min % 60; return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min'; }
 	function uroven(p) { return p >= 100 ? 'l100' : p >= 90 ? 'l90' : p >= 75 ? 'l75' : ''; }
 	function nactiPalubovku(tiche) {
 		if (!tiche) $('pbStav').textContent = 'Načítám z Freela…';
 		if (!PB.nacteno && !tiche) $('pbSeznam').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Načítám aktivní projekty…</div>';
-		return hub('palubovka').then(function (r) {
+		var archiv = PB.archiv;
+		return hub('palubovka', { archiv: archiv }).then(function (r) {
+			if (archiv !== PB.archiv) return;
 			PB.projekty = r.projekty; PB.nacteno = true;
+			document.querySelector('#vPalubovka .kpi .popisek').textContent = archiv ? 'Archivované projekty' : 'Aktivní projekty';
 			$('pbStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('pbChyba').classList.remove('vid');
 			var sB = PB.projekty.filter(function (p) { return p.budget; });
@@ -1231,6 +1241,13 @@ html.tmavy .oko i { background: #fff; }
 	$('pbFiltry').addEventListener('click', function (e) { var c = e.target.closest('[data-f]'); if (!c) return; PB.filtr = c.getAttribute('data-f'); vykresliPalubovku(); });
 	$('pbHledat').addEventListener('input', vykresliPalubovku);
 	$('pbObnovit').addEventListener('click', function () { nactiPalubovku(); });
+	$('pbRezim').addEventListener('click', function (e) {
+		var v = e.target.closest('[data-rezim]'); if (!v) return;
+		var archiv = v.getAttribute('data-rezim') === 'archiv'; if (archiv === PB.archiv) return;
+		PB.archiv = archiv; PB.nacteno = false; PB.filtr = '';
+		Array.prototype.forEach.call(this.children, function (c) { c.classList.toggle('aktivni', c === v); });
+		nactiPalubovku();
+	});
 	$('mPalubovka').addEventListener('click', function () { ukaz('palubovka'); nactiPalubovku(); });
 	$('pbSeznam').addEventListener('click', function (e) {
 		var h = e.target.closest('[data-razeni]');
@@ -1278,7 +1295,10 @@ html.tmavy .oko i { background: #fff; }
 		hub('otevri', { url: 'https://app.freelo.io/project/' + n.getAttribute('data-freelo') });
 	});
 	// kontrola čerpání na pozadí: chvíli po startu a pak každých 20 minut
-	function kontrolaCerpani() { nactiPalubovku(true); }
+	function kontrolaCerpani() {
+		if (PB.archiv) hub('palubovka', {}).then(function (r) { aktualizujNotifikace(r.neprectene, r.nove); }, function () { });
+		else nactiPalubovku(true);
+	}
 	setTimeout(function () { hub('notifikace').then(function (r) { aktualizujNotifikace(r.neprectene); }); kontrolaCerpani(); }, 5000);
 	setInterval(kontrolaCerpani, 20 * 60 * 1000);
 
@@ -1365,8 +1385,8 @@ html.tmavy .oko i { background: #fff; }
 		vz.forEach(function (x) { minC += x.min; });
 		var info = !vybrane.length ? 'Zaškrtni projekty, které mají být ve výkazu.' :
 			'Vybráno <b>' + vybrane.length + '</b> ' + (vybrane.length === 1 ? 'projekt' : vybrane.length < 5 ? 'projekty' : 'projektů') + ' · <b>' + vz.length + '</b> záznamů · <b>' + hhmm(minC) + '</b> h' +
-			(chybiCelkem ? ' · <span style="color:#c94632;font-weight:600">' + chybiCelkem + ' záznamů ještě nemá poznámku</span>' : '');
-		html += '<div class="vk-lista"><div class="info">' + info + '</div><button class="tlacitko hlavni" id="vkPripravit"' + (!vybrane.length || chybiCelkem || !vz.length ? ' disabled' : '') + ' style="padding:9px 16px;font-size:13px">Připravit výkaz</button></div>';
+			(chybiCelkem ? ' · <span style="color:#c94632;font-weight:600">' + chybiCelkem + ' ' + (chybiCelkem === 1 ? 'záznam nemá' : chybiCelkem < 5 ? 'záznamy nemají' : 'záznamů nemá') + ' poznámku</span>' : '');
+		html += '<div class="vk-lista"><div class="info">' + info + '</div><button class="tlacitko hlavni" id="vkPripravit"' + (!vybrane.length || !vz.length ? ' disabled' : '') + ' style="padding:9px 16px;font-size:13px">Připravit výkaz</button></div>';
 		var fokus = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-pozn');
 		$('vkObsah').innerHTML = html;
 		if (fokus) { var f = document.querySelector('[data-pozn="' + fokus + '"]'); if (f) f.focus(); }
@@ -1470,7 +1490,7 @@ html.tmavy .oko i { background: #fff; }
 				return '<div class="vz-projekt"><h2>' + esc(b.p.nazev) + '<span>' + esc(b.p.cislo) + '</span></h2><table class="vz-zaznamy"><thead><tr><th class="n" style="width:66px">Datum</th><th class="n" style="width:74px">Čas</th><th style="width:100px">Kdo</th><th>Činnost</th><th class="n r" style="width:42px">Doba</th></tr></thead><tbody>' +
 					b.radky.map(function (x) {
 						var s0 = new Date(x.start), s1 = new Date(x.start + x.min * 60000);
-						return '<tr><td class="n">' + dd(x.den) + '</td><td class="n">' + casText(s0) + '–' + casText(s1) + '</td><td>' + esc(x.z.kdo) + '</td><td>' + (x.z.ukol ? '<span class="u">' + esc(x.z.ukol) + ' – </span>' : '') + esc(x.z.pozn) + '</td><td class="n r">' + hhmm(x.min) + '</td></tr>';
+						return '<tr><td class="n">' + dd(x.den) + '</td><td class="n">' + casText(s0) + '–' + casText(s1) + '</td><td>' + esc(x.z.kdo) + '</td><td>' + (x.z.pozn.trim() ? (x.z.ukol ? '<span class="u">' + esc(x.z.ukol) + ' – </span>' : '') + esc(x.z.pozn) : esc(x.z.ukol)) + '</td><td class="n r">' + hhmm(x.min) + '</td></tr>';
 					}).join('') +
 					'<tr class="soucet"><td colspan="4">Celkem za projekt</td><td class="n r">' + hhmm(b.min) + '</td></tr></tbody></table></div>';
 			}).join('') +
@@ -1478,7 +1498,9 @@ html.tmavy .oko i { background: #fff; }
 			'</div>';
 		var mes = function (iso) { return iso.slice(0, 7); };
 		VK.vykaz = { html: h, nazev: 'Výkaz práce – ' + d.klient.kratky.replace(/[\/:]/g, '-') + ' – ' + (mes(od) === mes(doD) ? mes(od) : mes(od) + ' až ' + mes(doD)) + '.pdf' };
-		$('vkA4').innerHTML = h; $('vkUlozeno').innerHTML = '';
+		var bezPozn = radky.filter(function (x) { return !x.z.pozn.trim(); }).length;
+		$('vkA4').innerHTML = h;
+		$('vkUlozeno').innerHTML = bezPozn ? '<div class="banner" style="margin-bottom:14px"><span class="ms" style="font-size:19px">&#xe002;</span><span><b>' + bezPozn + ' ' + (bezPozn === 1 ? 'záznam nemá' : bezPozn < 5 ? 'záznamy nemají' : 'záznamů nemá') + ' poznámku.</b> Ve výkazu ' + (bezPozn === 1 ? 'u něj' : 'u nich') + ' bude jen název úkolu. Poznámky můžeš doplnit po návratu k výběru.</span></div>' : '';
 		$('vkVyber').classList.add('skryte'); $('vkNahled').classList.remove('skryte');
 		$('vVykazy').scrollTop = 0; window.scrollTo(0, 0);
 	}
@@ -1495,8 +1517,8 @@ html.tmavy .oko i { background: #fff; }
 					if (!ok && ++pokus < 20) { setTimeout(cekej, 400); return; }
 					b.disabled = false;
 					var jm = r.cesta.split('/').pop();
-					$('vkUlozeno').innerHTML = ok ? '<div class="vk-ulozeno"><span class="ms">&#xe86c;</span>Uloženo: ' + esc(jm) + '<button class="tlacitko" id="vkFinder">Ukázat ve Finderu</button></div>'
-						: '<div class="chyba vid">PDF se nepodařilo uložit.</div>';
+					$('vkUlozeno').innerHTML = ($('vkUlozeno').querySelector('.banner') ? $('vkUlozeno').querySelector('.banner').outerHTML : '') + (ok ? '<div class="vk-ulozeno"><span class="ms">&#xe86c;</span>Uloženo: ' + esc(jm) + '<button class="tlacitko" id="vkFinder">Ukázat ve Finderu</button></div>'
+						: '<div class="chyba vid">PDF se nepodařilo uložit.</div>');
 					var fb = $('vkFinder'); if (fb) fb.onclick = function () { hub('ukazVeFinderu', { cesta: r.cesta }); };
 				});
 			})();
