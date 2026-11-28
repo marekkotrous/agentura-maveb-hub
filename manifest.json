@@ -1,8 +1,18 @@
 {
-	"verze": "1.12.2",
+	"verze": "1.12.3",
 	"soubor": "dist/hub.js",
-	"sha256": "b23183fcffc61db9e2b7da2191d508b522e05778587ce218e14e5719566db7a1",
+	"sha256": "1d2a8b6ed6ded463e8f3a14cc8f3019ed334b3d2da4e14278b2d8be9ad08e9cd",
 	"historie": [
+		{
+			"verze": "1.12.3",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"upraveno",
+					"Filtry stavů, řazení i Přesunout do mají styl přepínače z Freela: šedý podklad, aktivní volba bílá s modrým textem a oranžovým počtem."
+				]
+			]
+		},
 		{
 			"verze": "1.12.2",
 			"datum": "2026-11-28",

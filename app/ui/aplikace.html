@@ -99,7 +99,14 @@ main { margin-left: 248px; position: relative; min-height: 100vh; padding-top: 5
 .pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px; background: var(--pill); color: var(--pill-fg); margin-right: 6px; }
 .pill.pridano { background: var(--ok-bg); color: var(--ok-fg); } .pill.upraveno { background: var(--vyber); color: var(--vyber-text); } .pill.opraveno { background: var(--chyba-bg); color: var(--chyba-fg); }
 select.pole { -webkit-appearance: none; appearance: none; }
-.filtry { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.filtry { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.segment { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--panel); border-radius: 10px; }
+.segment span.volba { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--sede); white-space: nowrap; }
+.segment span.volba:hover { color: var(--text); }
+.segment span.volba.aktivni { background: var(--karta); color: var(--modra); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.03); }
+.segment .pocet { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; font-size: 11px; font-weight: 700; background: var(--linka); color: var(--sede); font-variant-numeric: tabular-nums; }
+.segment .volba.aktivni .pocet { background: #EA7B2C; color: #fff; }
+@media (prefers-color-scheme: dark) { .segment span.volba.aktivni { background: #262626; } }
 .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--linka); background: var(--pole); cursor: pointer; font-size: 13px; font-weight: 500; }
 .chip.aktivni { background: var(--hl-bg); color: var(--hl-fg); border-color: var(--hl-bg); }
 .chip .n { opacity: .6; margin-left: 4px; font-variant-numeric: tabular-nums; }
@@ -604,9 +611,13 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 		P.ulohy.forEach(function (u) { pocty[u.stav] = (pocty[u.stav] || 0) + 1; });
 		var nove = pocty['Poptávky'] || 0;
 		$('mPoptavkyPocet').textContent = nove; $('mPoptavkyPocet').classList.toggle('skryte', !nove);
-		var razeni = '<span class="razeni">Řadit: <span data-r="termin" class="' + (P.razeni === 'termin' ? 'aktivni' : '') + '">podle termínu</span><span data-r="nove" class="' + (P.razeni === 'nove' ? 'aktivni' : '') + '">nejnovější</span></span>';
-		$('popFiltry').innerHTML = '<span class="chip' + (!P.filtr ? ' aktivni' : '') + '" data-f="">Vše<span class="n">' + P.ulohy.length + '</span></span>' +
-			P.stavy.map(function (s) { return '<span class="chip' + (P.filtr === s.nazev ? ' aktivni' : '') + '" data-f="' + esc(s.nazev) + '">' + esc(s.nazev) + '<span class="n">' + (pocty[s.nazev] || 0) + '</span></span>'; }).join('') + razeni;
+		var volba = function (aktivni, attr, text, pocet) {
+			return '<span class="volba' + (aktivni ? ' aktivni' : '') + '" ' + attr + '>' + esc(text) + (pocet !== undefined ? '<span class="pocet">' + pocet + '</span>' : '') + '</span>';
+		};
+		var razeni = '<span class="segment" style="margin-left:auto">' +
+			volba(P.razeni === 'termin', 'data-r="termin"', 'Podle termínu') + volba(P.razeni === 'nove', 'data-r="nove"', 'Nejnovější') + '</span>';
+		$('popFiltry').innerHTML = '<span class="segment">' + volba(!P.filtr, 'data-f=""', 'Vše', P.ulohy.length) +
+			P.stavy.map(function (s) { return volba(P.filtr === s.nazev, 'data-f="' + esc(s.nazev) + '"', s.nazev, pocty[s.nazev] || 0); }).join('') + '</span>' + razeni;
 		var q = norm($('popHledat').value).trim();
 		var vyber = P.ulohy.filter(function (u) {
 			return (!P.filtr || u.stav === P.filtr) && (!q || norm(u.nazev + ' ' + u.email + ' ' + u.telefon + ' ' + u.resitel + ' ' + u.stitky.map(function (l) { return l.n; }).join(' ')).indexOf(q) >= 0);
@@ -627,9 +638,9 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 
 				'<span class="ikona-btn" data-otevrit="' + u.id + '" title="Otevřít ve Freelu"><span class="ms" style="font-size:18px">&#xe895;</span></span>' +
 				'</div>' + (P.otevrena === u.id ? '<div class="pr-detail" id="popDetail">' +
-				'<div class="filtry" style="margin:4px 0 10px"><span style="color:var(--sede);font-size:12px;margin-right:4px">Přesunout do:</span>' +
-				P.stavy.map(function (s) { return '<span class="chip' + (s.id === u.stavId ? ' aktivni' : '') + '" data-presun="' + s.id + '" data-id="' + u.id + '">' + esc(s.nazev) + '</span>'; }).join('') +
-				'</div><div class="popis-ulohy">Načítám…</div></div>' : '');
+				'<div class="filtry" style="margin:4px 0 10px"><span style="color:var(--sede);font-size:12px">Přesunout do:</span><span class="segment">' +
+				P.stavy.map(function (s) { return '<span class="volba' + (s.id === u.stavId ? ' aktivni' : '') + '" data-presun="' + s.id + '" data-id="' + u.id + '">' + esc(s.nazev) + '</span>'; }).join('') +
+				'</span></div><div class="popis-ulohy">Načítám…</div></div>' : '');
 		}).join('') : '<div class="prazdne" style="padding:20px">Žádné poptávky.</div>';
 		if (P.otevrena) nactiDetail(P.otevrena);
 	}
@@ -644,7 +655,7 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 	}
 	$('popFiltry').addEventListener('click', function (e) {
 		var r = e.target.closest('[data-r]'); if (r) { P.razeni = r.getAttribute('data-r'); vykresliPoptavky(); return; }
-		var c = e.target.closest('.chip'); if (!c) return; P.filtr = c.getAttribute('data-f'); vykresliPoptavky();
+		var c = e.target.closest('[data-f]'); if (!c) return; P.filtr = c.getAttribute('data-f'); vykresliPoptavky();
 	});
 	$('popHledat').addEventListener('input', vykresliPoptavky);
 	$('popObnovit').addEventListener('click', function () { nactiPoptavky(true); });
