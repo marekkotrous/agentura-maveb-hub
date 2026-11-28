@@ -13,6 +13,8 @@ function mavebHub(ctx) {
 	var FAKTUROID = 'https://app.fakturoid.cz/api/v3';
 	var GRAPH = 'https://graph.microsoft.com/v1.0';
 	var MS_SCOPE = 'offline_access Files.ReadWrite.All Sites.ReadWrite.All';
+	var MS_SCOPE_POSTA = 'offline_access Mail.ReadWrite Mail.Send';
+	var MS_SCOPE_PRIHLASENI = 'offline_access Files.ReadWrite.All Sites.ReadWrite.All Mail.ReadWrite Mail.Send';
 	var VYCHOZI_EXCEL = $.NSHomeDirectory().js + '/Library/CloudStorage/OneDrive-maveb.medias.r.o/Agentura maveb/Čísla projektů.xlsx';
 	var VYCHOZI_LOKAL_CIL = $.NSHomeDirectory().js + '/Zakázky';
 	var VYCHOZI_LOKAL_VZOR = $.NSHomeDirectory().js + '/Zakázky/0000-26-NAZEV-KLIENTA-nazev-projektu';
@@ -214,17 +216,24 @@ function mavebHub(ctx) {
 
 	/* ── Microsoft 365 (SharePoint) ── */
 
-	var msToken = null;
-	function microsoft() {
-		if (msToken) return msToken;
+	// přístupové tokeny Microsoftu platí zhruba hodinu – držíme je i s časem vypršení, zvlášť pro soubory a pro poštu
+	var msToken = null, msTokeny = {};
+	function microsoft(rozsah) {
+		rozsah = rozsah || MS_SCOPE;
+		var t = msTokeny[rozsah];
+		if (t && t.do > Date.now()) return t.token;
 		var tokenUrl = 'https://login.microsoftonline.com/' + N.ms.tenant + '/oauth2/v2.0';
 		var rt = klicCti('microsoft');
 		if (rt) {
-			var r = http('POST', tokenUrl + '/token', { form: { client_id: N.ms.client, grant_type: 'refresh_token', refresh_token: rt, scope: MS_SCOPE } });
+			var r = http('POST', tokenUrl + '/token', { form: { client_id: N.ms.client, grant_type: 'refresh_token', refresh_token: rt, scope: rozsah } });
 			if (r.kod === 200 && r.data && r.data.access_token) {
 				if (r.data.refresh_token) klicUloz('microsoft', r.data.refresh_token);
-				msToken = r.data.access_token;
-				return msToken;
+				msTokeny[rozsah] = { token: r.data.access_token, do: Date.now() + ((r.data.expires_in || 3600) - 300) * 1000 };
+				if (rozsah === MS_SCOPE) msToken = r.data.access_token;
+				return r.data.access_token;
+			}
+			if (rozsah !== MS_SCOPE && r.data && /AADSTS65001|consent|invalid_grant/i.test(JSON.stringify(r.data))) {
+				throw new Error('Aplikace zatím nemá přístup k poště. Po přidání oprávnění v Entra ID se v Nastavení znovu přihlas k Microsoftu 365.');
 			}
 		}
 		throw new Error('Nejsi přihlášený k Microsoft 365. Přihlas se v Nastavení → Microsoft 365 a SharePoint.');
@@ -233,7 +242,7 @@ function mavebHub(ctx) {
 	// Přihlášení k Microsoftu přímo v aplikaci (device code): začátek a dokončení
 	function msZacit() {
 		if (!N.ms || !N.ms.tenant || !N.ms.client) throw new Error('Nejdřív vyplň a ulož ID tenanta a ID aplikace.');
-		var d = http('POST', 'https://login.microsoftonline.com/' + N.ms.tenant + '/oauth2/v2.0/devicecode', { form: { client_id: N.ms.client, scope: MS_SCOPE } });
+		var d = http('POST', 'https://login.microsoftonline.com/' + N.ms.tenant + '/oauth2/v2.0/devicecode', { form: { client_id: N.ms.client, scope: MS_SCOPE_PRIHLASENI } });
 		if (d.kod !== 200 || !d.data) throw new Error('Přihlášení nejde spustit: ' + ((d.data && d.data.error_description) || d.kod));
 		app.setTheClipboardTo(d.data.user_code);
 		app.openLocation(d.data.verification_uri);
@@ -245,7 +254,7 @@ function mavebHub(ctx) {
 		});
 		if (t.kod === 200 && t.data && t.data.access_token) {
 			klicUloz('microsoft', t.data.refresh_token);
-			msToken = t.data.access_token;
+			msToken = t.data.access_token; msTokeny = {};
 			return { hotovo: true };
 		}
 		var e = t.data && t.data.error;
@@ -257,6 +266,14 @@ function mavebHub(ctx) {
 		return http(metoda, cesta.indexOf('http') === 0 ? cesta : GRAPH + cesta, {
 			headers: ['Authorization: Bearer ' + microsoft()], json: telo
 		});
+	}
+	function posta(metoda, cesta, telo, hlavicky) {
+		var r = http(metoda, cesta.indexOf('http') === 0 ? cesta : GRAPH + cesta, {
+			headers: ['Authorization: Bearer ' + microsoft(MS_SCOPE_POSTA)].concat(hlavicky || []), json: telo
+		});
+		if (r.kod === 401 || r.kod === 403) throw new Error('Microsoft odmítl přístup k poště (' + r.kod + '). Zkontroluj oprávnění Mail.ReadWrite a Mail.Send v Entra ID a znovu se přihlas.');
+		if (r.kod < 200 || r.kod >= 300) throw new Error('Pošta vrátila chybu ' + r.kod + '. ' + ((r.data && r.data.error && r.data.error.message) || ''));
+		return r.data || {};
 	}
 
 	// Najde složku na SharePointu podle odkazu (sdílený odkaz i adresa z prohlížeče).
@@ -667,7 +684,7 @@ function mavebHub(ctx) {
 		N.sp.podslozky = pod;
 		delete N.sp.sablonaUrl; delete N.sp.sablona; delete N.sp.cil; delete N.sp.cilUrl;
 		ulozNastaveni();
-		msToken = null;
+		msToken = null; msTokeny = {};
 		N.sp.web = najdiWeb(N.sp.webUrl);
 		if (N.sp.klientVzorUrl) N.sp.klientVzor = najdiSlozku(N.sp.klientVzorUrl);
 		ulozNastaveni();
@@ -744,7 +761,7 @@ function mavebHub(ctx) {
 			else if (v === moznosti[3]) nastavMicrosoft();
 			else if (v === moznosti[4]) nastavExcel();
 			else if (v === moznosti[5]) kratkeNazvy();
-			else if (v === moznosti[6]) { try { sh('/usr/bin/security delete-generic-password -s ' + q(SLUZBA) + ' -a microsoft'); } catch (e) { } msToken = null; oznam('Při příštím zakládání projektu se znovu přihlásíš.'); }
+			else if (v === moznosti[6]) { try { sh('/usr/bin/security delete-generic-password -s ' + q(SLUZBA) + ' -a microsoft'); } catch (e) { } msToken = null; msTokeny = {}; oznam('Při příštím zakládání projektu se znovu přihlásíš.'); }
 		} catch (e) {
 			if (e.errorNumber === -128) return;
 			oznam(String(e.message));
@@ -1583,6 +1600,7 @@ function mavebHub(ctx) {
 		if (!archiv) {
 			var predtim = n.poptavkyInit;
 			try { nove += kontrolaPoptavek(n); } catch (e) { log('kontrola poptávek: ' + e.message); }
+			try { nove += kontrolaPripominek(n); } catch (e) { log('kontrola připomínek: ' + e.message); }
 			if (nove || !predtim) notifikaceZapis(n);
 		} else if (nove) notifikaceZapis(n);
 		zapis(DIR + '/palubovka.json', JSON.stringify({ cas: Date.now(), projekty: projekty }));
@@ -1768,6 +1786,150 @@ function mavebHub(ctx) {
 		return nove;
 	}
 
+
+	/* ── Připomínky náhledů: e-maily s náhledem (odkaz na SharePoint, číslo zakázky v předmětu), na které klient neodpověděl ── */
+	var PRIPOMINKY_MAX = 2, PRIPOMINKY_DNY = 7;
+	function pripominkyUloziste() { try { return JSON.parse(cti(DIR + '/pripominky.json') || 'null') || { ztlumeno: {}, notifikovano: {} }; } catch (e) { return { ztlumeno: {}, notifikovano: {} }; } }
+	function pripominkyUloz(u) { zapis(DIR + '/pripominky.json', JSON.stringify(u)); }
+	function radkyTextu(t) { return String(t || '').replace(/\r/g, '').split('\n').map(function (x) { return x.trim(); }); }
+	function rozborZpravy(text) {
+		var radky = radkyTextu(text);
+		// jen vlastní text zprávy, bez citace předchozí komunikace
+		var konec = radky.findIndex(function (x) { return /^(Od:|From:|-----|________________|Dne .* napsal|On .* wrote)/.test(x); });
+		if (konec > 0) radky = radky.slice(0, konec);
+		var plne = radky.filter(Boolean);
+		var pozdrav = '';
+		if (plne.length && plne[0].length < 60 && /^(ahoj|čau|čus|nazdar|zdravím|zdravim|dobrý den|dobry den|dobré ráno|dobrý večer|milá|milý|vážen|hezký den)/i.test(plne[0])) pozdrav = plne[0];
+		var cele = plne.join(' ');
+		var tykani = /^(ahoj|čau|čus|nazdar)/i.test(pozdrav) ||
+			(/\b(ti|tě|tebe|tvůj|tvoje|tvého|dej|pošli|mrkni|máš|můžeš|napiš)\b/i.test(cele) && !/\b(Vám|Vás|Váš|Vaše|dejte|pošlete|můžete|máte|napište)\b/.test(cele));
+		var podpis = '', i = -1;
+		for (var j = plne.length - 1; j >= Math.max(1, plne.length - 10); j--) {
+			if (/^(s pozdravem|s přáním|děkuji|díky|dík|hezký den|pěkný den|krásný den|měj se|mějte se|zdraví|zdravím|ať se daří)/i.test(plne[j])) { i = j; break; }
+		}
+		if (i > 0) podpis = plne.slice(i, i + 8).join('\n');
+		return { pozdrav: pozdrav, tykani: tykani, podpis: podpis };
+	}
+	function dalsiUtCt(od) {
+		var d = new Date(od.getFullYear(), od.getMonth(), od.getDate());
+		while (d.getDay() !== 2 && d.getDay() !== 4) d.setDate(d.getDate() + 1);
+		return d;
+	}
+	function textPripominky(o) {
+		var pozdrav = o.pozdrav || (o.tykani ? 'Ahoj,' : 'Dobrý den,');
+		var podpis = o.podpis || (o.tykani ? 'Díky\n' + String(N.jmeno || 'Marek').split(' ')[0] : 'S pozdravem\n' + (N.jmeno || 'Marek Kotrouš'));
+		var kolo = o.kolo ? ' ' + o.kolo : '';
+		var kdy = o.dni < 14 ? 'minulý týden' : 'před ' + Math.round(o.dni / 7) + ' týdny';
+		var t;
+		if (o.tykani) t = o.pocet ? 'Ještě jednou se ozývám kvůli náhledu' + kolo + ' k projektu „' + o.nazev + '“. Stačí krátká odpověď – jestli je to v pořádku, nebo co máme upravit, ať to nezůstane ležet.'
+			: 'Jen se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“, který jsem posílal ' + kdy + '. Dej mi prosím vědět, jestli je to takhle v pořádku, nebo co upravit, ať se můžeme posunout dál.';
+		else t = o.pocet ? 'Ještě jednou se připomínám s náhledem' + kolo + ' k projektu „' + o.nazev + '“. Postačí krátká odpověď, zda je vše v pořádku, nebo co máme upravit.'
+			: 'Dovoluji si připomenout náhled' + kolo + ' k projektu „' + o.nazev + '“, který jsem Vám zasílal ' + kdy + '. Budu rád za zpětnou vazbu – zda je vše v pořádku, případně co upravit, ať můžeme pokračovat.';
+		return pozdrav + '\n\n' + t + '\n\n' + podpis;
+	}
+	var PRIPOMINKY_CACHE = null;
+	function pripominky(obnovit) {
+		if (!obnovit && PRIPOMINKY_CACHE && Date.now() - PRIPOMINKY_CACHE.cas < 30 * 60 * 1000) return pripominkyVystup(PRIPOMINKY_CACHE.vlakna);
+		var projekty = {};
+		projektyFreeloCache(false).forEach(function (p) {
+			if (!p.aktivni) return;
+			var c = String(p.name).split(' / '), m = String(p.name).match(/(\d{4}-\d{2})\s*$/);
+			if (m) projekty[m[1]] = { id: p.id, klient: c[0].trim(), nazev: c.length > 1 ? c[1].trim() : p.name };
+		});
+		var text = ['Prefer: outlook.body-content-type="text"'];
+		var od = new Date(Date.now() - 120 * 86400000).toISOString();
+		var url = '/me/mailFolders/sentitems/messages?$filter=' + encodeURIComponent('sentDateTime ge ' + od) +
+			'&$orderby=' + encodeURIComponent('sentDateTime desc') + '&$select=id,subject,conversationId,sentDateTime,from,toRecipients,ccRecipients,body&$top=50';
+		var nahledy = {};
+		for (var s = 0; s < 8 && url; s++) {
+			var d = posta('GET', url, undefined, text);
+			(d.value || []).forEach(function (m) {
+				var cislo = (String(m.subject || '').match(/\b(\d{4}-\d{2})\b/) || [])[1];
+				if (!cislo || !projekty[cislo]) return;
+				if (!/sharepoint\.com/i.test((m.body && m.body.content) || '')) return;
+				if (!nahledy[m.conversationId]) nahledy[m.conversationId] = { m: m, cislo: cislo };
+			});
+			url = d['@odata.nextLink'] || null;
+		}
+		var vlakna = [];
+		Object.keys(nahledy).forEach(function (conv) {
+			var n = nahledy[conv], ja = String((n.m.from && n.m.from.emailAddress && n.m.from.emailAddress.address) || '').toLowerCase();
+			var zpravy = (posta('GET', '/me/messages?$filter=' + encodeURIComponent("conversationId eq '" + conv.replace(/'/g, "''") + "'") +
+				'&$select=id,from,sentDateTime,receivedDateTime,isDraft,subject,uniqueBody,webLink&$top=50', undefined, text).value || [])
+				.filter(function (m) { return !m.isDraft; })
+				.sort(function (a, b) { return (a.sentDateTime || a.receivedDateTime) < (b.sentDateTime || b.receivedDateTime) ? -1 : 1; });
+			if (!zpravy.length) return;
+			var posledni = zpravy[zpravy.length - 1];
+			var odKoho = String((posledni.from && posledni.from.emailAddress && posledni.from.emailAddress.address) || '').toLowerCase();
+			if (odKoho !== ja) return; // klient odpověděl
+			var moje = zpravy.filter(function (m) { return String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '').toLowerCase() === ja; });
+			var iNahled = zpravy.findIndex(function (m) { return m.id === n.m.id; });
+			// připomínky = moje zprávy po náhledu (nebo po mé poslední odpovědi na reakci klienta)
+			var posledniCizi = -1;
+			zpravy.forEach(function (m, i) { if (String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '').toLowerCase() !== ja) posledniCizi = i; });
+			var zaklad = Math.max(iNahled, posledniCizi + 1);
+			var pocet = zaklad >= 0 ? Math.max(0, zpravy.length - 1 - zaklad) : 0;
+			var rozbor = rozborZpravy((n.m.body && n.m.body.content) || '');
+			var adresati = (n.m.toRecipients || []).map(function (x) { return x.emailAddress; });
+			vlakna.push({
+				conv: conv, zpravaId: posledni.id, nahledId: n.m.id, predmet: n.m.subject, cislo: n.cislo, projektId: projekty[n.cislo].id,
+				klient: projekty[n.cislo].klient, nazev: projekty[n.cislo].nazev, kolo: (String(n.m.subject).match(/\bN\s?(\d+)\b/) || [])[0] || '',
+				odeslano: n.m.sentDateTime, posledni: posledni.sentDateTime || posledni.receivedDateTime, pocet: pocet,
+				komu: adresati, kopie: (n.m.ccRecipients || []).map(function (x) { return x.emailAddress; }),
+				pozdrav: rozbor.pozdrav, tykani: rozbor.tykani, podpis: rozbor.podpis, odkaz: posledni.webLink || ''
+			});
+			void moje;
+		});
+		PRIPOMINKY_CACHE = { cas: Date.now(), vlakna: vlakna };
+		return pripominkyVystup(vlakna);
+	}
+	function pripominkyVystup(vlakna) {
+		var u = pripominkyUloziste(), dnes = new Date(), dnesIso = isoDen(dnes);
+		var jeDen = dnes.getDay() === 2 || dnes.getDay() === 4;
+		return vlakna.map(function (v) {
+			var dni = Math.floor((dnes - new Date(v.posledni)) / 86400000);
+			var mozno = new Date(new Date(v.posledni).getTime() + PRIPOMINKY_DNY * 86400000);
+			var termin = dalsiUtCt(mozno < dnes ? dnes : mozno);
+			var stav = u.ztlumeno[v.conv] ? 'ztlumeno' : v.pocet >= PRIPOMINKY_MAX ? 'mlci' : (dni >= PRIPOMINKY_DNY && jeDen) ? 'dnes' : 'ceka';
+			var o = JSON.parse(JSON.stringify(v));
+			o.dni = dni; o.stav = stav; o.termin = isoDen(termin); o.dnesJe = dnesIso;
+			o.text = textPripominky(o);
+			return o;
+		}).sort(function (a, b) { return a.posledni < b.posledni ? -1 : 1; });
+	}
+	function textNaHtml(t) {
+		return String(t).split('\n').map(function (r) { return r.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }).join('<br>');
+	}
+	function pripominkaOdeslat(zpravaId, text, komu, kopie, rovnou) {
+		var draft = posta('POST', '/me/messages/' + zpravaId + '/createReplyAll', {});
+		var obsah = '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">' + textNaHtml(text) + '</div><br>' + ((draft.body && draft.body.content) || '');
+		posta('PATCH', '/me/messages/' + draft.id, {
+			toRecipients: (komu || []).map(function (a) { return { emailAddress: a }; }),
+			ccRecipients: (kopie || []).map(function (a) { return { emailAddress: a }; }),
+			body: { contentType: 'HTML', content: obsah }
+		});
+		if (rovnou) posta('POST', '/me/messages/' + draft.id + '/send', {});
+		PRIPOMINKY_CACHE = null;
+		return { odeslano: !!rovnou, odkaz: draft.webLink || '' };
+	}
+	function pripominkaZtlumit(conv, ano) {
+		var u = pripominkyUloziste(); if (ano) u.ztlumeno[conv] = new Date().toISOString(); else delete u.ztlumeno[conv];
+		pripominkyUloz(u); return true;
+	}
+	// notifikace: v úterý a ve čtvrtek upozorní na náhledy, kterým je čas připomenout (každé vlákno jednou za den)
+	function kontrolaPripominek(n) {
+		if (!N.ms || !N.ms.client || !klicCti('microsoft')) return 0;
+		var seznam = pripominky(false), u = pripominkyUloziste(), nove = 0, dnes = isoDen(new Date());
+		seznam.forEach(function (v) {
+			if (v.stav !== 'dnes' || u.notifikovano[v.conv] === dnes) return;
+			u.notifikovano[v.conv] = dnes;
+			n.polozky.unshift({ id: 'r:' + v.conv.slice(-12) + ':' + Date.now(), typ: 'pripominka', nazev: v.klient + ' – ' + v.nazev, dni: v.dni, pocet: v.pocet, cas: new Date().toISOString(), precteno: false });
+			nove++;
+		});
+		if (nove) pripominkyUloz(u);
+		return nove;
+	}
+
 	/* ── Nastavení v aplikaci ── */
 
 	function verze() {
@@ -1825,7 +1987,7 @@ function mavebHub(ctx) {
 		if (sekce === 'microsoft') {
 			N.ms = N.ms || {}; N.sp = N.sp || {};
 			var tenant = String(d.tenant || '').trim(), client = String(d.client || '').trim();
-			if (tenant !== N.ms.tenant || client !== N.ms.client) { msToken = null; }
+			if (tenant !== N.ms.tenant || client !== N.ms.client) { msToken = null; msTokeny = {}; }
 			N.ms.tenant = tenant; N.ms.client = client;
 			if (d.webUrl !== N.sp.webUrl) { N.sp.webUrl = String(d.webUrl || '').trim(); delete N.sp.web; }
 			if ((d.klientVzorUrl || '') !== (N.sp.klientVzorUrl || '')) { N.sp.klientVzorUrl = String(d.klientVzorUrl || '').trim(); delete N.sp.klientVzor; }
@@ -1904,6 +2066,9 @@ function mavebHub(ctx) {
 		if (akce === 'klienti') return klienti(!!d.obnovit);
 		if (akce === 'palubovka') return palubovka(!!d.archiv);
 		if (akce === 'prehledPoptavky') return poptavkyStatistika();
+		if (akce === 'pripominky') return pripominky(!!d.obnovit);
+		if (akce === 'pripominkaOdeslat') return pripominkaOdeslat(d.zpravaId, String(d.text || ''), d.komu, d.kopie, !!d.rovnou);
+		if (akce === 'pripominkaZtlumit') return pripominkaZtlumit(d.conv, !!d.ano);
 		if (akce === 'prehledTym') return tymCas();
 		if (akce === 'vykazyKlienti') return vykazyKlienti();
 		if (akce === 'vykazyProjekty') return vykazyProjekty(d.id);
@@ -1939,7 +2104,7 @@ function mavebHub(ctx) {
 		if (akce === 'msDokoncit') return msDokoncit(d.device);
 		if (akce === 'msOdhlasit') {
 			try { sh('/usr/bin/security delete-generic-password -s ' + q(SLUZBA) + ' -a microsoft'); } catch (e) { }
-			msToken = null; return true;
+			msToken = null; msTokeny = {}; return true;
 		}
 		if (akce === 'aktualizaceInfo') return aktualizaceInfo();
 		if (akce === 'aktualizaceTicho') { try { return aktualizaceInfo().nova; } catch (e) { return false; } }

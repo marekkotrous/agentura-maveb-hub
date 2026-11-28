@@ -1,9 +1,27 @@
 {
-	"verze": "1.21.2",
+	"verze": "1.22.0",
 	"soubor": "dist/hub.js",
-	"sha256": "20490ffbccc49fe56506ec3e35bd472784b646adb9a24781d511afe5cc220245",
-	"podpis": "MEUCIDuoN9M/WNZowgHMMhWXvXuyPVh7XEuRZpR5cjAYwb2qAiEAx28icITpq0LlABWmYhsXmcVdByjG++YpwzR01vJX7Bc=",
+	"sha256": "7eec9423c92b34ac275f0e89484fa4a3af1c029b31cee85af245a6346c987a35",
+	"podpis": "MEYCIQD9Yj97OxjyyBbxIw/1IghA1fpi/i632qEm2VyXeiwe3QIhANi0Rdh/6URi5EakaYoeZI9EOV5bn69apszjsZKPjOuX",
 	"historie": [
+		{
+			"verze": "1.22.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Připomínky náhledů: e-maily s náhledem (číslo zakázky v předmětu + odkaz na SharePoint) bez odpovědi klienta; připomínka v út/čt nejdřív po 7 dnech, nejvýš 2×; text převezme tvé oslovení, tykání/vykání a podpis; odeslání jedním kliknutím nebo do konceptů"
+				],
+				[
+					"pridano",
+					"Notifikace: upozornění na náhledy, které je čas připomenout"
+				],
+				[
+					"opraveno",
+					"Přihlášení k Microsoftu se po hodině samo obnoví"
+				]
+			]
+		},
 		{
 			"verze": "1.21.2",
 			"datum": "2026-11-29",
