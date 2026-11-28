@@ -1,8 +1,26 @@
 {
-	"verze": "1.10.1",
+	"verze": "1.11.0",
 	"soubor": "dist/hub.js",
-	"sha256": "26c6552d582c79fba578819f7b4af0d9ed77d97d7eb0833ffd846bda1059dccb",
+	"sha256": "a91644df708647ba20bf3fa471473ac535fdf89efb73169ca4a69aa40fc9334c",
 	"historie": [
+		{
+			"verze": "1.11.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Poptávky: místo data vytvoření se ukazuje termín úkolu ve stylu Freela – červeně po termínu, oranžově dnes, modře když je ještě čas (v bublině počet dní). Rozsah termínů jako 24. 11. → 30. 11."
+				],
+				[
+					"pridano",
+					"Řazení poptávek podle termínu (nejdřív ty po termínu) nebo od nejnovějších."
+				],
+				[
+					"upraveno",
+					"Vyhrané a ztracené poptávky mají termín šedě a řadí se na konec."
+				]
+			]
+		},
 		{
 			"verze": "1.10.1",
 			"datum": "2026-11-28",

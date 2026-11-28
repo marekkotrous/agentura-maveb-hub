@@ -1132,6 +1132,7 @@ function mavebHub(ctx) {
 			ulohy: ulohy.filter(function (u) { return !u.parent_task_id; }).map(function (u) {
 				return {
 					id: u.id, nazev: u.name, datum: String(u.date_add || '').slice(0, 10),
+					termin: u.due_date ? String(u.due_date).slice(0, 10) : '', terminDo: u.due_date_end ? String(u.due_date_end).slice(0, 10) : '',
 					stav: (u.tasklist && u.tasklist.name) || '', stavId: u.tasklist && u.tasklist.id,
 					resitel: (u.worker && (u.worker.name || u.worker.fullname)) || '',
 					stitky: (u.labels || []).map(function (l) { return l.name; }),

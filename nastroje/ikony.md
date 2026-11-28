@@ -13,6 +13,18 @@ V HTML se ikona zapisuje kódem znaku: `<span class="ms">&#xe145;</span>` (add).
 | settings | e8b8 |
 | space_dashboard | e66b |
 | system_update_alt | e8d7 |
+| inbox | e156 |
+| open_in_new | e895 |
+| calendar_today | e935 |
+| check | e5ca |
+| chat_bubble | e0ca |
+| sell | e54e |
+| mail | e0be |
+| call | e0b0 |
+| search | e8b6 |
+| person | e7fd |
+| expand_more | e5cf |
+| language | e894 |
 
 Přidání ikony: z balíčku npm `material-symbols` vzít `material-symbols-rounded.woff2`, zjistit kód ikony
 (harfbuzz – název ikony je ligatura), a fonttools `instancer` (GRAD=0, opsz=20, wght 400–600, FILL 0–1)
