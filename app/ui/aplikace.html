@@ -63,6 +63,9 @@ html.tmavy .logo .l1 { fill: #fff; } html.tmavy .logo .l2 { fill: #000; }
 aside::before { content: ''; position: absolute; top: 51px; left: 0; right: 0; height: 1px; background: var(--linka); }
 html.fs .sbal { left: 18px; }
 html.fs.sbalene .horni { padding-left: 92px; }
+html.sbalene .nav { position: relative; }
+html.sbalene .pocet-menu { position: absolute; top: 1px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #EA7B2C; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; margin: 0; }
+html.sbalene .pocet-menu.skryte { display: none; }
 .sbal:hover { background: var(--hover); color: var(--text); }
 .menu-sekce { border-top: 1px solid var(--linka); padding: 8px 0; }
 aside > .menu-sekce:first-of-type { border-top: 0; padding-top: 4px; }
@@ -250,8 +253,8 @@ html.tmavy .oko i { background: #fff; }
 </head>
 <body>
 <div class="appka">
+<span class="sbal" id="mSbal" title="Sbalit menu"><span class="ms">&#xf717;</span></span>
 <aside id="menu">
-	<span class="sbal" id="mSbal" title="Sbalit menu"><span class="ms">&#xf717;</span></span>
 	<div class="menu-sekce">
 		<div class="nav" id="mHledat" title="Rychlé hledání (⌘K)"><span class="ms">&#xe8b6;</span><span class="txt">Rychlé hledání</span><kbd class="txt">⌘K</kbd></div>
 	</div>

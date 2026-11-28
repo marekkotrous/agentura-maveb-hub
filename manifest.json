@@ -1,8 +1,22 @@
 {
-	"verze": "1.14.3",
+	"verze": "1.14.4",
 	"soubor": "dist/hub.js",
-	"sha256": "2d2a5de6d1baea3788f7c8f8fe34b0c0285a817bc79854893fb8b759657063d1",
+	"sha256": "3bc193c95942a4b8747be565ac2d9675a31d08037d60867b570cc4eca6ba7354",
 	"historie": [
+		{
+			"verze": "1.14.4",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"opraveno",
+					"Ikona pro rozbalení menu je vidět i při sbaleném menu"
+				],
+				[
+					"upraveno",
+					"Počet poptávek se při sbaleném menu ukazuje jako oranžový odznak na ikoně"
+				]
+			]
+		},
 		{
 			"verze": "1.14.3",
 			"datum": "2026-11-28",
