@@ -28,6 +28,10 @@ zdroj = HUB.read_text()
 def vloz(mt):
     return json.dumps((KOREN / 'app' / 'ui' / mt.group(1)).read_text(), ensure_ascii=False)
 sestaveno = re.sub(r'/\*UI:([\w.-]+)\*/ null', vloz, zdroj)
+import base64
+def vlozB64(mt):
+    return json.dumps(base64.b64encode((KOREN / 'app' / mt.group(1)).read_bytes()).decode())
+sestaveno = re.sub(r'/\*B64:([\w./-]+)\*/ null', vlozB64, sestaveno)
 DIST.parent.mkdir(exist_ok=True)
 DIST.write_text(sestaveno)
 

@@ -1372,10 +1372,31 @@ function mavebHub(ctx) {
 		return obsluhaNovehoProjektu(akce, d, stav);
 	}
 
+	/* ── Ikona aplikace (černá s okem maveb) ── */
+
+	var IKONA_PNG = /*B64:ikona-512.png*/ null;
+
+	function nastavIkonu() {
+		if (!IKONA_PNG) return;
+		try {
+			var data = $.NSData.alloc.initWithBase64EncodedStringOptions(IKONA_PNG, 0);
+			var obr = $.NSImage.alloc.initWithData(data);
+			$.NSApp.applicationIconImage = obr; // ikona v Docku za běhu
+			var cesta = $.NSBundle.mainBundle.bundlePath.js;
+			if (/\.app$/.test(cesta) && N.ikonaVerze !== 1) {
+				// trvalá ikona aplikace ve Finderu a v Docku
+				$.NSWorkspace.sharedWorkspace.setIconForFileOptions(obr, cesta, 0);
+				N.ikonaVerze = 1; ulozNastaveni();
+			}
+		} catch (e) { log('ikona: ' + e); }
+	}
+
 	/* ── Spuštění ── */
 
 	if (!N.excel) N.excel = VYCHOZI_EXCEL;
 	if (!N.freeloSablona) N.freeloSablona = VYCHOZI_SABLONA;
+	ObjC.import('AppKit');
+	nastavIkonu();
 	if (!UI_APLIKACE) throw new Error('Chybí rozhraní aplikace. Spusť aplikaci znovu, stáhne se aktualizace.');
 	var vysledek = okno(UI_APLIKACE, NAZEV, 1240, 840, obsluhaAplikace);
 	return vysledek && vysledek.restart ? 'restart' : undefined;

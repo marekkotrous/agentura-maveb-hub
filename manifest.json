@@ -1,8 +1,22 @@
 {
-	"verze": "1.9.0",
+	"verze": "1.10.0",
 	"soubor": "dist/hub.js",
-	"sha256": "7b17162f583fa85548f27e61f62ea0df840f4be4611d46ea458e6f994f63fba8",
+	"sha256": "7bae70486383a512303b6bf30af9a32cea5936b0bab06bdc63d83a57b1661f00",
 	"historie": [
+		{
+			"verze": "1.10.0",
+			"datum": "2026-11-28",
+			"zmeny": [
+				[
+					"pridano",
+					"Nová ikona aplikace: černá s jedním okem maveb (podle očí z webu). Nastaví se sama při spuštění."
+				],
+				[
+					"pridano",
+					"Načítání ukazuje oko maveb, kterému se dokola točí zornice."
+				]
+			]
+		},
 		{
 			"verze": "1.9.0",
 			"datum": "2026-11-28",
