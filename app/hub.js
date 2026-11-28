@@ -917,11 +917,7 @@ function mavebHub(ctx) {
 			}
 			v.projektId = p.id;
 			v.kroky.push('projekt ze šablony');
-			try {
-				var k = d.klient;
-				var kid = freeloKlient({ name: k.name, registration_no: k.ico, vat_no: k.dic, street: k.street, city: k.city, zip: k.zip, email: k.email });
-				if (kid) { freelo('PUT', '/project/' + p.id + '/client', { client_id: kid }); v.kroky.push('klient ' + k.name); }
-			} catch (e) { v.chyby.push('Klient: ' + e.message); }
+			// klient se ve Freelu záměrně nepřiřazuje – hlavní evidence klientů je Fakturoid (párování přes číslo zakázky a IČO)
 			if (d.budget) {
 				try {
 					freelo('POST', '/project/' + p.id + '/budget', { is_recurrent: false, budget: String(d.budget * 100) });
