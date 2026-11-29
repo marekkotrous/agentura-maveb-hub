@@ -1,9 +1,27 @@
 {
-	"verze": "1.24.2",
+	"verze": "1.25.0",
 	"soubor": "dist/hub.js",
-	"sha256": "010c2c5a72d9b729405327e263a7690221a47131aeb46c83378afdcf0623e05c",
-	"podpis": "MEQCIEhuSueoigUh8wM4zLE4srfSBmzCjPeYMuWH/Hq/VWQmAiAywM1pSOvF7RAZLEIw1gYqkid6vO/IKT5vXm+DdkNprw==",
+	"sha256": "68012ff16df655b366ad924f3585dd0df329c08c3a902d58cdeaa9a01221595b",
+	"podpis": "MEUCIQDvbmyJqG3g0/mXOSHFpa6iVBobmphwjTDtN4XHC5U4JAIgMAU7PMo6xRzDce+9E65viXGR6XOUg0W/hrJk0Si0NRw=",
 	"historie": [
+		{
+			"verze": "1.25.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Tým: rychlý přehled celého týmu (souhrn + tabulka) a po kliknutí vlastní karta člověka – denní graf, projekty, náklady a marže, přehled"
+				],
+				[
+					"pridano",
+					"Tým: proklik z projektů a přetažených budgetů do Freela"
+				],
+				[
+					"opraveno",
+					"Tým: když faktura za měsíc ještě není, ukáže se poslední faktura a důvod; když dodavatel ve Fakturoidu chybí, vypíše se seznam dodavatelů"
+				]
+			]
+		},
 		{
 			"verze": "1.24.2",
 			"datum": "2026-11-29",

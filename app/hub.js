@@ -2268,7 +2268,8 @@ function mavebHub(ctx) {
 		} catch (e) { }
 		var jmenoKlic = function (t) { return bezDiakritiky(String(t || '')).toLowerCase().replace(/[^a-z]+/g, ' ').trim(); };
 		return {
-			rok: rok, mesic: mesic, od: od, do: doD, pracovnichDnu: prac, sazba: Math.round(sazbaMin * 60), chybaNakladu: chybaNakladu,
+			rok: rok, mesic: mesic, od: od, do: doD, pracovnichDnu: prac, sazba: Math.round(sazbaMin * 60), chybaNakladu: chybaNakladu, pracovniDny: seznamDnu,
+			dodavatele: naklady.map(function (f) { return f.dod; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 40),
 			lide: ids.map(function (i) {
 				var c = lide[i];
 				var projekty = Object.keys(c.projekty).map(function (k) {
@@ -2277,10 +2278,14 @@ function mavebHub(ctx) {
 						aktivni: info.aktivni !== false, budget: info.budget || null, cerpani: info.budget ? Math.round((info.naklad || 0) / info.budget * 100) : null };
 				}).sort(function (a, b) { return b.min - a.min; });
 				var jk = jmenoKlic(c.jmeno);
-				var faktury = jk ? naklady.filter(function (f) { return f.st !== 'cancelled' && jmenoKlic(f.dod) === jk && mesicNakladu(f) === klicMesice; }) : [];
+				var jehoFaktury = jk ? naklady.filter(function (f) { return f.st !== 'cancelled' && jmenoKlic(f.dod) === jk; }) : [];
+				var faktury = jehoFaktury.filter(function (f) { return mesicNakladu(f) === klicMesice; });
+				var posledni = jehoFaktury.slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; })[0];
 				var vyplata = faktury.reduce(function (a, f) { return a + f.z; }, 0);
 				return {
 					vyplata: Math.round(vyplata), faktury: faktury.map(function (f) { return { c: f.c, d: f.d, z: Math.round(f.z) }; }),
+					maFaktury: jehoFaktury.length > 0, posledniFaktura: posledni ? { c: posledni.c, d: posledni.d, z: Math.round(posledni.z), mesic: mesicNakladu(posledni) } : null,
+					dny: c.dny,
 					hodnotaFakt: Math.round(c.fakt * sazbaMin), hodnotaCelkem: Math.round(c.celkem * sazbaMin),
 					id: i, jmeno: c.jmeno, ja: i === ja, avatar: avatarUrl(c.jmeno), celkem: c.celkem, fakt: c.fakt, interni: c.interni, ostatni: c.ostatni,
 					bezPoznamky: c.bezPoznamky, dnySTrackem: Object.keys(c.dny).length,
