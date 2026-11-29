@@ -1,9 +1,19 @@
 {
-	"verze": "1.26.1",
+	"verze": "1.26.2",
 	"soubor": "dist/hub.js",
-	"sha256": "fb7c4219717e513bc76e6ab8d3a7dda112a5a750f18ea490aaa44552b792f873",
-	"podpis": "MEQCIE+c8qP1IhfpIyNmOwnez3Zd8hPNhwTBAW0eQ90NlCGQAiAKPCqhAWiBt82GOJiHKEu0xh++hhq+29NeqiPrXWSGhg==",
+	"sha256": "908602090b27a3b62b32e76bbaa759d52b1b44d83849c9f38bb5aa6d9393c716",
+	"podpis": "MEQCID/fBL5mAhGBCBB8K70/pUL84M/RhVu2+JhSTFCUCRNFAiBAlPf2Mbu8m1EiCvIIyiw1nbiudA5ynp2cZm+qV9zz/Q==",
 	"historie": [
+		{
+			"verze": "1.26.2",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Poptávky: ve výchozím stavu je zapnutý filtr Poptávky"
+				]
+			]
+		},
 		{
 			"verze": "1.26.1",
 			"datum": "2026-11-29",

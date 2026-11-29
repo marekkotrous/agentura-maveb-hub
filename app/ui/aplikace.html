@@ -1047,7 +1047,7 @@ html.tmavy .oko i { background: #3a3d44; }
 	$('mAktualizace').addEventListener('click', function () { ukaz('aktualizace'); zkontrolujAktualizace(); });
 
 	/* ── poptávky ── */
-	var P = { ulohy: [], stavy: [], strana: 0, filtr: '', otevrena: null, nacteno: false, razeni: 'termin' };
+	var P = { ulohy: [], stavy: [], strana: 0, filtr: null, otevrena: null, nacteno: false, razeni: 'termin' };
 	function stavTrida(n) { return 'st-' + norm(n).replace(/[^a-z]/g, '').replace(/^./, function (c) { return c.toUpperCase(); }); }
 	var BARVY_AV = ['#0a0a0a', '#EC614B', '#70B665', '#0071e3', '#b88a00', '#c2577a'];
 	function avatarHtml(jmeno, url, vel) {
@@ -1104,6 +1104,8 @@ html.tmavy .oko i { background: #3a3d44; }
 		var volba = function (aktivni, attr, text, pocet) {
 			return '<span class="volba' + (aktivni ? ' aktivni' : '') + '" ' + attr + '>' + esc(text) + (pocet !== undefined ? '<span class="pocet">' + pocet + '</span>' : '') + '</span>';
 		};
+		// ve výchozím stavu je zapnutý filtr „Poptávky“ (první to-do list)
+		if (P.filtr === null && P.stavy.length) P.filtr = (P.stavy.filter(function (s) { return /^popt/i.test(s.nazev); })[0] || P.stavy[0]).nazev;
 		var razeni = '<span class="segment" style="margin-left:auto">' +
 			volba(P.razeni === 'termin', 'data-r="termin"', 'Podle termínu') + volba(P.razeni === 'nove', 'data-r="nove"', 'Nejnovější') + '</span>';
 		$('popFiltry').innerHTML = '<span class="segment">' + volba(!P.filtr, 'data-f=""', 'Vše', P.ulohy.length) +
