@@ -1,9 +1,19 @@
 {
-	"verze": "1.27.0",
+	"verze": "1.27.1",
 	"soubor": "dist/hub.js",
-	"sha256": "b0dd7d636eee5c8224e9e0efabaebffa63b14952dc04d635561c260038a88483",
-	"podpis": "MEQCIC67lVtzqb37/HVyGVresJX6fo1Vp+Qb+PS2F1kfGsR8AiBqn98HO4zRGhj36fBUTY51Aogj8QQlYM2hxxN/NbS/xQ==",
+	"sha256": "ff82b12408d815deba4e7391ec275cb53732c01fe2f5d14c52a35d0d67909aa3",
+	"podpis": "MEUCIAfUGnf0QvRzDderSRSBrHt3qhFSm5sMzoZ31zjKSXikAiEAvatt1J7IJS7rvAmxinfi5pWmXhrqr8wuzukgJZ4/nTk=",
 	"historie": [
+		{
+			"verze": "1.27.1",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"opraveno",
+					"NAS: aplikace najde složku i když síťový disk zapisuje diakritiku jinak (Přesun projektů) a dostupnost ověří zkušebním zápisem"
+				]
+			]
+		},
 		{
 			"verze": "1.27.0",
 			"datum": "2026-11-29",

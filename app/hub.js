@@ -1274,8 +1274,8 @@ function mavebHub(ctx) {
 			};
 			var macCil = N.lokalCil || VYCHOZI_LOKAL_CIL, macVzor = N.lokalVzor || VYCHOZI_LOKAL_VZOR;
 			if (kam === 'nas') {
-				var nasCil = N.nasCil || VYCHOZI_NAS_CIL;
-				var nasVzor = N.nasVzor || (nasCil.replace(/\/+$/, '') + '/' + String(macVzor).split('/').pop());
+				var nasCil = nasCesta() || N.nasCil || VYCHOZI_NAS_CIL;
+				var nasVzor = N.nasVzor || (najdiMistniSlozku(nasCil + '/' + String(macVzor).split('/').pop()) || (nasCil + '/' + String(macVzor).split('/').pop()));
 				try {
 					if (!nasDostupny()) throw new Error('NAS není připojený (' + nasCil + ').');
 					var r1 = zalozVe(nasCil, nasVzor, 'na NASu'); r1.kam = 'nas'; return r1;
@@ -1300,9 +1300,30 @@ function mavebHub(ctx) {
 	var STITEK_PROJEKTU = 'Grafika';
 	var TYM_CACHE = null, MOJE_ID = null;
 	// NAS je dostupný, když je připojený svazek a cílová složka existuje a jde do ní zapisovat
+	// cesta k existující složce bez ohledu na zápis diakritiky (síťové disky ukládají „ř“ jako r + háček, Finder ji kopíruje jinak)
+	function najdiMistniSlozku(c) {
+		c = String(c || '').replace(/\/+$/, '');
+		var varianty = [c, c.normalize('NFD'), c.normalize('NFC')];
+		for (var i = 0; i < varianty.length; i++) { try { sh('test -d ' + q(varianty[i])); return varianty[i]; } catch (e) { } }
+		var akt = '';
+		var casti = c.split('/').filter(Boolean);
+		for (var j = 0; j < casti.length; j++) {
+			var obsah;
+			try { obsah = sh('/bin/ls -1a ' + q(akt || '/')).split(/[\r\n]+/); } catch (e) { return null; }
+			var hledam = casti[j].normalize('NFC');
+			var shoda = obsah.filter(function (n) { return n.normalize('NFC') === hledam; })[0];
+			if (!shoda) return null;
+			akt += '/' + shoda;
+		}
+		try { sh('test -d ' + q(akt)); return akt; } catch (e) { return null; }
+	}
+	function nasCesta() { return najdiMistniSlozku(N.nasCil || VYCHOZI_NAS_CIL); }
+	// NAS je dostupný, když existuje cílová složka a jde do ní zapsat
 	function nasDostupny() {
-		var c = (N.nasCil || VYCHOZI_NAS_CIL).replace(/\/+$/, '');
-		try { sh('test -d ' + q(c) + ' && test -w ' + q(c)); return true; } catch (e) { return false; }
+		var c = nasCesta();
+		if (!c) return false;
+		var t = c + '/.eyeshub-test-' + Date.now();
+		try { sh('/usr/bin/touch ' + q(t) + ' && /bin/rm -f ' + q(t)); return true; } catch (e) { log('NAS zápis: ' + e.message); return false; }
 	}
 
 	// Zajistí, že projekt má štítek (existující štítek použije, jinak ho založí).
