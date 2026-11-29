@@ -1291,6 +1291,10 @@ function mavebHub(ctx) {
 		return f && f.value ? String(f.value) : '';
 	}
 
+	function ukolDokonceny(u) {
+		var st = u.state && (u.state.state || u.state);
+		return st === 'finished' || !!u.date_finished;
+	}
 	function poptavky(strana) {
 		var d = freelo('GET', '/all-tasks?projects_ids[]=' + (N.poptavkyProjekt || POPTAVKY_PROJEKT) + '&order_by=date_add&order=desc&p=' + (strana || 0));
 		var ulohy = (d.data && d.data.tasks) || [];
@@ -1298,7 +1302,8 @@ function mavebHub(ctx) {
 		return {
 			stavy: poptavkyListy(),
 			dalsi: ulohy.length >= naStranu || (d.total && ((strana || 0) + 1) * naStranu < d.total),
-			ulohy: ulohy.filter(function (u) { return !u.parent_task_id; }).map(function (u) {
+			// platné jsou jen aktivní (nedokončené) poptávky
+			ulohy: ulohy.filter(function (u) { return !u.parent_task_id && !ukolDokonceny(u); }).map(function (u) {
 				return {
 					id: u.id, nazev: u.name, datum: String(u.date_add || '').slice(0, 10),
 					termin: u.due_date ? String(u.due_date).slice(0, 10) : '', terminDo: u.due_date_end ? String(u.due_date_end).slice(0, 10) : '',
@@ -1817,7 +1822,7 @@ function mavebHub(ctx) {
 	function kontrolaPoptavek(n) {
 		var ja = mojeId(); if (!ja) return 0;
 		var d = freelo('GET', '/all-tasks?projects_ids[]=' + (N.poptavkyProjekt || POPTAVKY_PROJEKT) + '&order_by=date_add&order=desc&p=0');
-		var ulohy = ((d.data && d.data.tasks) || []).filter(function (u) { return !u.parent_task_id && u.worker && u.worker.id === ja; });
+		var ulohy = ((d.data && d.data.tasks) || []).filter(function (u) { return !u.parent_task_id && !ukolDokonceny(u) && u.worker && u.worker.id === ja; });
 		n.poptavky = n.poptavky || {};
 		var prvni = !n.poptavkyInit, nove = 0, cas = new Date().toISOString();
 		ulohy.forEach(function (u) {

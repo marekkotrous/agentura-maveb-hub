@@ -1,9 +1,19 @@
 {
-	"verze": "1.23.0",
+	"verze": "1.23.1",
 	"soubor": "dist/hub.js",
-	"sha256": "44ca4cdcd418085a7f025f695fb937d6c52497a2f21e47975e7b12da88f8edb5",
-	"podpis": "MEUCIQC7P4OB8Ev0cFPWbW92nQW2ibVjU6R7LzHv09DUXU3FIAIgS+3iC4aqy07PVGIHRv7wLHtMi3SUfRkq5gkWqnEI1bI=",
+	"sha256": "66685374f9b02c1c73d71a5f1d9ba60f3f3917ac9b4e5cbba5a69d8e85e5ff14",
+	"podpis": "MEUCICO3YE7V4nbUyL+i+0RdiHieswVL21V4/yf5Wzo37O44AiEAzQF+cylB9lD9ZPx8p61XUNa9VaUC/Rq9u5VXa7c4EBE=",
 	"historie": [
+		{
+			"verze": "1.23.1",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Poptávky: zobrazují se jen aktivní (nedokončené) úkoly; notifikace jen o aktivních poptávkách"
+				]
+			]
+		},
 		{
 			"verze": "1.23.0",
 			"datum": "2026-11-29",
