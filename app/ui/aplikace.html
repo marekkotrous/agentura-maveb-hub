@@ -499,13 +499,13 @@ label.popis { display: block; font-weight: 600; margin: 0 0 6px; }
 .chyba { background: var(--chyba-bg); color: var(--chyba-fg); border: 1px solid var(--chyba-linka); padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; display: none; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .chyba.vid { display: block; }
 .nacitani { position: fixed; top: 52px; bottom: 0; right: 0; left: var(--menu); background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--sede); z-index: 50; }
-.oko { --v: 40px; width: var(--v); height: var(--v); border-radius: 50%; background: #000; position: relative; flex: none; }
+.oko { --v: 40px; width: var(--v); height: var(--v); border-radius: 50%; background: #c3c9d2; position: relative; flex: none; }
 .oko::before { content: ""; position: absolute; inset: 13.2%; border-radius: 50%; background: #fff; }
-.oko i { position: absolute; left: 50%; top: 50%; width: 31.3%; height: 31.3%; margin: -15.65% 0 0 -15.65%; border-radius: 50%; background: #000; animation: zornice 1.1s linear infinite; }
+.oko i { position: absolute; left: 50%; top: 50%; width: 31.3%; height: 31.3%; margin: -15.65% 0 0 -15.65%; border-radius: 50%; background: #c3c9d2; animation: zornice 1.1s linear infinite; }
 @keyframes zornice { from { transform: rotate(0deg) translateX(calc(var(--v) * .17)); } to { transform: rotate(360deg) translateX(calc(var(--v) * .17)); } }
-html.tmavy .oko { background: #fff; }
-html.tmavy .oko::before { background: #000; }
-html.tmavy .oko i { background: #fff; }
+html.tmavy .oko { background: #3a3d44; }
+html.tmavy .oko::before { background: var(--karta); }
+html.tmavy .oko i { background: #3a3d44; }
 .oci-anim { display: flex; gap: 8px; }
 .oci-anim i { width: 14px; height: 14px; border-radius: 50%; animation: skok 1s infinite ease-in-out; }
 .oci-anim i:nth-child(2) { animation-delay: .12s; } .oci-anim i:nth-child(3) { animation-delay: .24s; } .oci-anim i:nth-child(4) { animation-delay: .36s; }

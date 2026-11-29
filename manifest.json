@@ -1,9 +1,19 @@
 {
-	"verze": "1.24.1",
+	"verze": "1.24.2",
 	"soubor": "dist/hub.js",
-	"sha256": "8a42b40a838f7df3c6eb94e2a10f22d3f64b91452cdad625ecb6469d8fbd4c83",
-	"podpis": "MEUCICbc/yUCmclPyNLr6KZz9dayVGomXQQ8uQFvWV/kZ5TTAiEAnF2Qt7zuLj8yYOb9vOjWxprUYFWQO/CtSeGUTOJydlg=",
+	"sha256": "010c2c5a72d9b729405327e263a7690221a47131aeb46c83378afdcf0623e05c",
+	"podpis": "MEQCIEhuSueoigUh8wM4zLE4srfSBmzCjPeYMuWH/Hq/VWQmAiAywM1pSOvF7RAZLEIw1gYqkid6vO/IKT5vXm+DdkNprw==",
 	"historie": [
+		{
+			"verze": "1.24.2",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Načítací oko je šedé, ladí s aplikací (i v tmavém režimu)"
+				]
+			]
+		},
 		{
 			"verze": "1.24.1",
 			"datum": "2026-11-29",
