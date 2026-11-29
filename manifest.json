@@ -1,9 +1,19 @@
 {
-	"verze": "1.25.0",
+	"verze": "1.26.0",
 	"soubor": "dist/hub.js",
-	"sha256": "68012ff16df655b366ad924f3585dd0df329c08c3a902d58cdeaa9a01221595b",
-	"podpis": "MEUCIQDvbmyJqG3g0/mXOSHFpa6iVBobmphwjTDtN4XHC5U4JAIgMAU7PMo6xRzDce+9E65viXGR6XOUg0W/hrJk0Si0NRw=",
+	"sha256": "d98d6bfc3f4d4f52187e3f446538e8b729e06a18642a7893b05b5231085e40c2",
+	"podpis": "MEYCIQD7emyQDCtmJ3ZPmC1YFKfL/3UPEeYimvZ2BqarjAmS/QIhAJ5x8LC0peOj3ctm7X9fEy5FJib2khADBvOWV9kwSctp",
 	"historie": [
+		{
+			"verze": "1.26.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"upraveno",
+					"Svižná aplikace: načítání dat z Freela, Fakturoidu a Microsoftu běží v samostatném procesu na pozadí, okno se během něj nezasekává (pokud by pozadí selhalo, aplikace se sama vrátí k původnímu způsobu)"
+				]
+			]
+		},
 		{
 			"verze": "1.25.0",
 			"datum": "2026-11-29",

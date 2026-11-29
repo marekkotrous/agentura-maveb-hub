@@ -910,6 +910,46 @@ function mavebHub(ctx) {
 	// Otevře okno s HTML a čeká, dokud se nezavře.
 	// Stránka posílá zprávy přes window.webkit.messageHandlers.hub, odpověď jde zpět přes evaluateJavaScript
 	// (completion handler musí být skutečná JS funkce – null/nil shodí aplikaci).
+	// akce, které trvají (síť) – běží v samostatném procesu, aby okno zůstalo svižné
+	var AKCE_NA_POZADI = {
+		prehled: 1, poptavky: 1, poptavkaDetail: 1, klienti: 1, klientDetail: 1, palubovka: 1, prehledPoptavky: 1, prehledTym: 1,
+		vykazyKlienti: 1, vykazyProjekty: 1, pripominky: 1, forecast: 1, tymMesic: 1, stitekNahled: 1, podpisZPosty: 1
+	};
+	var PRACOVNIK_JS = [
+		"ObjC.import('Foundation');",
+		"function run(argv) {",
+		"  var cti = function (p) { var s = $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null); return s.isNil() ? null : s.js; };",
+		"  var dir = argv[0], vstup = cti(argv[2]) || '{}';",
+		"  var kod = cti(dir + '/hub.js');",
+		"  var hub = eval('(function(){\\n' + kod + '\\nreturn mavebHub;\\n})()');",
+		"  var app = Application.currentApplication(); app.includeStandardAdditions = true;",
+		"  hub({ app: app, verze: argv[4], dir: dir, worker: { akce: argv[1], data: JSON.parse(vstup), vystup: argv[3] } });",
+		"}"
+	].join('\n');
+	var POZADI_VYPNUTO = false;
+	function spustNaPozadi(z, stav) {
+		if (POZADI_VYPNUTO) return false;
+		try {
+			var zaklad = $.NSTemporaryDirectory().js + 'eyeshub-' + Date.now() + '-' + z.id;
+			zapis(zaklad + '.vstup.json', JSON.stringify(z.data || {}));
+			var task = $.NSTask.alloc.init;
+			task.launchPath = '/usr/bin/osascript';
+			task.arguments = $(['-l', 'JavaScript', DIR + '/pracovnik.js', DIR, z.akce, zaklad + '.vstup.json', zaklad + '.vystup.json', String(ctx.verze)]);
+			task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
+			task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
+			task.launch;
+			stav.prace = stav.prace || [];
+			stav.prace.push({ id: z.id, akce: z.akce, data: z.data || {}, task: task, vstup: zaklad + '.vstup.json', vystup: zaklad + '.vystup.json' });
+			if (!stav.casovac) {
+				stav.casovac = $.NSTimer.timerWithTimeIntervalTargetSelectorUserInfoRepeats(0.15, stav.most, 'tik:', $(), true);
+				$.NSRunLoop.currentRunLoop.addTimerForMode(stav.casovac, $.NSRunLoopCommonModes);
+			}
+			return true;
+		} catch (e) {
+			log('pozadí nešlo spustit (' + z.akce + '): ' + e + ' – běží v popředí');
+			return false;
+		}
+	}
 	var OKNO = null;
 	function okno(html, titulek, sirka, vyska, obsluha) {
 		ObjC.import('Cocoa');
@@ -930,6 +970,7 @@ function mavebHub(ctx) {
 						try {
 							z = JSON.parse(ObjC.unwrap(zprava.body));
 							log('akce ' + z.akce);
+							if (obsluha === obsluhaAplikace && AKCE_NA_POZADI[z.akce] && spustNaPozadi(z, stav)) return;
 							odpoved = { id: z.id, ok: true, data: obsluha(z.akce, z.data || {}, stav) };
 						} catch (e) {
 							log('chyba ' + (z && z.akce) + ': ' + ((e && e.message) || e));
@@ -939,6 +980,31 @@ function mavebHub(ctx) {
 						try {
 							stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved(' + JSON.stringify(odpoved === undefined ? null : odpoved) + ');1', hotovo);
 						} catch (e) { log('odpověď selhala: ' + e); }
+					}
+				},
+				// kontrola procesů na pozadí – hotové výsledky se pošlou do okna
+				'tik:': {
+					types: ['void', ['id']],
+					implementation: function () {
+						stav.prace = (stav.prace || []).filter(function (p) {
+							if (p.task.isRunning) return true;
+							var odpoved;
+							try { odpoved = JSON.parse(cti(p.vystup) || 'null'); } catch (e) { }
+							if (!odpoved) {
+								// proces na pozadí selhal (např. nečekaná chyba při spuštění) – akce se vyřídí v popředí a pozadí se pro tuto relaci vypne
+								log('pozadí bez výsledku (' + p.akce + '), přepínám na popředí');
+								POZADI_VYPNUTO = true;
+								try { odpoved = { ok: true, data: obsluhaAplikace(p.akce, p.data, stav) }; }
+								catch (e) { odpoved = { ok: false, chyba: String((e && e.message) || e) }; }
+							}
+							odpoved.id = p.id;
+							try { sh('rm -f ' + q(p.vstup) + ' ' + q(p.vystup)); } catch (e) { }
+							if (!stav.zavreno) {
+								try { stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved(' + JSON.stringify(odpoved) + ');1', hotovo); } catch (e) { log('odpověď z pozadí selhala: ' + e); }
+							}
+							return false;
+						});
+						if (!stav.prace.length && stav.casovac) { stav.casovac.invalidate; stav.casovac = null; }
 					}
 				},
 				// klik na ikonu v Docku nebo přepnutí do aplikace: okno vždy dopředu
@@ -1066,6 +1132,7 @@ function mavebHub(ctx) {
 		web.loadHTMLStringBaseURL(html, $());
 		stav.win = win;
 		stav.web = web;
+		stav.most = most;
 		OKNO = stav;
 		hlavniMenu();
 		try {
@@ -2577,6 +2644,15 @@ function mavebHub(ctx) {
 
 	if (!N.excel) N.excel = VYCHOZI_EXCEL;
 	if (!N.freeloSablona) N.freeloSablona = VYCHOZI_SABLONA;
+	// režim pracovníka: samostatný proces, který na pozadí vyřídí jednu pomalou akci a výsledek zapíše do souboru
+	if (ctx.worker) {
+		var vysl;
+		try { vysl = { ok: true, data: obsluhaAplikace(ctx.worker.akce, ctx.worker.data || {}, null) }; }
+		catch (e) { log('chyba na pozadí ' + ctx.worker.akce + ': ' + ((e && e.message) || e)); vysl = { ok: false, chyba: String((e && e.message) || e) }; }
+		zapis(ctx.worker.vystup, JSON.stringify(vysl === undefined ? null : vysl));
+		return 'hotovo';
+	}
+	zapis(DIR + '/pracovnik.js', PRACOVNIK_JS);
 	ObjC.import('AppKit');
 	nastavIkonu();
 	if (!UI_APLIKACE) throw new Error('Chybí rozhraní aplikace. Spusť aplikaci znovu, stáhne se aktualizace.');
