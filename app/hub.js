@@ -927,6 +927,26 @@ function mavebHub(ctx) {
 		"  hub({ app: app, verze: argv[4], dir: dir, worker: { akce: argv[1], data: JSON.parse(vstup), vystup: argv[3] } });",
 		"}"
 	].join('\n');
+	/* ── trvalá mezipaměť sekcí: poslední úspěšná data se ukládají na disk a po spuštění se hned zobrazí ── */
+	var PAMET_AKCE = { prehled: 1, prehledPoptavky: 1, prehledTym: 1, poptavky: 1, klienti: 1, klientDetail: 1, palubovka: 1, tymMesic: 1, forecast: 1, pripominky: 1 };
+	var PAMET_SLOZKA_OK = false;
+	function souborPameti(akce, d) {
+		var c = {}; Object.keys(d || {}).sort().forEach(function (k) { if (k !== 'obnovit') c[k] = d[k]; });
+		var t = JSON.stringify(c), h = 5381;
+		for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+		return DIR + '/pamet/' + akce + '-' + h.toString(36) + '.json';
+	}
+	function ulozPamet(akce, d, data) {
+		if (!PAMET_AKCE[akce] || data === undefined || data === null) return;
+		try {
+			if (!PAMET_SLOZKA_OK) { sh('mkdir -p ' + q(DIR + '/pamet')); PAMET_SLOZKA_OK = true; }
+			zapis(souborPameti(akce, d), JSON.stringify({ cas: Date.now(), data: data }));
+		} catch (e) { log('mezipaměť se neuložila (' + akce + '): ' + e); }
+	}
+	function ctiPamet(akce, d) {
+		if (!PAMET_AKCE[akce]) return null;
+		try { return JSON.parse(cti(souborPameti(akce, d)) || 'null'); } catch (e) { return null; }
+	}
 	var POZADI_VYPNUTO = false;
 	function spustNaPozadi(z, stav) {
 		if (POZADI_VYPNUTO) return false;
@@ -973,6 +993,7 @@ function mavebHub(ctx) {
 							log('akce ' + z.akce);
 							if (obsluha === obsluhaAplikace && AKCE_NA_POZADI[z.akce] && spustNaPozadi(z, stav)) return;
 							odpoved = { id: z.id, ok: true, data: obsluha(z.akce, z.data || {}, stav) };
+							if (obsluha === obsluhaAplikace) ulozPamet(z.akce, z.data || {}, odpoved.data);
 						} catch (e) {
 							log('chyba ' + (z && z.akce) + ': ' + ((e && e.message) || e));
 							odpoved = { id: z && z.id, ok: false, chyba: String((e && e.message) || e) };
@@ -999,6 +1020,7 @@ function mavebHub(ctx) {
 								catch (e) { odpoved = { ok: false, chyba: String((e && e.message) || e) }; }
 							}
 							odpoved.id = p.id;
+							if (odpoved.ok) ulozPamet(p.akce, p.data, odpoved.data);
 							try { sh('rm -f ' + q(p.vstup) + ' ' + q(p.vystup)); } catch (e) { }
 							if (!stav.zavreno) {
 								try { stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved(' + JSON.stringify(odpoved) + ');1', hotovo); } catch (e) { log('odpověď z pozadí selhala: ' + e); }
@@ -2620,6 +2642,7 @@ function mavebHub(ctx) {
 	}
 
 	function obsluhaAplikace(akce, d, stav) {
+		if (akce === 'pamet') return ctiPamet(String(d.akce || ''), d.data || {});
 		if (akce === 'prehled') return prehled(!!d.obnovit);
 		if (akce === 'poptavky') return poptavky(d.strana || 0);
 		if (akce === 'klienti') return klienti(!!d.obnovit);

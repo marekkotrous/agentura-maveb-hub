@@ -1,9 +1,19 @@
 {
-	"verze": "1.27.1",
+	"verze": "1.28.0",
 	"soubor": "dist/hub.js",
-	"sha256": "ff82b12408d815deba4e7391ec275cb53732c01fe2f5d14c52a35d0d67909aa3",
-	"podpis": "MEUCIAfUGnf0QvRzDderSRSBrHt3qhFSm5sMzoZ31zjKSXikAiEAvatt1J7IJS7rvAmxinfi5pWmXhrqr8wuzukgJZ4/nTk=",
+	"sha256": "c5ffbc7a57114cfa3dfbab513658b463dbdc351d66778ea3daa01a15264a9255",
+	"podpis": "MEUCIGgxJNwXfJvMu4ZEoxvaCEbwBm23qOIh+lEvZ0PZhLd6AiEAlObbwofk9bYDZqeTNrrimwVwd2hjmENoekq4aQwhpNw=",
 	"historie": [
+		{
+			"verze": "1.28.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Aplikace si pamatuje poslední načtená data – sekce se po spuštění zobrazí hned a na pozadí se tiše obnoví"
+				]
+			]
+		},
 		{
 			"verze": "1.27.1",
 			"datum": "2026-11-29",

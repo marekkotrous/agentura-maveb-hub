@@ -1044,6 +1044,33 @@ html.tmavy .oko i { background: #3a3d44; }
 		}
 	}
 	// přepínání sekcí: data, která už aplikace má, se ukážou hned; obnovují se tiše a až po vykreslení, pokud jsou starší než 5 minut
+	/* data z mezipaměti: hned vykreslí poslední uložená data, pak je nahradí čerstvými */
+	var PAMET_POUZITO = {};
+	function casPameti(t) {
+		var d = new Date(t), dnes = new Date(), hm = d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+		return d.toDateString() === dnes.toDateString() ? 'dnes ' + hm : d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + hm;
+	}
+	function hubP(akce, data, stavId) {
+		data = data || {};
+		var klic = akce + JSON.stringify(data), zobrazeno = false, cerstve = false;
+		var vyzkouset = !data.obnovit && !PAMET_POUZITO[klic];
+		PAMET_POUZITO[klic] = 1;
+		return {
+			then: function (ok, chyba) {
+				if (vyzkouset) hub('pamet', { akce: akce, data: data }).then(function (p) {
+					if (!p || cerstve) return;
+					zobrazeno = true;
+					try { ok(p.data, true); } catch (e) { }
+					if (stavId && $(stavId)) $(stavId).textContent = 'Data z ' + casPameti(p.cas) + ' · obnovuji…';
+				}, function () { });
+				return hub(akce, data).then(function (r) { cerstve = true; return ok(r, false); }, function (e) {
+					cerstve = true;
+					if (zobrazeno) { if (stavId && $(stavId)) $(stavId).textContent = 'Nepodařilo se obnovit – zobrazena uložená data (' + (e && e.chyba || 'chyba') + ')'; return; }
+					if (chyba) return chyba(e);
+				});
+			}
+		};
+	}
 	var NACTENO = {};
 	function sekce(klic, nacti) {
 		var cas = NACTENO[klic];
@@ -1096,7 +1123,9 @@ html.tmavy .oko i { background: #3a3d44; }
 	function nactiPoptavky(znovu) {
 		if (znovu) { P.ulohy = []; P.strana = 0; }
 		$('popStav').textContent = 'Načítám…';
-		hub('poptavky', { strana: P.strana }).then(function (r) {
+		hubP('poptavky', { strana: P.strana }, 'popStav').then(function (r, zPameti) {
+			if (!zPameti && P.zPameti) P.ulohy = [];
+			P.zPameti = zPameti;
 			P.stavy = r.stavy; P.nacteno = true;
 			var ids = {}; P.ulohy.forEach(function (u) { ids[u.id] = 1; });
 			r.ulohy.forEach(function (u) { if (!ids[u.id]) P.ulohy.push(u); });
@@ -1203,7 +1232,7 @@ html.tmavy .oko i { background: #3a3d44; }
 	function nactiKlienty(obnovit) {
 		$('klStav').textContent = obnovit ? 'Načítám z Fakturoidu a Freela…' : 'Načítám…';
 		if (!K.nacteno) $('klSeznam').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Načítám faktury z Fakturoidu a projekty z Freela – poprvé to chvíli potrvá…</div>';
-		hub('klienti', { obnovit: !!obnovit }).then(function (r) {
+		hubP('klienti', { obnovit: !!obnovit }, 'klStav').then(function (r) {
 			K.seznam = r.klienti; K.rok = r.rok; K.nacteno = true; NACTENO.klienti = Date.now();
 			$('klStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('klChyba').classList.remove('vid');
@@ -1311,7 +1340,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		$('kdChyba').classList.remove('vid');
 		$('kdFakturoid').classList.add('skryte'); $('kdNovy').classList.add('skryte');
 		$('kdObsah').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Načítám…</div>';
-		hub('klientDetail', { id: id }).then(function (d) {
+		hubP('klientDetail', { id: id }).then(function (d) {
 			K.detail = d;
 			$('kdNazev').textContent = d.kratky;
 			$('kdPodtitul').textContent = [d.name !== d.kratky ? d.name : '', d.ico ? 'IČO ' + d.ico : '', d.dic ? 'DIČ ' + d.dic : '', d.adresa, d.email].filter(Boolean).join(' · ');
@@ -1378,7 +1407,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		if (!tiche) $('pbStav').textContent = 'Načítám z Freela…';
 		if (!PB.nacteno && !tiche) $('pbSeznam').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Načítám aktivní projekty…</div>';
 		var archiv = PB.archiv;
-		return hub('palubovka', { archiv: archiv }).then(function (r) {
+		return hubP('palubovka', { archiv: archiv }, 'pbStav').then(function (r, zPameti) {
 			if (archiv !== PB.archiv) return;
 			PB.projekty = r.projekty; PB.nacteno = true; NACTENO['palubovka' + (archiv ? 'A' : '')] = Date.now();
 			document.querySelector('#vPalubovka .kpi .popisek').textContent = archiv ? 'Archivované projekty' : 'Aktivní projekty';
@@ -1392,7 +1421,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			$('pbK3').textContent = n100; $('pbT3').textContent = n100 ? 'nad 100 % budgetu' : 'nic přes budget'; $('pbT3').className = 'trend ' + (n100 ? 'dolu' : 'stejne');
 			$('pbK4').textContent = hodiny(min); $('pbT4').textContent = kc(kc_) + ' podle sazby';
 			vykresliPalubovku();
-			aktualizujNotifikace(r.neprectene, r.nove);
+			if (!zPameti) aktualizujNotifikace(r.neprectene, r.nove);
 		}, function (e) {
 			if (tiche) return;
 			$('pbStav').textContent = ''; $('pbSeznam').innerHTML = '';
@@ -1669,7 +1698,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		$('tmStav').textContent = 'Načítám…';
 		$('tmKarty').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Načítám odpracovaný čas týmu…</div>';
 		var rok = TM.rok, mesic = TM.mesic;
-		hub('tymMesic', { rok: rok, mesic: mesic }).then(function (r) {
+		hubP('tymMesic', { rok: rok, mesic: mesic }, 'tmStav').then(function (r) {
 			if (rok !== TM.rok || mesic !== TM.mesic) return;
 			NACTENO.tym = Date.now();
 			$('tmStav').textContent = r.pracovnichDnu + ' pracovních dní' + (r.chybaNakladu ? ' · náklady z Fakturoidu se nepodařilo načíst' : '');
@@ -1776,7 +1805,7 @@ html.tmavy .oko i { background: #3a3d44; }
 	function nactiForecast() {
 		$('fkStav').textContent = 'Načítám z Freela…';
 		if (!NACTENO.fakturace) $('fkSeznam').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Procházím aktivní projekty…</div>';
-		hub('forecast').then(function (r) {
+		hubP('forecast', {}, 'fkStav').then(function (r) {
 			NACTENO.fakturace = Date.now();
 			$('fkStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('fkChyba').classList.remove('vid');
@@ -1874,7 +1903,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		hub('podpisNacti').then(function (p) { PP.podpis = p.html; if (PP.otevreny) vykresliPripominky(); });
 		$('ppStav').textContent = 'Procházím odeslanou poštu…';
 		if (!PP.nacteno) $('ppSeznam').innerHTML = '<div class="nacitani-blok"><div class="oko"><i></i></div>Hledám náhledy bez odpovědi…</div>';
-		hub('pripominky', { obnovit: !!obnovit }).then(function (r) {
+		hubP('pripominky', { obnovit: !!obnovit }, 'ppStav').then(function (r) {
 			PP.seznam = r; PP.nacteno = true; NACTENO.pripominky = Date.now();
 			$('ppStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('ppChyba').classList.remove('vid');
@@ -2363,13 +2392,13 @@ html.tmavy .oko i { background: #3a3d44; }
 	$('obnovit').addEventListener('click', function () { nactiPrehled(true); });
 
 	function nactiDashboardDalsi() {
-		hub('prehledPoptavky').then(function (p) {
+		hubP('prehledPoptavky').then(function (p) {
 			$('kPoptavky').textContent = p.tento;
 			trend('tPoptavky', p.tento, p.minulyKDni, 'oproti stejnému dni minulého měsíce');
 			$('dbStavy').innerHTML = (p.stavy || []).map(function (s) { return '<span>' + esc(s.nazev) + ' <b>' + s.pocet + '</b></span>'; }).join('') +
 				(p.web ? '<span>z webu <b>' + p.web + '</b></span>' : '') + (!p.tento ? '<span>Tento měsíc zatím žádná poptávka</span>' : '');
 		}, function (e) { $('dbStavy').innerHTML = '<span>' + esc(e.chyba) + '</span>'; });
-		hub('prehledTym').then(function (t) {
+		hubP('prehledTym').then(function (t) {
 			var c = { dnes: 0, tyden: 0, mesic: 0 };
 			var bunka = function (m) { return '<td' + (m ? '' : ' class="nula"') + '>' + (m ? hhmm(m) : '0:00') + '</td>'; };
 			$('tymTab').innerHTML = '<tr><th>Kdo</th><th>Dnes</th><th>Tento týden</th><th>Tento měsíc</th></tr>' +
@@ -2386,7 +2415,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		$('prehledStav').textContent = obnovit ? 'Načítám z Freela…' : 'Načítám…';
 		var h = new Date().getHours();
 		$('pozdrav').textContent = h < 10 ? 'Dobré ráno' : h < 18 ? 'Dobrý den' : 'Dobrý večer';
-		hub('prehled', { obnovit: !!obnovit }).then(function (p) {
+		hubP('prehled', { obnovit: !!obnovit }, 'prehledStav').then(function (p) {
 			$('prehledStav').textContent = 'Aktualizováno ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 			$('chybaPrehled').classList.remove('vid');
 			$('kMesic').textContent = p.tentoMesic;
