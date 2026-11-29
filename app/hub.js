@@ -18,6 +18,7 @@ function mavebHub(ctx) {
 	var VYCHOZI_EXCEL = $.NSHomeDirectory().js + '/Library/CloudStorage/OneDrive-maveb.medias.r.o/Agentura maveb/Čísla projektů.xlsx';
 	var VYCHOZI_LOKAL_CIL = $.NSHomeDirectory().js + '/Zakázky';
 	var VYCHOZI_LOKAL_VZOR = $.NSHomeDirectory().js + '/Zakázky/0000-26-NAZEV-KLIENTA-nazev-projektu';
+	var VYCHOZI_NAS_CIL = '/Volumes/Grafika/Přesun projektů';
 	var VYCHOZI_SABLONA = 527290; // Grafické studio: Nový projekt
 	var VYCHOZI_MAJITEL = 37848; // Vašek Blažek – kapitán týmu, projekty se zakládají na jeho tarif
 
@@ -1255,17 +1256,36 @@ function mavebHub(ctx) {
 			} catch (e) { v.chyby.push('Štítek ' + STITEK_PROJEKTU + ': ' + e.message); }
 			return v;
 		}
+		if (akce === 'nasStav') return { dostupny: nasDostupny(), cesta: N.nasCil || VYCHOZI_NAS_CIL, kam: N.lokalKam || 'mac' };
 		if (akce === 'lokalni') {
-			var cil = (N.lokalCil || VYCHOZI_LOKAL_CIL).replace(/\/+$/, '');
-			var vzor = N.lokalVzor || VYCHOZI_LOKAL_VZOR;
-			var nova = cil + '/' + d.slozka;
-			try { sh('test -d ' + q(cil)); } catch (e) { throw new Error('Složka ' + cil + ' na Macu neexistuje (Nastavení → Složka na Macu).'); }
-			try { sh('test -e ' + q(nova)); throw new Error('Složka „' + d.slozka + '“ už na Macu existuje.'); } catch (e) { if (/existuje/.test(e.message)) throw e; }
-			var maVzor = true;
-			try { sh('test -d ' + q(vzor)); } catch (e) { maVzor = false; }
-			if (maVzor) sh('/usr/bin/ditto ' + q(vzor) + ' ' + q(nova));
-			else sh('mkdir -p ' + q(nova));
-			return { cesta: nova, vzor: maVzor };
+			var kam = d.kam === 'nas' ? 'nas' : 'mac';
+			if (N.lokalKam !== kam) { N.lokalKam = kam; ulozNastaveni(); }
+			var zalozVe = function (cil, vzor, misto) {
+				cil = cil.replace(/\/+$/, '');
+				var nova = cil + '/' + d.slozka;
+				try { sh('test -d ' + q(cil)); } catch (e) { throw new Error('Složka ' + cil + ' ' + misto + ' není dostupná.'); }
+				try { sh('test -e ' + q(nova)); throw new Error('Složka „' + d.slozka + '“ už ' + misto + ' existuje.'); } catch (e) { if (/existuje/.test(e.message)) throw e; }
+				var maVzor = true;
+				try { sh('test -d ' + q(vzor)); } catch (e) { maVzor = false; }
+				if (maVzor) sh('/usr/bin/ditto ' + q(vzor) + ' ' + q(nova));
+				else sh('mkdir -p ' + q(nova));
+				sh('test -d ' + q(nova));
+				return { cesta: nova, vzor: maVzor };
+			};
+			var macCil = N.lokalCil || VYCHOZI_LOKAL_CIL, macVzor = N.lokalVzor || VYCHOZI_LOKAL_VZOR;
+			if (kam === 'nas') {
+				var nasCil = N.nasCil || VYCHOZI_NAS_CIL;
+				var nasVzor = N.nasVzor || (nasCil.replace(/\/+$/, '') + '/' + String(macVzor).split('/').pop());
+				try {
+					if (!nasDostupny()) throw new Error('NAS není připojený (' + nasCil + ').');
+					var r1 = zalozVe(nasCil, nasVzor, 'na NASu'); r1.kam = 'nas'; return r1;
+				} catch (e) {
+					if (/už .* existuje/.test(e.message)) throw e;
+					// na NAS to nešlo – složka se založí na Macu
+					var r2 = zalozVe(macCil, macVzor, 'na Macu'); r2.kam = 'mac'; r2.nahradni = e.message; return r2;
+				}
+			}
+			var r3 = zalozVe(macCil, macVzor, 'na Macu'); r3.kam = 'mac'; return r3;
 		}
 		if (akce === 'otevriSlozku') { sh('/usr/bin/open ' + q(d.cesta)); return true; }
 		if (akce === 'sharepoint') return { url: zalozSlozkuProjektu(d.slozka, d.kratky, rok4, d.volba) };
@@ -1279,6 +1299,11 @@ function mavebHub(ctx) {
 
 	var STITEK_PROJEKTU = 'Grafika';
 	var TYM_CACHE = null, MOJE_ID = null;
+	// NAS je dostupný, když je připojený svazek a cílová složka existuje a jde do ní zapisovat
+	function nasDostupny() {
+		var c = (N.nasCil || VYCHOZI_NAS_CIL).replace(/\/+$/, '');
+		try { sh('test -d ' + q(c) + ' && test -w ' + q(c)); return true; } catch (e) { return false; }
+	}
 
 	// Zajistí, že projekt má štítek (existující štítek použije, jinak ho založí).
 	function stitekProjektu(projektId, nazev) {
@@ -2468,7 +2493,7 @@ function mavebHub(ctx) {
 			tenant: (N.ms && N.ms.tenant) || '', client: (N.ms && N.ms.client) || '', msPrihlasen: msPrihlasen(),
 			webUrl: (N.sp && N.sp.webUrl) || '', klientVzorUrl: (N.sp && N.sp.klientVzorUrl) || '',
 			podslozky: (N.sp && N.sp.podslozky) || 'Náhledy, Výstup',
-			lokalCil: N.lokalCil || VYCHOZI_LOKAL_CIL, lokalVzor: N.lokalVzor || VYCHOZI_LOKAL_VZOR,
+			lokalCil: N.lokalCil || VYCHOZI_LOKAL_CIL, lokalVzor: N.lokalVzor || VYCHOZI_LOKAL_VZOR, nasCil: N.nasCil || VYCHOZI_NAS_CIL,
 			excel: N.excel || VYCHOZI_EXCEL, kratke: N.kratkeNazvy || {}, chybi: chybi()
 		};
 	}
@@ -2519,10 +2544,11 @@ function mavebHub(ctx) {
 		}
 		if (sekce === 'lokal') {
 			var c2 = String(d.cil || '').trim().replace(/\/+$/, ''), v2 = String(d.vzor || '').trim().replace(/\/+$/, '');
+			var n2 = String(d.nas || '').trim().replace(/\/+$/, '');
 			try { sh('test -d ' + q(c2)); } catch (e) { throw new Error('Složka neexistuje: ' + c2); }
 			if (v2) { try { sh('test -d ' + q(v2)); } catch (e) { throw new Error('Vzorová složka neexistuje: ' + v2); } }
-			N.lokalCil = c2; N.lokalVzor = v2; ulozNastaveni();
-			return 'Uloženo. Projekty se budou zakládat v ' + c2 + (v2 ? ' podle vzoru.' : ' jako prázdné složky.');
+			N.lokalCil = c2; N.lokalVzor = v2; N.nasCil = n2 || VYCHOZI_NAS_CIL; ulozNastaveni();
+			return 'Uloženo. Projekty se budou zakládat v ' + c2 + (v2 ? ' podle vzoru' : ' jako prázdné složky') + '; NAS: ' + N.nasCil + (nasDostupny() ? ' (připojený).' : ' (teď nepřipojený).');
 		}
 		if (sekce === 'kratke') {
 			N.kratkeNazvy = d.mapa || {}; ulozNastaveni();

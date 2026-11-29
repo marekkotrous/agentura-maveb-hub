@@ -1,9 +1,27 @@
 {
-	"verze": "1.26.2",
+	"verze": "1.27.0",
 	"soubor": "dist/hub.js",
-	"sha256": "908602090b27a3b62b32e76bbaa759d52b1b44d83849c9f38bb5aa6d9393c716",
-	"podpis": "MEQCID/fBL5mAhGBCBB8K70/pUL84M/RhVu2+JhSTFCUCRNFAiBAlPf2Mbu8m1EiCvIIyiw1nbiudA5ynp2cZm+qV9zz/Q==",
+	"sha256": "b0dd7d636eee5c8224e9e0efabaebffa63b14952dc04d635561c260038a88483",
+	"podpis": "MEQCIC67lVtzqb37/HVyGVresJX6fo1Vp+Qb+PS2F1kfGsR8AiBqn98HO4zRGhj36fBUTY51Aogj8QQlYM2hxxN/NbS/xQ==",
 	"historie": [
+		{
+			"verze": "1.27.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"opraveno",
+					"Nový projekt: znovu se nabízejí spolupracovníci (od 1.25.0 je skrývala chyba v sekci Tým)"
+				],
+				[
+					"pridano",
+					"Nový projekt: pracovní složka na Macu, nebo na NASu (/Volumes/Grafika/Přesun projektů) – aplikace ověří, že je NAS připojený, a když to tam nejde, založí složku na Macu; poslední volbu si pamatuje"
+				],
+				[
+					"pridano",
+					"Nastavení: cesta ke složce na NASu"
+				]
+			]
+		},
 		{
 			"verze": "1.26.2",
 			"datum": "2026-11-29",

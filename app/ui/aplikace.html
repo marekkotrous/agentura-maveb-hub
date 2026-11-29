@@ -522,6 +522,7 @@ html.tmavy .oko i { background: #3a3d44; }
 .znak { width: 22px; height: 22px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; background: var(--neutral); }
 .znak.bezi { background: transparent; border: 2px solid var(--modra); border-right-color: transparent; animation: toc .8s linear infinite; }
 .znak.ok { background: var(--zelena); } .znak.ne { background: var(--cervena); } .znak.preskoceno { background: var(--slaby); }
+.znak.varovani { background: #EA7B2C; }
 @keyframes toc { to { transform: rotate(360deg); } }
 .kroky .pozn { color: var(--sede); font-size: 12px; -webkit-user-select: text; user-select: text; }
 .seznam-slozek { max-height: 220px; overflow-y: auto; border: 1px solid var(--linka); border-radius: 10px; margin-top: 10px; }
@@ -677,6 +678,12 @@ html.tmavy .oko i { background: #3a3d44; }
 			<label class="popis">Spolupracovníci z Creative Lab</label>
 			<div class="lide" id="tym"></div>
 			<div class="napoveda">Vybraní lidé se přidají do projektu ve Freelu. Ty a kapitán jste v projektu vždy.</div>
+		</div>
+
+		<div class="karta">
+			<label class="popis">Pracovní složka projektu</label>
+			<span class="segment" id="kamSlozka"><span class="volba aktivni" data-kam="mac">Na Macu</span><span class="volba" data-kam="nas">Na NASu</span></span>
+			<div class="napoveda" id="kamInfo" style="margin-top:8px">Složka se zkopíruje ze vzoru do Zakázek na tvém Macu.</div>
 		</div>
 
 		<div class="karta">
@@ -893,12 +900,15 @@ html.tmavy .oko i { background: #3a3d44; }
 			<div class="stav" id="st-microsoft"></div>
 		</div>
 		<div class="karta">
-			<label class="popis">Složka projektu na Macu</label>
+			<label class="popis">Pracovní složka projektu (Mac a NAS)</label>
 			<label class="popis" for="sLokalCil" style="font-weight:500">Kde se zakládají projekty</label>
 			<input class="pole" id="sLokalCil" autocomplete="off">
 			<div class="mezera"></div>
 			<label class="popis" for="sLokalVzor" style="font-weight:500">Vzorová složka <span style="font-weight:400;color:var(--sede)">(prázdné = založí se prázdná složka)</span></label>
 			<input class="pole" id="sLokalVzor" autocomplete="off">
+			<div class="mezera"></div>
+			<label class="popis" for="sNasCil" style="font-weight:500">Složka na NASu <span style="font-weight:400;color:var(--sede)">(vzor se hledá ve stejné složce)</span></label>
+			<input class="pole" id="sNasCil" autocomplete="off">
 			<div class="napoveda">Cestu zkopíruješ ve Finderu: pravé tlačítko se stisknutým ⌥ → Zkopírovat jako cestu.</div>
 			<div class="tlacitka"><button class="tlacitko hlavni" data-uloz="lokal">Uložit</button></div>
 			<div class="stav" id="st-lokal"></div>
@@ -1666,13 +1676,13 @@ html.tmavy .oko i { background: #3a3d44; }
 			$('tmChyba').classList.remove('vid');
 			TM.data = r;
 			if (TM.osoba && !r.lide.some(function (l) { return l.id === TM.osoba; })) TM.osoba = null;
-			vykresliTym();
+			vykresliTymSekci();
 		}, function (e) { $('tmKarty').innerHTML = ''; $('tmStav').textContent = ''; var c = $('tmChyba'); c.textContent = 'Přehled týmu se nepodařilo načíst: ' + e.chyba; c.classList.add('vid'); });
 	}
 
 	var BARVY_TYM = { fakt: 'var(--graf)', interni: '#FFDE66', ostatni: '#b9c2cf' };
 	function marzeL(l) { return l.faktury && l.faktury.length ? l.hodnotaFakt - l.vyplata : null; }
-	function vykresliTym() {
+	function vykresliTymSekci() {
 		var r = TM.data; if (!r) return;
 		if (TM.osoba) { vykresliOsobu(r.lide.filter(function (l) { return l.id === TM.osoba; })[0], r); return; }
 		$('drobek').textContent = 'Tým';
@@ -1703,7 +1713,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			(r.chybaNakladu ? '<div class="napoveda" style="margin-top:10px;color:var(--cervena)">Náklady z Fakturoidu se nepodařilo načíst: ' + esc(r.chybaNakladu) + '</div>' : '');
 	}
 	function vykresliOsobu(l, r) {
-		if (!l) { TM.osoba = null; vykresliTym(); return; }
+		if (!l) { TM.osoba = null; vykresliTymSekci(); return; }
 		$('drobek').textContent = 'Tým / ' + (l.jmeno || '');
 		var pct = function (a, b) { return b ? Math.round(a / b * 100) : 0; };
 		var radek = function (t, v, zle) { return '<div class="r"><span>' + t + '</span><b' + (zle ? ' class="zle"' : '') + '>' + v + '</b></div>'; };
@@ -1753,14 +1763,14 @@ html.tmavy .oko i { background: #3a3d44; }
 		window.scrollTo(0, 0);
 	}
 	$('tmKarty').addEventListener('click', function (e) {
-		if (e.target.closest('#tmZpet')) { TM.osoba = null; vykresliTym(); return; }
+		if (e.target.closest('#tmZpet')) { TM.osoba = null; vykresliTymSekci(); return; }
 		var f = e.target.closest('[data-freelo]'); if (f) { hub('otevri', { url: 'https://app.freelo.io/project/' + f.getAttribute('data-freelo') }); return; }
-		var o = e.target.closest('[data-osoba]'); if (o) { TM.osoba = Number(o.getAttribute('data-osoba')); vykresliTym(); }
+		var o = e.target.closest('[data-osoba]'); if (o) { TM.osoba = Number(o.getAttribute('data-osoba')); vykresliTymSekci(); }
 	});
 
 	$('tmPred').addEventListener('click', function () { TM.mesic--; if (TM.mesic < 0) { TM.mesic = 11; TM.rok--; } nactiTym(); });
 	$('tmDalsi').addEventListener('click', function () { TM.mesic++; if (TM.mesic > 11) { TM.mesic = 0; TM.rok++; } nactiTym(); });
-	$('mTym').addEventListener('click', function () { ukaz('tym'); TM.osoba = null; if (TM.data) vykresliTym(); sekce('tym', function () { nactiTym(); }); });
+	$('mTym').addEventListener('click', function () { ukaz('tym'); TM.osoba = null; if (TM.data) vykresliTymSekci(); sekce('tym', function () { nactiTym(); }); });
 
 	/* ── fakturace: forecast ── */
 	function nactiForecast() {
@@ -1806,6 +1816,30 @@ html.tmavy .oko i { background: #3a3d44; }
 	});
 	$('fkObnovit').addEventListener('click', nactiForecast);
 	$('mFakturace').addEventListener('click', function () { ukaz('fakturace'); sekce('fakturace', function () { nactiForecast(); }); });
+
+
+	/* ── pracovní složka: Mac nebo NAS ── */
+	S.kam = 'mac';
+	function nastavKam(kam, info) {
+		S.kam = kam;
+		Array.prototype.forEach.call($('kamSlozka').children, function (c) { c.classList.toggle('aktivni', c.getAttribute('data-kam') === kam); });
+		$('kamInfo').innerHTML = info || (kam === 'nas' ? 'Ověřuji, jestli je NAS připojený…' : 'Složka se zkopíruje ze vzoru do Zakázek na tvém Macu.');
+		prekresli();
+	}
+	function overNas(kam) {
+		hub('nasStav').then(function (r) {
+			S.nasCesta = r.cesta;
+			if (!kam) kam = r.kam || 'mac';
+			if (kam !== 'nas') { nastavKam('mac'); return; }
+			nastavKam('nas', r.dostupny ? '<span style="color:var(--ok-fg)">✓ NAS je připojený</span> – složka se založí v ' + esc(r.cesta) + '.' :
+				'<span style="color:var(--cervena)">NAS teď není připojený</span> (' + esc(r.cesta) + '). Připoj ho (v práci nebo přes VPN), jinak se složka založí na tvém Macu.');
+		}, function () { if (kam === 'nas') nastavKam('nas', 'Stav NASu se nepodařilo zjistit – při zakládání se to ověří znovu.'); });
+	}
+	$('kamSlozka').addEventListener('click', function (e) {
+		var v = e.target.closest('[data-kam]'); if (!v) return;
+		var kam = v.getAttribute('data-kam');
+		if (kam === 'nas') { nastavKam('nas'); overNas('nas'); } else nastavKam('mac');
+	});
 
 	/* ── návrh budgetu podle podobných dokončených projektů ── */
 	var STOP_SLOVA = { a: 1, na: 1, pro: 1, do: 1, z: 1, ze: 1, s: 1, se: 1, v: 1, ve: 1, k: 1, o: 1, the: 1, and: 1, nový: 1, nova: 1, novy: 1, nové: 1 };
@@ -2208,7 +2242,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			$('sTenant').value = n.tenant; $('sClient').value = n.client;
 			$('sWeb').value = n.webUrl; $('sVzor').value = n.klientVzorUrl; $('sPodslozky').value = n.podslozky;
 			$('sExcel').value = n.excel;
-			$('sLokalCil').value = n.lokalCil; $('sLokalVzor').value = n.lokalVzor;
+			$('sLokalCil').value = n.lokalCil; $('sLokalVzor').value = n.lokalVzor; $('sNasCil').value = n.nasCil || '';
 			vykresliMs(n.msPrihlasen);
 			var k = Object.keys(n.kratke || {});
 			$('sKratke').innerHTML = k.length ? k.map(function (klic) {
@@ -2252,7 +2286,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			if (sekce === 'fakturoid') { d.clientId = $('sFakId').value; d.secret = $('sFakSecret').value; d.slug = $('sFakSlug').value; }
 			if (sekce === 'microsoft') { d.tenant = $('sTenant').value; d.client = $('sClient').value; d.webUrl = $('sWeb').value; d.klientVzorUrl = $('sVzor').value; d.podslozky = $('sPodslozky').value; }
 			if (sekce === 'excel') d.cesta = $('sExcel').value;
-			if (sekce === 'lokal') { d.cil = $('sLokalCil').value; d.vzor = $('sLokalVzor').value; }
+			if (sekce === 'lokal') { d.cil = $('sLokalCil').value; d.vzor = $('sLokalVzor').value; d.nas = $('sNasCil').value; }
 			if (sekce === 'kratke') {
 				d.mapa = {};
 				document.querySelectorAll('#sKratke input[data-klic]').forEach(function (i) { if (i.value.trim()) d.mapa[i.getAttribute('data-klic')] = i.value.trim(); });
@@ -2292,6 +2326,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			nacteno = true;
 			S.klienti = d.klienti; S.kratke = d.kratke || {}; S.excelKlienti = d.excelKlienti || [];
 			S.cislo = d.cislo; S.rok = d.rok; S.podslozky = d.podslozky || []; S.tym = d.tym || []; S.historie = d.historie || [];
+			overNas();
 			vykresliTym();
 			$('cislo').textContent = d.cislo;
 
@@ -2591,7 +2626,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			'<dt>Složka na SharePointu</dt><dd><span class="cesta">' + (h.kratky ? esc(h.cesta) : '…') + '</span><br>' +
 			(h.nazev && h.kratky ? esc(h.slozka) : '<span style="color:var(--slaby)">…</span>') +
 			(S.podslozky.length ? '<br><span class="cesta">└ ' + esc(S.podslozky.join(', ')) + '</span>' : '') + '</dd>' +
-			'<dt>Složka na Macu</dt><dd><span class="cesta">Zakázky /</span> ' + (h.nazev && h.kratky ? esc(h.slozka) : '<span style="color:var(--slaby)">…</span>') + '</dd>';
+			'<dt>' + (S.kam === 'nas' ? 'Složka na NASu' : 'Složka na Macu') + '</dt><dd><span class="cesta">' + (S.kam === 'nas' ? esc(String(S.nasCesta || 'NAS').split('/').pop()) : 'Zakázky') + ' /</span> ' + (h.nazev && h.kratky ? esc(h.slozka) : '<span style="color:var(--slaby)">…</span>') + '</dd>';
 	}
 	['nazev', 'kratky'].forEach(function (i) { $(i).addEventListener('input', function () { if (i === 'kratky') S.volbaSlozky = null; prekresli(); }); });
 	$('nazev').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); (S.klient ? $('budget') : $('hledat')).focus(); } });
@@ -2654,7 +2689,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		['excel', 'Číslo zakázky v tabulce'],
 		['freelo', 'Projekt ve Freelu (šablona, budget, štítek Grafika)'],
 		['sharepoint', 'Složka na SharePointu'],
-		['lokalni', 'Složka na Macu (Zakázky)'],
+		['lokalni', 'Pracovní složka (Mac / NAS)'],
 		['pin', 'Odkaz na složku připnutý ve Freelu']
 	];
 	function krok(id, stav, pozn) {
@@ -2697,9 +2732,9 @@ html.tmavy .oko i { background: #3a3d44; }
 			}, function (e) { V.chyby++; krok('sharepoint', 'ne', esc(e.chyba)); });
 		}).then(function () {
 			krok('lokalni', 'bezi');
-			return hub('lokalni', { slozka: h.slozka }).then(function (r) {
+			return hub('lokalni', { slozka: h.slozka, kam: S.kam }).then(function (r) {
 				V.lokal = r.cesta;
-				krok('lokalni', 'ok', esc(r.cesta) + (r.vzor ? '' : ' (vzorová složka nenalezena – založena prázdná)'));
+				krok('lokalni', r.nahradni ? 'varovani' : 'ok', (r.nahradni ? 'Na NASu to nešlo (' + esc(r.nahradni) + '), založeno na Macu: ' : '') + esc(r.cesta) + (r.vzor ? '' : ' (vzorová složka nenalezena – založena prázdná)'));
 			}, function (e) { V.chyby++; krok('lokalni', 'ne', esc(e.chyba)); });
 		}).then(function () {
 			if (!V.url || !V.projektId) { krok('pin', 'preskoceno'); return; }
