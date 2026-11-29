@@ -2187,6 +2187,41 @@ function mavebHub(ctx) {
 		} catch (e) { log('historie projektů: ' + e.message); return []; }
 	}
 
+
+	// náklady (přijaté faktury) z Fakturoidu – mezipaměť naklady.json, poprvé za poslední 2 roky, pak jen změny
+	function nakladyCache() {
+		var cesta = DIR + '/naklady.json', c = null;
+		try { c = JSON.parse(cti(cesta) || 'null'); } catch (e) { }
+		var od = (new Date().getFullYear() - 1) + '-01-01';
+		if (c && c.cas && c.od === od && Date.now() - c.cas < 15 * 60 * 1000) return c.naklady;
+		var mapa = {}, dotaz;
+		if (c && c.sync && c.od === od) { c.naklady.forEach(function (f) { mapa[f.id] = f; }); dotaz = 'updated_since=' + encodeURIComponent(c.sync); }
+		else dotaz = 'since=' + encodeURIComponent(od + 'T00:00:00+01:00');
+		var sync = new Date().toISOString();
+		for (var p = 1; p <= 100; p++) {
+			var d = fakturoid('/accounts/' + N.fakturoid.slug + '/expenses.json?' + dotaz + '&page=' + p) || [];
+			d.forEach(function (f) {
+				var cislo = function (x) { var n = parseFloat(x); return isNaN(n) ? 0 : n; };
+				mapa[f.id] = {
+					id: f.id, c: f.original_number || f.number || '', dod: f.supplier_name || '', s: f.subject_id,
+					d: f.issued_on, duzp: f.taxable_fulfillment_due || '', st: f.status,
+					z: cislo(f.native_subtotal != null ? f.native_subtotal : f.subtotal), t: cislo(f.native_total != null ? f.native_total : f.total)
+				};
+			});
+			if (d.length < 40) break;
+		}
+		var naklady = Object.keys(mapa).map(function (i) { return mapa[i]; });
+		zapis(cesta, JSON.stringify({ cas: Date.now(), sync: sync, od: od, naklady: naklady }));
+		return naklady;
+	}
+	// k jakému měsíci faktura za práci patří: podle DUZP, jinak podle data vystavení – faktura vystavená do 10. dne patří k předchozímu měsíci
+	function mesicNakladu(f) {
+		if (f.duzp) return f.duzp.slice(0, 7);
+		var d = new Date(f.d + 'T00:00:00');
+		if (d.getDate() <= 10) d = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+		return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+	}
+
 	/* ── Tým: měsíční karta člověka ── */
 	function pracovniDny(od, doD) {
 		var n = 0, d = new Date(od + 'T00:00:00'), k = new Date(doD + 'T00:00:00');
@@ -2222,8 +2257,18 @@ function mavebHub(ctx) {
 		for (var d = new Date(od + 'T00:00:00'); isoDen(d) <= doD; d.setDate(d.getDate() + 1)) if (d.getDay() > 0 && d.getDay() < 6) seznamDnu.push(isoDen(d));
 		if (TYM_CACHE) TYM_CACHE.forEach(function (t) { if (lide[t.id] && !lide[t.id].jmeno) lide[t.id].jmeno = t.jmeno; });
 		if (lide[ja] && !lide[ja].jmeno) lide[ja].jmeno = N.jmeno || 'Já';
+		// náklady na lidi z Fakturoidu (přijaté faktury, dodavatel = jméno člověka) a sazba pro hodnotu fakturovatelné práce
+		var naklady = [], chybaNakladu = '', klicMesice = od.slice(0, 7);
+		if (N.fakturoid && N.fakturoid.slug) { try { naklady = nakladyCache(); } catch (e) { chybaNakladu = e.message; } }
+		var sazbaMin = 0;
+		try {
+			var sumM = 0, sumK = 0;
+			projektyFreeloCache(false).forEach(function (p) { if (p.min > 0 && p.naklad > 0) { sumM += p.min; sumK += p.naklad; } });
+			sazbaMin = sumM ? sumK / sumM : 0;
+		} catch (e) { }
+		var jmenoKlic = function (t) { return bezDiakritiky(String(t || '')).toLowerCase().replace(/[^a-z]+/g, ' ').trim(); };
 		return {
-			rok: rok, mesic: mesic, od: od, do: doD, pracovnichDnu: prac,
+			rok: rok, mesic: mesic, od: od, do: doD, pracovnichDnu: prac, sazba: Math.round(sazbaMin * 60), chybaNakladu: chybaNakladu,
 			lide: ids.map(function (i) {
 				var c = lide[i];
 				var projekty = Object.keys(c.projekty).map(function (k) {
@@ -2231,7 +2276,12 @@ function mavebHub(ctx) {
 					return { id: p.id, nazev: cast.length > 1 ? cast[1] : p.name, klient: cast.length > 1 ? cast[0] : '', min: p.min, grafika: p.grafika,
 						aktivni: info.aktivni !== false, budget: info.budget || null, cerpani: info.budget ? Math.round((info.naklad || 0) / info.budget * 100) : null };
 				}).sort(function (a, b) { return b.min - a.min; });
+				var jk = jmenoKlic(c.jmeno);
+				var faktury = jk ? naklady.filter(function (f) { return f.st !== 'cancelled' && jmenoKlic(f.dod) === jk && mesicNakladu(f) === klicMesice; }) : [];
+				var vyplata = faktury.reduce(function (a, f) { return a + f.z; }, 0);
 				return {
+					vyplata: Math.round(vyplata), faktury: faktury.map(function (f) { return { c: f.c, d: f.d, z: Math.round(f.z) }; }),
+					hodnotaFakt: Math.round(c.fakt * sazbaMin), hodnotaCelkem: Math.round(c.celkem * sazbaMin),
 					id: i, jmeno: c.jmeno, ja: i === ja, avatar: avatarUrl(c.jmeno), celkem: c.celkem, fakt: c.fakt, interni: c.interni, ostatni: c.ostatni,
 					bezPoznamky: c.bezPoznamky, dnySTrackem: Object.keys(c.dny).length,
 					dnyBez: seznamDnu.filter(function (den) { return !c.dny[den]; }),

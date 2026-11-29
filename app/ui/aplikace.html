@@ -242,7 +242,8 @@ html.tmavy .pp-stav.dnes { background: #3a2a1c; color: #ffb27a; } html.tmavy .pp
 .tk-legenda i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .tk-radky .r { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid var(--linka); font-size: 12.5px; }
 .tk-radky .r span:first-child { color: var(--sede); }
-.tk-radky .r b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.tk-radky .r b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.tk-radky .r span:first-child { white-space: nowrap; }
 .tk-radky .r b.zle { color: var(--cervena); }
 .tk-proj { font-size: 12px; margin-top: 8px; }
 .tk-proj .p { display: flex; gap: 8px; padding: 3px 0; }
@@ -1654,7 +1655,7 @@ html.tmavy .oko i { background: #fff; }
 		hub('tymMesic', { rok: rok, mesic: mesic }).then(function (r) {
 			if (rok !== TM.rok || mesic !== TM.mesic) return;
 			NACTENO.tym = Date.now();
-			$('tmStav').textContent = r.pracovnichDnu + ' pracovních dní';
+			$('tmStav').textContent = r.pracovnichDnu + ' pracovních dní' + (r.chybaNakladu ? ' · náklady z Fakturoidu se nepodařilo načíst' : '');
 			$('tmChyba').classList.remove('vid');
 			var barvy = { fakt: 'var(--graf)', interni: '#FFDE66', ostatni: '#b9c2cf' };
 			$('tmKarty').innerHTML = r.lide.map(function (l) {
@@ -1674,6 +1675,13 @@ html.tmavy .oko i { background: #fff; }
 					radek('Dokončené projekty Grafiky', l.dokoncene) +
 					radek('Přetažené budgety', l.pretazene.length, l.pretazene.length > 0) +
 					'</div>' +
+					(l.faktury && l.faktury.length ? '<div class="tk-nadpis">Náklady a marže' + (r.sazba ? ' · sazba ' + r.sazba.toLocaleString('cs-CZ') + ' Kč/h' : '') + '</div><div class="tk-radky">' +
+						radek('Výplata (bez DPH)', kc(l.vyplata)) +
+						radek('Náklad na hodinu', l.celkem ? kc(Math.round(l.vyplata / (l.celkem / 60))) : '—') +
+						radek('Hodnota fakt. práce', kc(l.hodnotaFakt)) +
+						radek('Marže', kc(l.hodnotaFakt - l.vyplata) + (l.hodnotaFakt ? ' · ' + Math.round((l.hodnotaFakt - l.vyplata) / l.hodnotaFakt * 100) + ' %' : ''), l.hodnotaFakt - l.vyplata < 0) +
+						'<div class="r"><span>Faktury</span><b style="font-weight:400;color:var(--sede);white-space:normal">' + l.faktury.map(function (f) { return esc(f.c || '') + ' (' + kratkeDatum(f.d) + ')'; }).join(', ') + '</b></div>' +
+						'</div>' : '') +
 					(l.pretazene.length ? '<div class="tk-nadpis">Přetažené budgety</div><div class="tk-proj">' + l.pretazene.slice(0, 5).map(function (p) { return '<div class="p"><span title="' + esc(p.klient + ' / ' + p.nazev) + '">' + esc(p.klient + ' – ' + p.nazev) + '</span><span style="color:var(--cervena)">' + p.cerpani + ' %</span></div>'; }).join('') + '</div>' : '') +
 					(l.projekty.length ? '<div class="tk-nadpis">Nejvíc času</div><div class="tk-proj">' + l.projekty.slice(0, 5).map(function (p) { return '<div class="p"><span title="' + esc((p.klient ? p.klient + ' / ' : '') + p.nazev) + '">' + esc((p.klient ? p.klient + ' – ' : '') + p.nazev) + '</span><span>' + hhmm(p.min) + ' h</span></div>'; }).join('') + '</div>' : '') +
 					'</div>';

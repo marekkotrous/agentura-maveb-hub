@@ -1,9 +1,19 @@
 {
-	"verze": "1.24.0",
+	"verze": "1.24.1",
 	"soubor": "dist/hub.js",
-	"sha256": "1e51c4563d4b5a8a51c5b1de52aa742697014ee2a23dd79d9620cca831ec6382",
-	"podpis": "MEUCIQD6wSfQ0fRpV9fD7bf7oCESI+KzYOSZPzkZRAZvQcX5QwIgDahuZRWPA3NhLOJnpwH48ej+WWJ7w5AE0D5wVG4n0hU=",
+	"sha256": "8a42b40a838f7df3c6eb94e2a10f22d3f64b91452cdad625ecb6469d8fbd4c83",
+	"podpis": "MEUCICbc/yUCmclPyNLr6KZz9dayVGomXQQ8uQFvWV/kZ5TTAiEAnF2Qt7zuLj8yYOb9vOjWxprUYFWQO/CtSeGUTOJydlg=",
 	"historie": [
+		{
+			"verze": "1.24.1",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Tým: náklady na lidi z Fakturoidu (přijaté faktury od Lukáše a Ondry) – výplata za měsíc, náklad na hodinu, hodnota fakturovatelné práce a marže"
+				]
+			]
+		},
 		{
 			"verze": "1.24.0",
 			"datum": "2026-11-29",
