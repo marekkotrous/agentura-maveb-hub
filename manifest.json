@@ -1,9 +1,31 @@
 {
-	"verze": "1.23.2",
+	"verze": "1.24.0",
 	"soubor": "dist/hub.js",
-	"sha256": "1a61d95c9e2a170ff7d05a3f939f8d6de41c4946fb468c33db5d84867415b9f2",
-	"podpis": "MEYCIQDOI0XnAeRK9SPPTqbuKilNGdA0VVkzmETOYOoaGVQ5owIhAJXk3qDT0t5ARxDL2Dz6fkJ6MA22l61ULohqttSnXN8B",
+	"sha256": "1e51c4563d4b5a8a51c5b1de52aa742697014ee2a23dd79d9620cca831ec6382",
+	"podpis": "MEUCIQD6wSfQ0fRpV9fD7bf7oCESI+KzYOSZPzkZRAZvQcX5QwIgDahuZRWPA3NhLOJnpwH48ej+WWJ7w5AE0D5wVG4n0hU=",
 	"historie": [
+		{
+			"verze": "1.24.0",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Tým: měsíční karta každého člověka pro 1:1 – odpracováno, fakturovatelné / interní / ostatní, průměr na den, dny bez trackování, záznamy bez poznámky, dokončené projekty a přetažené budgety"
+				],
+				[
+					"pridano",
+					"Fakturace: forecast z aktivních projektů – připraveno k fakturaci (bez otevřených úkolů), rozpracováno, očekávaný objem, tlačítko rovnou do Výkazů"
+				],
+				[
+					"pridano",
+					"Hlídání trackování: ve všední den po 9:00 notifikace, kdo včera nic nenatrackoval a kdo má za poslední týden záznamy bez poznámky"
+				],
+				[
+					"pridano",
+					"Nový projekt: návrh budgetu podle podobných dokončených projektů"
+				]
+			]
+		},
 		{
 			"verze": "1.23.2",
 			"datum": "2026-11-29",

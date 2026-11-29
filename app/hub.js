@@ -1112,7 +1112,7 @@ function mavebHub(ctx) {
 			} catch (e) { log('tým: ' + e.message); }
 			return {
 				verze: verze(), rok: rok4, cislo: dalsi.cislo, klienti: klientiZFakturoidu(), tym: tym,
-				kratke: N.kratkeNazvy || {}, excelKlienti: Object.keys(vExcelu), podslozky: podslozky()
+				kratke: N.kratkeNazvy || {}, excelKlienti: Object.keys(vExcelu), podslozky: podslozky(), historie: historieProjektu()
 			};
 		}
 		if (akce === 'ares') {
@@ -1639,6 +1639,9 @@ function mavebHub(ctx) {
 			var predtim = n.poptavkyInit;
 			try { nove += kontrolaPoptavek(n); } catch (e) { log('kontrola poptávek: ' + e.message); }
 			try { nove += kontrolaPripominek(n); } catch (e) { log('kontrola připomínek: ' + e.message); }
+			var trackDen = n.trackDen;
+			try { nove += kontrolaTrackovani(n); } catch (e) { log('kontrola trackování: ' + e.message); }
+			if (n.trackDen !== trackDen) notifikaceZapis(n);
 			if (nove || !predtim) notifikaceZapis(n);
 		} else if (nove) notifikaceZapis(n);
 		zapis(DIR + '/palubovka.json', JSON.stringify({ cas: Date.now(), projekty: projekty }));
@@ -2173,6 +2176,137 @@ function mavebHub(ctx) {
 		return nove;
 	}
 
+
+	// dokončené projekty Grafiky s natrackovanou prací – podklad pro návrh budgetu u nového projektu
+	function historieProjektu() {
+		try {
+			return projektyFreeloCache(false).filter(function (p) { return !p.aktivni && p.naklad > 0; }).map(function (p) {
+				var c = String(p.name).split(' / ');
+				return { n: c.length > 1 ? c[1].trim() : p.name, k: c.length > 1 ? c[0].trim() : '', min: p.min || 0, kc: Math.round(p.naklad), b: p.budget || null, d: String(p.date_add || '').slice(0, 10) };
+			});
+		} catch (e) { log('historie projektů: ' + e.message); return []; }
+	}
+
+	/* ── Tým: měsíční karta člověka ── */
+	function pracovniDny(od, doD) {
+		var n = 0, d = new Date(od + 'T00:00:00'), k = new Date(doD + 'T00:00:00');
+		for (; d <= k; d.setDate(d.getDate() + 1)) if (d.getDay() > 0 && d.getDay() < 6) n++;
+		return n;
+	}
+	function tymMesic(rok, mesic) {
+		var ted = new Date();
+		rok = rok || ted.getFullYear(); mesic = mesic === undefined || mesic === null ? ted.getMonth() : mesic;
+		var od = isoDen(new Date(rok, mesic, 1)), konec = isoDen(new Date(rok, mesic + 1, 0)), dnes = isoDen(ted);
+		var doD = konec < dnes ? konec : dnes;
+		var ja = mojeId(), ids = [ja].concat(TYM_DASHBOARD.filter(function (i) { return i !== ja; }));
+		var projektyInfo = {};
+		try { projektyFreeloCache(false).forEach(function (p) { projektyInfo[p.id] = p; }); } catch (e) { }
+		var lide = {};
+		ids.forEach(function (i) { lide[i] = { id: i, jmeno: '', celkem: 0, fakt: 0, interni: 0, ostatni: 0, bezPoznamky: 0, dny: {}, projekty: {} }; });
+		if (od <= dnes) zaznamyTymu(ids, od, doD).forEach(function (z) {
+			var w = z.worker || z.author || {}, c = lide[w.id];
+			if (!c) return;
+			var den = isoDen(new Date(z.date_reported));
+			if (den < od || den > doD) return;
+			if (!c.jmeno) c.jmeno = w.fullname || '';
+			var min = z.minutes || 0, p = z.project || {}, stitky = (p.labels || []).map(function (l) { return typeof l === 'string' ? l : l.name; });
+			c.celkem += min; c.dny[den] = (c.dny[den] || 0) + min;
+			if (stitky.indexOf(STITEK_PROJEKTU) >= 0) c.fakt += min;
+			else if (/^mavebáci/i.test(String(p.name || ''))) c.interni += min;
+			else c.ostatni += min;
+			if (!String(z.note || '').trim()) c.bezPoznamky++;
+			var pr = c.projekty[p.id] || (c.projekty[p.id] = { id: p.id, name: p.name || '', min: 0, grafika: stitky.indexOf(STITEK_PROJEKTU) >= 0 });
+			pr.min += min;
+		});
+		var prac = pracovniDny(od, doD), seznamDnu = [];
+		for (var d = new Date(od + 'T00:00:00'); isoDen(d) <= doD; d.setDate(d.getDate() + 1)) if (d.getDay() > 0 && d.getDay() < 6) seznamDnu.push(isoDen(d));
+		if (TYM_CACHE) TYM_CACHE.forEach(function (t) { if (lide[t.id] && !lide[t.id].jmeno) lide[t.id].jmeno = t.jmeno; });
+		if (lide[ja] && !lide[ja].jmeno) lide[ja].jmeno = N.jmeno || 'Já';
+		return {
+			rok: rok, mesic: mesic, od: od, do: doD, pracovnichDnu: prac,
+			lide: ids.map(function (i) {
+				var c = lide[i];
+				var projekty = Object.keys(c.projekty).map(function (k) {
+					var p = c.projekty[k], info = projektyInfo[k] || {}, cast = String(p.name).split(' / ');
+					return { id: p.id, nazev: cast.length > 1 ? cast[1] : p.name, klient: cast.length > 1 ? cast[0] : '', min: p.min, grafika: p.grafika,
+						aktivni: info.aktivni !== false, budget: info.budget || null, cerpani: info.budget ? Math.round((info.naklad || 0) / info.budget * 100) : null };
+				}).sort(function (a, b) { return b.min - a.min; });
+				return {
+					id: i, jmeno: c.jmeno, ja: i === ja, avatar: avatarUrl(c.jmeno), celkem: c.celkem, fakt: c.fakt, interni: c.interni, ostatni: c.ostatni,
+					bezPoznamky: c.bezPoznamky, dnySTrackem: Object.keys(c.dny).length,
+					dnyBez: seznamDnu.filter(function (den) { return !c.dny[den]; }),
+					projekty: projekty,
+					pretazene: projekty.filter(function (p) { return p.grafika && p.cerpani !== null && p.cerpani > 100; }),
+					dokoncene: projekty.filter(function (p) { return p.grafika && !p.aktivni; }).length
+				};
+			})
+		};
+	}
+
+	/* ── Fakturace: forecast z aktivních projektů Grafiky ── */
+	function forecast() {
+		var projekty = freeloStrankovane('/all-projects?tags[]=' + encodeURIComponent(STITEK_PROJEKTU), 'projects').filter(function (p) {
+			var st = p.state && (p.state.state || p.state);
+			return st === 'active';
+		});
+		// otevřené úkoly (mimo checklist a fakturaci) – projekt bez nich je připravený k fakturaci
+		var otevrene = {}, ids = projekty.map(function (p) { return p.id; }), davky = [];
+		for (var i = 0; i < ids.length; i += 20) davky.push(ids.slice(i, i + 20).map(function (x) { return 'projects_ids[]=' + x; }).join('&'));
+		var prihlaseni = N.freeloEmail + ':' + klicCti('freelo');
+		var zpracuj = function (dt) {
+			((dt && dt.data && dt.data.tasks) || []).forEach(function (t) {
+				if (ukolDokonceny(t) || t.parent_task_id) return;
+				if (/checklist|fakturac/i.test((t.tasklist && t.tasklist.name) || '')) return;
+				var pid = (t.project && t.project.id) || t.project_id;
+				otevrene[pid] = (otevrene[pid] || 0) + 1;
+			});
+		};
+		httpVice(davky.map(function (q) { return { url: FREELO + '/all-tasks?' + q + '&p=0', user: prihlaseni }; })).forEach(function (x, di) {
+			zpracuj(x.data);
+			var dt = x.data || {}, na = dt.per_page || 100, celkem = dt.total || 0;
+			for (var st = 1; st * na < celkem && st < 10; st++) zpracuj(freelo('GET', '/all-tasks?' + davky[di] + '&p=' + st));
+		});
+		var seznam = projekty.map(function (p) {
+			var c = String(p.name || '').split(' / '), budget = castka(p.budget), naklad = castka(p.real_cost) || 0;
+			var maB = budget !== null && budget > 0;
+			return {
+				id: p.id, nazev: c.length > 1 ? c[1].trim() : p.name, klient: c.length > 1 ? c[0].trim() : '', cislo: c.length > 2 ? c[c.length - 1].trim() : '',
+				naklad: Math.round(naklad), budget: maB ? budget : null, min: p.real_minutes_spent || 0,
+				ocekavano: Math.round(maB ? Math.max(budget, naklad) : naklad),
+				otevrene: otevrene[p.id] || 0, pripraveno: !otevrene[p.id] && naklad > 0, zmena: p.date_edited_at || p.date_add
+			};
+		});
+		return { projekty: seznam };
+	}
+
+	// hlídání trackování: jednou denně (všední den po 9:00) upozorní, kdo včera nic nenatrackoval a kdo má záznamy bez poznámky
+	function kontrolaTrackovani(n) {
+		var ted = new Date(), dnes = isoDen(ted);
+		if (ted.getDay() === 0 || ted.getDay() === 6 || ted.getHours() < 9 || n.trackDen === dnes) return 0;
+		var vcera = new Date(ted); do { vcera.setDate(vcera.getDate() - 1); } while (vcera.getDay() === 0 || vcera.getDay() === 6);
+		var den = isoDen(vcera), od = isoDen(new Date(ted.getFullYear(), ted.getMonth(), ted.getDate() - 7));
+		var ja = mojeId(), ids = [ja].concat(TYM_DASHBOARD.filter(function (i) { return i !== ja; }));
+		var lide = {};
+		ids.forEach(function (i) { lide[i] = { jmeno: '', vcera: 0, bez: 0 }; });
+		zaznamyTymu(ids, od, den).forEach(function (z) {
+			var w = z.worker || z.author || {}, c = lide[w.id]; if (!c) return;
+			if (!c.jmeno) c.jmeno = w.fullname || '';
+			var d = isoDen(new Date(z.date_reported));
+			if (d === den) c.vcera += z.minutes || 0;
+			if (d >= od && d <= den && !String(z.note || '').trim()) c.bez++;
+		});
+		if (TYM_CACHE) TYM_CACHE.forEach(function (t) { if (lide[t.id] && !lide[t.id].jmeno) lide[t.id].jmeno = t.jmeno; });
+		var nove = 0, cas = ted.toISOString();
+		ids.forEach(function (i) {
+			var c = lide[i], jm = i === ja ? 'Ty' : String(c.jmeno || '?').split(' ')[0];
+			if (!c.vcera) { n.polozky.unshift({ id: 't0:' + i + ':' + Date.now(), typ: 'track', nazev: jm + (i === ja ? ' jsi ' : ' ') + (/^[sč]/.test(DNY_CZ[vcera.getDay()]) ? 've ' : 'v ') + DNY_CZ[vcera.getDay()] + ' ' + vcera.getDate() + '. ' + (vcera.getMonth() + 1) + '. nic nenatrackoval', cas: cas, precteno: false }); nove++; }
+			if (c.bez) { n.polozky.unshift({ id: 't1:' + i + ':' + Date.now(), typ: 'track', nazev: jm + (i === ja ? ' máš ' : ' má ') + c.bez + ' ' + (c.bez === 1 ? 'záznam' : c.bez < 5 ? 'záznamy' : 'záznamů') + ' bez poznámky za poslední týden', cas: cas, precteno: false }); nove++; }
+		});
+		n.trackDen = dnes;
+		return nove;
+	}
+	var DNY_CZ = ['neděli', 'pondělí', 'úterý', 'středu', 'čtvrtek', 'pátek', 'sobotu'];
+
 	/* ── Nastavení v aplikaci ── */
 
 	function verze() {
@@ -2317,6 +2451,8 @@ function mavebHub(ctx) {
 		if (akce === 'podpisNacti') return { html: N.podpisHtml || '' };
 		if (akce === 'podpisUloz') { N.podpisHtml = String(d.html || ''); ulozNastaveni(); PRIPOMINKY_CACHE = null; return true; }
 		if (akce === 'prehledTym') return tymCas();
+		if (akce === 'tymMesic') return tymMesic(d.rok, d.mesic);
+		if (akce === 'forecast') return forecast();
 		if (akce === 'vykazyKlienti') return vykazyKlienti();
 		if (akce === 'vykazyProjekty') return vykazyProjekty(d.id);
 		if (akce === 'vykazPoznamka') return vykazPoznamka(d.id, String(d.pozn || '').trim());
