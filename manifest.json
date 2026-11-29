@@ -1,9 +1,23 @@
 {
-	"verze": "1.26.0",
+	"verze": "1.26.1",
 	"soubor": "dist/hub.js",
-	"sha256": "d98d6bfc3f4d4f52187e3f446538e8b729e06a18642a7893b05b5231085e40c2",
-	"podpis": "MEYCIQD7emyQDCtmJ3ZPmC1YFKfL/3UPEeYimvZ2BqarjAmS/QIhAJ5x8LC0peOj3ctm7X9fEy5FJib2khADBvOWV9kwSctp",
+	"sha256": "fb7c4219717e513bc76e6ab8d3a7dda112a5a750f18ea490aaa44552b792f873",
+	"podpis": "MEQCIE+c8qP1IhfpIyNmOwnez3Zd8hPNhwTBAW0eQ90NlCGQAiAKPCqhAWiBt82GOJiHKEu0xh++hhq+29NeqiPrXWSGhg==",
 	"historie": [
+		{
+			"verze": "1.26.1",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"pridano",
+					"Vašek v přehledech týmu: Tým (přehled, karta, náklady a marže), natrackováno týmem na Dashboardu a hlídání trackování"
+				],
+				[
+					"upraveno",
+					"Párování faktur s lidmi zvládne i jinou podobu křestního jména (Vašek × Václav, Ondra × Ondřej…)"
+				]
+			]
+		},
 		{
 			"verze": "1.26.0",
 			"datum": "2026-11-29",

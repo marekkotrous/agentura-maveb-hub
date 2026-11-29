@@ -1818,7 +1818,8 @@ function mavebHub(ctx) {
 
 
 	/* ── Dashboard: poptávky tento měsíc a natrackovaný čas týmu ── */
-	var TYM_DASHBOARD = [222635, 248368]; // Lukáš Ráček, Ondřej Zikeš (+ přihlášený uživatel)
+	var TYM_DASHBOARD = [37848, 222635, 248368]; // Vašek Blažek, Lukáš Ráček, Ondřej Zikeš (+ přihlášený uživatel)
+	var JMENA_TYMU = { 37848: 'Vašek Blažek', 222635: 'Lukáš Ráček', 248368: 'Ondřej Zikeš' };
 	function mojeId() {
 		if (!MOJE_ID) { var ja = freelo('GET', '/users/me'); MOJE_ID = ja && ja.user && ja.user.id; }
 		return MOJE_ID;
@@ -1884,6 +1885,7 @@ function mavebHub(ctx) {
 			if (den >= odMesic) c.mesic += min;
 		});
 		if (TYM_CACHE) TYM_CACHE.forEach(function (t) { if (lide[t.id] && !lide[t.id].jmeno) lide[t.id].jmeno = t.jmeno; });
+		Object.keys(JMENA_TYMU).forEach(function (i) { if (lide[i] && !lide[i].jmeno) lide[i].jmeno = JMENA_TYMU[i]; });
 		if (lide[ja] && !lide[ja].jmeno) lide[ja].jmeno = N.jmeno || 'Já';
 		return { lide: ids.map(function (i) { var c = lide[i]; c.ja = i === ja; c.avatar = avatarUrl(c.jmeno); return c; }), odTyden: odTyden };
 	}
@@ -2323,6 +2325,7 @@ function mavebHub(ctx) {
 		var prac = pracovniDny(od, doD), seznamDnu = [];
 		for (var d = new Date(od + 'T00:00:00'); isoDen(d) <= doD; d.setDate(d.getDate() + 1)) if (d.getDay() > 0 && d.getDay() < 6) seznamDnu.push(isoDen(d));
 		if (TYM_CACHE) TYM_CACHE.forEach(function (t) { if (lide[t.id] && !lide[t.id].jmeno) lide[t.id].jmeno = t.jmeno; });
+		Object.keys(JMENA_TYMU).forEach(function (i) { if (lide[i] && !lide[i].jmeno) lide[i].jmeno = JMENA_TYMU[i]; });
 		if (lide[ja] && !lide[ja].jmeno) lide[ja].jmeno = N.jmeno || 'Já';
 		// náklady na lidi z Fakturoidu (přijaté faktury, dodavatel = jméno člověka) a sazba pro hodnotu fakturovatelné práce
 		var naklady = [], chybaNakladu = '', klicMesice = od.slice(0, 7);
@@ -2334,6 +2337,15 @@ function mavebHub(ctx) {
 			sazbaMin = sumM ? sumK / sumM : 0;
 		} catch (e) { }
 		var jmenoKlic = function (t) { return bezDiakritiky(String(t || '')).toLowerCase().replace(/[^a-z]+/g, ' ').trim(); };
+		// stejný člověk může být ve Freelu a ve Fakturoidu pod jinou podobou jména (Vašek × Václav, Ondra × Ondřej…)
+		var PREZDIVKY = { vasek: 'vaclav', vasa: 'vaclav', ondra: 'ondrej', luky: 'lukas', lukasek: 'lukas', marek: 'marek', honza: 'jan', pepa: 'josef', tom: 'tomas', kuba: 'jakub' };
+		var stejnyClovek = function (a, b) {
+			var x = jmenoKlic(a).split(' '), y = jmenoKlic(b).split(' ');
+			if (!x[0] || !y[0] || x.length < 2 || y.length < 2) return jmenoKlic(a) === jmenoKlic(b);
+			if (x[x.length - 1] !== y[y.length - 1]) return false;
+			var k = function (j) { return PREZDIVKY[j] || j; };
+			return k(x[0]) === k(y[0]);
+		};
 		return {
 			rok: rok, mesic: mesic, od: od, do: doD, pracovnichDnu: prac, sazba: Math.round(sazbaMin * 60), chybaNakladu: chybaNakladu, pracovniDny: seznamDnu,
 			dodavatele: naklady.map(function (f) { return f.dod; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 40),
@@ -2345,7 +2357,7 @@ function mavebHub(ctx) {
 						aktivni: info.aktivni !== false, budget: info.budget || null, cerpani: info.budget ? Math.round((info.naklad || 0) / info.budget * 100) : null };
 				}).sort(function (a, b) { return b.min - a.min; });
 				var jk = jmenoKlic(c.jmeno);
-				var jehoFaktury = jk ? naklady.filter(function (f) { return f.st !== 'cancelled' && jmenoKlic(f.dod) === jk; }) : [];
+				var jehoFaktury = jk ? naklady.filter(function (f) { return f.st !== 'cancelled' && stejnyClovek(f.dod, c.jmeno); }) : [];
 				var faktury = jehoFaktury.filter(function (f) { return mesicNakladu(f) === klicMesice; });
 				var posledni = jehoFaktury.slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; })[0];
 				var vyplata = faktury.reduce(function (a, f) { return a + f.z; }, 0);
@@ -2418,6 +2430,7 @@ function mavebHub(ctx) {
 			if (d >= od && d <= den && !String(z.note || '').trim()) c.bez++;
 		});
 		if (TYM_CACHE) TYM_CACHE.forEach(function (t) { if (lide[t.id] && !lide[t.id].jmeno) lide[t.id].jmeno = t.jmeno; });
+		Object.keys(JMENA_TYMU).forEach(function (i) { if (lide[i] && !lide[i].jmeno) lide[i].jmeno = JMENA_TYMU[i]; });
 		var nove = 0, cas = ted.toISOString();
 		ids.forEach(function (i) {
 			var c = lide[i], jm = i === ja ? 'Ty' : String(c.jmeno || '?').split(' ')[0];
