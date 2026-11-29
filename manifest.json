@@ -1,9 +1,19 @@
 {
-	"verze": "1.23.1",
+	"verze": "1.23.2",
 	"soubor": "dist/hub.js",
-	"sha256": "66685374f9b02c1c73d71a5f1d9ba60f3f3917ac9b4e5cbba5a69d8e85e5ff14",
-	"podpis": "MEUCICO3YE7V4nbUyL+i+0RdiHieswVL21V4/yf5Wzo37O44AiEAzQF+cylB9lD9ZPx8p61XUNa9VaUC/Rq9u5VXa7c4EBE=",
+	"sha256": "1a61d95c9e2a170ff7d05a3f939f8d6de41c4946fb468c33db5d84867415b9f2",
+	"podpis": "MEYCIQDOI0XnAeRK9SPPTqbuKilNGdA0VVkzmETOYOoaGVQ5owIhAJXk3qDT0t5ARxDL2Dz6fkJ6MA22l61ULohqttSnXN8B",
 	"historie": [
+		{
+			"verze": "1.23.2",
+			"datum": "2026-11-29",
+			"zmeny": [
+				[
+					"opraveno",
+					"Klienti: záhlaví sloupců se nepřekrývá, odpracované hodiny se nezalamují (nad 100 h v celých hodinách)"
+				]
+			]
+		},
 		{
 			"verze": "1.23.1",
 			"datum": "2026-11-29",

@@ -142,8 +142,8 @@ html.tmavy .segment span.volba.aktivni { background: #262626; }
 .seznam { background: var(--karta); border: 1px solid var(--linka); border-radius: 14px; overflow: hidden; }
 .pr-radek { display: grid; grid-template-columns: 1fr 150px 130px 32px; gap: 12px; align-items: center; padding: 5px 14px; min-height: 38px; border-bottom: 1px solid var(--linka); cursor: pointer; }
 .pr-radek:hover { background: var(--mekke); }
-.kl-radek { grid-template-columns: minmax(0,1fr) 170px 130px 96px 86px 96px; }
-.kl-hlava { display: grid; grid-template-columns: minmax(0,1fr) 170px 130px 96px 86px 96px; gap: 12px; padding: 8px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--sede); border-bottom: 1px solid var(--linka); background: var(--mekke); }
+.kl-radek { grid-template-columns: minmax(0,1fr) 160px 140px 104px 92px 96px; }
+.kl-hlava { display: grid; grid-template-columns: minmax(0,1fr) 160px 140px 104px 92px 96px; gap: 12px; padding: 8px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--sede); border-bottom: 1px solid var(--linka); background: var(--mekke); }
 .kl-hlava .vpravo, .kl-castka { text-align: right; }
 
 .pb-radek { grid-template-columns: minmax(0,1fr) 250px 130px 110px; }
@@ -341,7 +341,7 @@ html.tmavy .vk-chybi { background: #3a1f1c; color: #ff9b90; }
 	body > *:not(#tisk) { display: none !important; }
 	#tisk { display: block !important; }
 }
-.raditko { display: inline-flex; align-items: center; gap: 2px; cursor: pointer; }
+.raditko { display: inline-flex; align-items: center; gap: 2px; cursor: pointer; white-space: nowrap; min-width: 0; }
 .raditko.vpravo { justify-content: flex-end; }
 .raditko:hover { color: var(--text); }
 .raditko .ms { font-size: 16px; width: 16px; height: 16px; opacity: 0; transition: opacity .15s; }
@@ -1182,7 +1182,7 @@ html.tmavy .oko i { background: #fff; }
 			return '<span class="raditko' + (vpravo ? ' vpravo' : '') + (akt ? ' aktivni' : '') + '" data-razeni="' + klic + '">' + text +
 				'<span class="ms">' + (akt ? (K.smer < 0 ? '&#xe5cf;' : '&#xe5ce;') : '&#xe5cf;') + '</span></span>';
 		};
-		var hlava = '<div class="kl-hlava">' + sl('nazev', 'Klient') + sl('aktivita', 'Naposledy') + sl('obrat', 'Letos bez DPH', 1) + sl('trackovano', 'Natrackováno', 1) + sl('efektivita', 'Efektivita', 1) + sl('projekty', 'Projekty', 1) + '</div>';
+		var hlava = '<div class="kl-hlava">' + sl('nazev', 'Klient') + sl('aktivita', 'Naposledy') + sl('obrat', 'Letos bez DPH', 1) + sl('trackovano', 'Odpracováno', 1) + sl('efektivita', 'Efektivita', 1) + sl('projekty', 'Projekty', 1) + '</div>';
 		$('klSeznam').innerHTML = vyber.length ? hlava + vyber.map(function (k) {
 			var a = k.aktivita;
 			var akt = a ? '<div class="aktivita" title="' + esc(a.text) + ' · ' + kratkeDatum(a.d) + '"><span class="ms">' + (a.typ === 'faktura' ? '&#xef6e;' : '&#xe2c8;') + '</span><b>' + predCasem(a.d) + '</b><span class="t">' + esc(a.typ === 'faktura' ? 'faktura' : 'projekt') + '</span></div>' : '<div class="aktivita"><span class="t">—</span></div>';
@@ -1195,7 +1195,7 @@ html.tmavy .oko i { background: #fff; }
 				'<div style="min-width:0"><div class="pr-nazev">' + esc(k.kratky) + znacky + '</div>' +
 				'<div class="pr-kontakt">' + esc([k.name !== k.kratky ? k.name : '', k.ico ? 'IČO ' + k.ico : ''].filter(Boolean).join(' · ') || ' ') + '</div></div>' +
 				akt + castka +
-				'<div class="kl-proj">' + (k.minuty ? '<b>' + hhmm(k.minuty) + '</b> h' : '—') + '</div>' +
+				'<div class="kl-proj">' + (k.minuty ? '<b>' + (k.minuty >= 6000 ? Math.round(k.minuty / 60).toLocaleString('cs-CZ') : hhmm(k.minuty)) + '</b> h' : '—') + '</div>' +
 				'<div class="kl-proj" title="' + (k.bPocet ? 'budget ' + kc(k.bBudget) + ' / natrackováno ' + kc(k.bNaklad) + ' (' + k.bPocet + ' s budgetem)' : 'žádný projekt s budgetem') + '">' +
 				(k.efektivita == null ? '—' : '<b style="color:' + (k.efektivita >= 100 ? 'var(--zelena)' : k.efektivita >= 90 ? '#EA7B2C' : 'var(--cervena)') + '">' + k.efektivita + ' %</b>') + '</div>' +
 				'<div class="kl-proj">' + (k.aktivniProjekty ? '<b>' + k.aktivniProjekty + '</b> aktivní' : k.projektu ? k.projektu + ' celkem' : '—') + '</div></div>';
