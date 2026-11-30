@@ -1,9 +1,19 @@
 {
-	"verze": "1.28.0",
+	"verze": "1.28.1",
 	"soubor": "dist/hub.js",
-	"sha256": "c5ffbc7a57114cfa3dfbab513658b463dbdc351d66778ea3daa01a15264a9255",
-	"podpis": "MEUCIGgxJNwXfJvMu4ZEoxvaCEbwBm23qOIh+lEvZ0PZhLd6AiEAlObbwofk9bYDZqeTNrrimwVwd2hjmENoekq4aQwhpNw=",
+	"sha256": "cdd45e32648af7f4668d5fb3545ee0c370659dbc1fbc94f605b8aaf8fce27de1",
+	"podpis": "MEYCIQC7gCbAFBSwU1qjxbRWc8defqi1ckFfmj7yjkQiI8X9oQIhANMIvDUEjvq4ZZGVU8MdOpt9rp8kFG2MW7IgiMIaZbkg",
 	"historie": [
+		{
+			"verze": "1.28.1",
+			"datum": "2026-11-30",
+			"zmeny": [
+				[
+					"opraveno",
+					"Poptávky: u poptávky bez popisu se místo chyby 404 zobrazí „Poptávka nemá popis“"
+				]
+			]
+		},
 		{
 			"verze": "1.28.0",
 			"datum": "2026-11-29",

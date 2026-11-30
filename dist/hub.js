@@ -1456,7 +1456,10 @@ function mavebHub(ctx) {
 	}
 
 	function poptavkaDetail(id) {
-		var d = freelo('GET', '/task/' + id + '/description');
+		// úkol bez popisu vrací Freelo jako 404 – to není chyba, jen prázdný popis
+		var d;
+		try { d = freelo('GET', '/task/' + id + '/description'); }
+		catch (e) { if (/404/.test(String((e && e.message) || e))) return { html: '' }; throw e; }
 		var c = d.content || (d.data && d.data.content) || d.description || '';
 		return { html: String(c) };
 	}
