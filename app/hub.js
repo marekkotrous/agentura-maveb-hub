@@ -2264,6 +2264,9 @@ function mavebHub(ctx) {
 		PRIPOMINKY_CACHE = { cas: Date.now(), vlakna: vlakna };
 		return pripominkyVystup(vlakna);
 	}
+	function stavVlakna(v, dni, u, jeDen) {
+		return v.bezEmailu ? 'bezemailu' : u.ztlumeno[v.conv] ? 'ztlumeno' : v.odpovedel ? 'odpovedel' : v.pocet >= PRIPOMINKY_MAX ? 'mlci' : (dni >= PRIPOMINKY_DNY && jeDen) ? 'dnes' : 'ceka';
+	}
 	function pripominkyVystup(vlakna) {
 		var u = pripominkyUloziste(), dnes = new Date(), dnesIso = isoDen(dnes);
 		var jeDen = dnes.getDay() === 2 || dnes.getDay() === 4;
@@ -2271,7 +2274,7 @@ function mavebHub(ctx) {
 			var dni = Math.floor((dnes - new Date(v.posledni)) / 86400000);
 			var mozno = new Date(new Date(v.posledni).getTime() + PRIPOMINKY_DNY * 86400000);
 			var termin = dalsiUtCt(mozno < dnes ? dnes : mozno);
-			var stav = v.bezEmailu ? 'bezemailu' : u.ztlumeno[v.conv] ? 'ztlumeno' : v.odpovedel ? 'odpovedel' : v.pocet >= PRIPOMINKY_MAX ? 'mlci' : (dni >= PRIPOMINKY_DNY && jeDen) ? 'dnes' : 'ceka';
+			var stav = stavVlakna(v, dni, u, jeDen);
 			var o = JSON.parse(JSON.stringify(v));
 			o.dni = dni; o.stav = stav; o.termin = isoDen(termin); o.dnesJe = dnesIso;
 			o.text = v.bezEmailu ? '' : textPripominky(o);
@@ -2349,8 +2352,22 @@ function mavebHub(ctx) {
 		return { html: m.body.content, obrazky: obrazky, predmet: m.subject };
 	}
 	function pripominkaZtlumit(conv, ano) {
-		var u = pripominkyUloziste(); if (ano) u.ztlumeno[conv] = new Date().toISOString(); else delete u.ztlumeno[conv];
-		pripominkyUloz(u); return true;
+		var u = pripominkyUloziste(); u.ztlumeno = u.ztlumeno || {}; u.notifikovano = u.notifikovano || {};
+		if (ano) u.ztlumeno[conv] = new Date().toISOString(); else delete u.ztlumeno[conv];
+		pripominkyUloz(u);
+		// nový stav vlákna se spočítá hned (bez procházení pošty) a opraví se i uložená mezipaměť sekce
+		var dnes = new Date(), jeDen = dnes.getDay() === 2 || dnes.getDay() === 4, novy = null;
+		var c = ctiPamet('pripominky', {});
+		if (c && c.data && c.data.forEach) {
+			c.data.forEach(function (v) {
+				if (v.conv !== conv) return;
+				v.stav = stavVlakna(v, Math.floor((dnes - new Date(v.posledni)) / 86400000), u, jeDen);
+				novy = v.stav;
+			});
+			if (novy) ulozPamet('pripominky', {}, c.data);
+		}
+		if (!novy) novy = ano ? 'ztlumeno' : null;
+		return { stav: novy };
 	}
 	// notifikace: v úterý a ve čtvrtek upozorní na náhledy, kterým je čas připomenout (každé vlákno jednou za den)
 	function kontrolaPripominek(n) {

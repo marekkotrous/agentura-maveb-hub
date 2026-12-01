@@ -1,9 +1,19 @@
 {
-	"verze": "1.28.2",
+	"verze": "1.28.3",
 	"soubor": "dist/hub.js",
-	"sha256": "53298f66a2836f24febac8d3f8498fabc614e3655807f5b89c40235f50b97666",
-	"podpis": "MEYCIQDqGKunaLPuJ87VCLZOrofScK4vj396tJUPPg26OS2ZkAIhAMcrfPW0V6v0mORr3578gtlri/cVs7u940GZ+m6GdKUD",
+	"sha256": "f79d65d20209bcf600da9097c6e935c6857425d11e7e920644ddf9a61b809f5d",
+	"podpis": "MEQCIFZK1fjzId+KHRPnmVKXDBIsxpgSAJkkuyFITkjtceuMAiAoLhd7rc9Nl05USJp79MLZCjoo09KySbtWBuyTDgKhjg==",
 	"historie": [
+		{
+			"verze": "1.28.3",
+			"datum": "2026-12-01",
+			"zmeny": [
+				[
+					"opraveno",
+					"Připomínky: Nepřipomínat / Znovu připomínat se projeví hned, bez dlouhého přenačítání; případná chyba se zobrazí u tlačítka"
+				]
+			]
+		},
 		{
 			"verze": "1.28.2",
 			"datum": "2026-12-01",

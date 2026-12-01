@@ -1987,7 +1987,14 @@ html.tmavy .oko i { background: #3a3d44; }
 		if ((x = t.closest('[data-vlakno]'))) { var v2 = vlakno(x.getAttribute('data-vlakno')); if (v2 && v2.odkaz) hub('otevri', { url: v2.odkaz }); return; }
 		if ((x = t.closest('[data-ztlumit]'))) {
 			var v3 = vlakno(x.getAttribute('data-ztlumit'));
-			hub('pripominkaZtlumit', { conv: v3.conv, ano: v3.stav !== 'ztlumeno' }).then(function () { PP.otevreny = null; nactiPripominky(false); });
+			if (x.disabled) return;
+			var inf3 = document.querySelector('[data-info="' + CSS.escape(v3.conv) + '"]');
+			x.disabled = true; if (inf3) inf3.textContent = 'Ukládám…';
+			hub('pripominkaZtlumit', { conv: v3.conv, ano: v3.stav !== 'ztlumeno' }).then(function (r) {
+				PP.otevreny = null;
+				if (r && r.stav) { v3.stav = r.stav; vykresliPripominky(); }
+				else nactiPripominky(false);
+			}, function (er) { x.disabled = false; if (inf3) inf3.textContent = 'Nepodařilo se uložit: ' + er.chyba; });
 		}
 	});
 	$('ppObnovit').addEventListener('click', function () { nactiPripominky(true); });
