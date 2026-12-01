@@ -1,9 +1,23 @@
 {
-	"verze": "1.28.1",
+	"verze": "1.28.2",
 	"soubor": "dist/hub.js",
-	"sha256": "cdd45e32648af7f4668d5fb3545ee0c370659dbc1fbc94f605b8aaf8fce27de1",
-	"podpis": "MEYCIQC7gCbAFBSwU1qjxbRWc8defqi1ckFfmj7yjkQiI8X9oQIhANMIvDUEjvq4ZZGVU8MdOpt9rp8kFG2MW7IgiMIaZbkg",
+	"sha256": "53298f66a2836f24febac8d3f8498fabc614e3655807f5b89c40235f50b97666",
+	"podpis": "MEYCIQDqGKunaLPuJ87VCLZOrofScK4vj396tJUPPg26OS2ZkAIhAMcrfPW0V6v0mORr3578gtlri/cVs7u940GZ+m6GdKUD",
 	"historie": [
+		{
+			"verze": "1.28.2",
+			"datum": "2026-12-01",
+			"zmeny": [
+				[
+					"opraveno",
+					"Zavřít z Docku ukončí aplikaci hned (dřív čekalo, dokud se okno nezavřelo jinak)"
+				],
+				[
+					"opraveno",
+					"Při přetížení Freela (chyba 429) aplikace chvilku počká a zkusí to znovu; stejné kontroly po probuzení Macu se spustí jen jednou"
+				]
+			]
+		},
 		{
 			"verze": "1.28.1",
 			"datum": "2026-11-30",

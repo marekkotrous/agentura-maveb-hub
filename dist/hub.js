@@ -133,6 +133,18 @@ function mavebHub(ctx) {
 
 	// víc GET dotazů najednou jedním spuštěním curl (paralelně, až 8 současně) – výrazně rychlejší než jeden po druhém
 	function httpVice(pozadavky) {
+		var vysledky = httpViceJednou(pozadavky);
+		for (var kolo = 0; kolo < 3; kolo++) {
+			var znovu = [];
+			vysledky.forEach(function (v, i) { if (v.kod === 429) znovu.push(i); });
+			if (!znovu.length) break;
+			pockejPo429(vysledky[znovu[0]]);
+			var dalsi = httpViceJednou(znovu.map(function (i) { return pozadavky[i]; }));
+			znovu.forEach(function (i, j) { vysledky[i] = dalsi[j]; });
+		}
+		return vysledky;
+	}
+	function httpViceJednou(pozadavky) {
 		if (!pozadavky.length) return [];
 		var tmp = $.NSTemporaryDirectory().js + 'mvbhubv-' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
 		var esc = function (s) { return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"'); };
@@ -161,8 +173,19 @@ function mavebHub(ctx) {
 
 	/* ── Freelo ── */
 
+	// Freelo při přetížení vrací 429 „Retry after N seconds“ – počkáme a zkusíme znovu
+	function pockejPo429(r) {
+		var m = /Retry after (\d+)/i.exec(JSON.stringify(r.data || '') + ' ' + (r.text || ''));
+		var s = Math.min(5, Math.max(1, m ? parseInt(m[1], 10) : 2));
+		try { sh('/bin/sleep ' + s); } catch (e) { }
+	}
 	function freelo(metoda, cesta, telo) {
-		var r = http(metoda, FREELO + cesta, { user: N.freeloEmail + ':' + klicCti('freelo'), json: telo });
+		var r;
+		for (var pokus = 0; pokus < 4; pokus++) {
+			r = http(metoda, FREELO + cesta, { user: N.freeloEmail + ':' + klicCti('freelo'), json: telo });
+			if (r.kod !== 429) break;
+			pockejPo429(r);
+		}
 		if (r.kod < 200 || r.kod >= 300) {
 			var m = '';
 			if (r.data) {
@@ -950,6 +973,10 @@ function mavebHub(ctx) {
 	var POZADI_VYPNUTO = false;
 	function spustNaPozadi(z, stav) {
 		if (POZADI_VYPNUTO) return false;
+		// stejná akce se stejnými daty už běží (např. několik kontrol po probuzení Macu) – počká se na její výsledek
+		var podpis = z.akce + JSON.stringify(z.data || {});
+		var bezici = (stav.prace || []).filter(function (p) { return p.podpis === podpis; })[0];
+		if (bezici) { bezici.dalsi.push(z.id); return true; }
 		try {
 			var zaklad = $.NSTemporaryDirectory().js + 'eyeshub-' + Date.now() + '-' + z.id;
 			zapis(zaklad + '.vstup.json', JSON.stringify(z.data || {}));
@@ -960,7 +987,7 @@ function mavebHub(ctx) {
 			task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
 			task.launch;
 			stav.prace = stav.prace || [];
-			stav.prace.push({ id: z.id, akce: z.akce, data: z.data || {}, task: task, vstup: zaklad + '.vstup.json', vystup: zaklad + '.vystup.json' });
+			stav.prace.push({ id: z.id, podpis: podpis, dalsi: [], akce: z.akce, data: z.data || {}, task: task, vstup: zaklad + '.vstup.json', vystup: zaklad + '.vystup.json' });
 			if (!stav.casovac) {
 				stav.casovac = $.NSTimer.timerWithTimeIntervalTargetSelectorUserInfoRepeats(0.15, stav.most, 'tik:', $(), true);
 				$.NSRunLoop.currentRunLoop.addTimerForMode(stav.casovac, $.NSRunLoopCommonModes);
@@ -969,6 +996,22 @@ function mavebHub(ctx) {
 		} catch (e) {
 			log('pozadí nešlo spustit (' + z.akce + '): ' + e + ' – běží v popředí');
 			return false;
+		}
+	}
+	// Vlastní smyčka událostí místo modálního okna: v modálním režimu macOS nedoručí požadavky z Docku (Zavřít),
+	// tady se zpracují hned. Když by smyčka selhala, použije se původní modální okno.
+	function smyckaOkna(stav) {
+		var maska = $.NSEventMaskAny;
+		if (typeof maska !== 'number') maska = $.NSAnyEventMask;
+		if (typeof maska !== 'number') maska = 9007199254740991;
+		try {
+			while (!stav.zavreno) {
+				var ev = $.NSApp.nextEventMatchingMaskUntilDateInModeDequeue(maska, $.NSDate.dateWithTimeIntervalSinceNow(0.25), $.NSDefaultRunLoopMode, true);
+				if (ev && !ev.isNil()) $.NSApp.sendEvent(ev);
+			}
+		} catch (e) {
+			log('smyčka okna selhala (' + e + ') – přepínám na modální okno');
+			if (!stav.zavreno) $.NSApp.runModalForWindow(stav.win);
 		}
 	}
 	var OKNO = null;
@@ -1023,7 +1066,10 @@ function mavebHub(ctx) {
 							if (odpoved.ok) ulozPamet(p.akce, p.data, odpoved.data);
 							try { sh('rm -f ' + q(p.vstup) + ' ' + q(p.vystup)); } catch (e) { }
 							if (!stav.zavreno) {
-								try { stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved(' + JSON.stringify(odpoved) + ');1', hotovo); } catch (e) { log('odpověď z pozadí selhala: ' + e); }
+								[p.id].concat(p.dalsi || []).forEach(function (id) {
+									odpoved.id = id;
+									try { stav.web.evaluateJavaScriptCompletionHandler('window.__odpoved(' + JSON.stringify(odpoved) + ');1', hotovo); } catch (e) { log('odpověď z pozadí selhala: ' + e); }
+								});
 							}
 							return false;
 						});
@@ -1169,9 +1215,13 @@ function mavebHub(ctx) {
 		win.makeKeyAndOrderFront(null);
 		rozmistiTlacitka();
 		log('okno otevřeno: ' + titulek + ' (verze ' + ctx.verze + ')');
-		$.NSApp.runModalForWindow(win);
+		smyckaOkna(stav);
 		log('okno zavřeno');
 		win.orderOut(null);
+		// procesy na pozadí po zavření nenecháváme běžet
+		(stav.prace || []).forEach(function (p) { try { if (p.task.isRunning) p.task.terminate; } catch (e) { } try { sh('rm -f ' + q(p.vstup) + ' ' + q(p.vystup)); } catch (e) { } });
+		stav.prace = [];
+		if (stav.casovac) { try { stav.casovac.invalidate; } catch (e) { } stav.casovac = null; }
 		return stav;
 	}
 
