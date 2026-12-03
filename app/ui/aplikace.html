@@ -2531,6 +2531,11 @@ html.tmavy .oko i { background: #3a3d44; }
 		$('mJmeno').textContent = i.jmeno || 'Eyes Hub';
 		$('mAvatar').innerHTML = avatarHtml(i.jmeno || 'E H', i.avatar);
 		TEMA = i.tema || 'auto'; pouzijTema();
+		if (i.spoustecPrestaven) {
+			$('toastText').textContent = 'Aplikace se vylepšila – ukonči ji (⌘Q) a spusť znovu, pak půjde zavírat i z Docku';
+			$('toast').classList.add('vid');
+			clearTimeout(window.__toast); window.__toast = setTimeout(function () { $('toast').classList.remove('vid'); }, 15000);
+		}
 		nastavSbaleni(!!i.menuSbalene);
 		if (i.chybi.length) { ukaz('nastaveni'); nactiNastaveni(); return; }
 		if (!i.msPrihlasen) {

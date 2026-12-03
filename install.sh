@@ -14,7 +14,7 @@ curl -fsSL -H "$H" "$API/app/launcher.js?ref=main" -o "$TMP/launcher.js"
 
 mkdir -p "$HOME/Applications"
 rm -rf "$CIL" "${STARE[@]}"
-osacompile -l JavaScript -o "$CIL" "$TMP/launcher.js"
+osacompile -l JavaScript -s -o "$CIL" "$TMP/launcher.js"
 
 # ikona aplikace (pokud je v repozitáři)
 if curl -fsSL -H "$H" "$API/app/ikona.icns?ref=main" -o "$TMP/ikona.icns" 2>/dev/null; then

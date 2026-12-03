@@ -1,9 +1,23 @@
 {
-	"verze": "1.28.5",
+	"verze": "1.29.0",
 	"soubor": "dist/hub.js",
-	"sha256": "aca4b0a6e30f6e861e5e3b52371a41ae7d742ed1f7a160329589e78332004322",
-	"podpis": "MEUCICgFSgbkqitBR3bdXiZFXWI2LR0K2xhjocLeOec7wNNVAiEA7mKJK3sXqsXW26ac78S0i2XLYeB63DdTq+fRPCSiWQg=",
+	"sha256": "2f229919cc0bdb18ad18a1e44f2eee459551bbc7e48efc3b1362ad9d4021b435",
+	"podpis": "MEUCIFRB0/qWxTTNtn1uzoWqKOXx14Q3DzP+aSo5tngOZpE6AiEAhmxEctx2TX2+phE7f+jDmSNlN/7iKIM706+g7FNdGWI=",
 	"historie": [
+		{
+			"verze": "1.29.0",
+			"datum": "2026-12-03",
+			"zmeny": [
+				[
+					"opraveno",
+					"Nový spouštěč aplikace: Ukončit z Docku a klik na ikonu v Docku fungují, okno se neztrácí (aplikace se přestaví sama, projeví se po dalším spuštění)"
+				],
+				[
+					"opraveno",
+					"V aplikaci i v logu se po aktualizaci ukazuje správné číslo verze"
+				]
+			]
+		},
 		{
 			"verze": "1.28.5",
 			"datum": "2026-12-03",

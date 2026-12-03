@@ -1146,7 +1146,11 @@ function mavebHub(ctx) {
 				},
 				'windowWillClose:': {
 					types: ['void', ['id']],
-					implementation: function () { stav.zavreno = true; $.NSApp.stopModal; }
+					implementation: function () { stav.zavreno = true; $.NSApp.stopModal; if (stav.neblokuje) naplanujDokonceni(); }
+				},
+				'dokonceni:': {
+					types: ['void', ['id']],
+					implementation: function () { dokonci(); }
 				}
 			}
 		});
@@ -1159,7 +1163,30 @@ function mavebHub(ctx) {
 			stav.zavreno = true;
 			$.NSApp.stopModal;
 			try { stav.win.orderOut(null); } catch (e) { }
+			if (stav.neblokuje) naplanujDokonceni();
 		}
+		// úklid po zavření okna; u nového spouštěče (stále běžící applet) pak aplikaci ukončí, nebo po aktualizaci otevře znovu
+		function naplanujDokonceni() {
+			if (stav.dokonceniNaplanovano) return;
+			stav.dokonceniNaplanovano = true;
+			var t = $.NSTimer.timerWithTimeIntervalTargetSelectorUserInfoRepeats(0.05, stav.most, 'dokonceni:', $(), false);
+			$.NSRunLoop.currentRunLoop.addTimerForMode(t, $.NSRunLoopCommonModes);
+		}
+		function dokonci() {
+			if (stav.hotovo) return;
+			stav.hotovo = true;
+			log('okno zavřeno');
+			try { stav.win.orderOut(null); } catch (e) { }
+			// procesy na pozadí po zavření nenecháváme běžet
+			(stav.prace || []).forEach(function (p) { try { if (p.task.isRunning) p.task.terminate; } catch (e) { } try { sh('rm -f ' + q(p.vstup) + ' ' + q(p.vystup)); } catch (e) { } });
+			stav.prace = [];
+			if (stav.casovac) { try { stav.casovac.invalidate; } catch (e) { } stav.casovac = null; }
+			if (!stav.neblokuje) return;
+			try { $.NSNotificationCenter.defaultCenter.removeObserver(stav.most); } catch (e) { }
+			if (stav.restart && ctx.restart) { if (stav.pojistka) { try { stav.pojistka.invalidate; } catch (e) { } } ctx.restart(); }
+			else if (ctx.konec) ctx.konec();
+		}
+		stav.zobraz = function () { zobrazOkno(); };
 		function zobrazOkno() {
 			if (stav.zavreno || !stav.win) return;
 			try {
@@ -1272,7 +1299,9 @@ function mavebHub(ctx) {
 		$.NSApp.activateIgnoringOtherApps(true);
 		win.makeKeyAndOrderFront(null);
 		rozmistiTlacitka();
-		log('okno otevřeno: ' + titulek + ' (verze ' + ctx.verze + ')');
+		log('okno otevřeno: ' + titulek + ' (verze ' + verze() + (ctx.stayOpen ? ', spouštěč ' + ctx.spoustec : '') + ')');
+		// nový spouštěč: okno běží v běžné smyčce aplikace, funkce se hned vrátí
+		if (ctx.stayOpen) { stav.neblokuje = true; return stav; }
 		// Aplikace běží uvnitř vyřizování úvodní systémové zprávy „otevři se“ a do jejího dokončení macOS další zprávy
 		// (Ukončit z Docku, klik na ikonu) jen řadí do fronty. Odložením úvodní zprávy se fronta uvolní.
 		try {
@@ -1281,12 +1310,7 @@ function mavebHub(ctx) {
 			log(prazdne ? 'systémové zprávy: není co uvolňovat' : 'systémové zprávy uvolněny (Dock)');
 		} catch (e) { log('uvolnění systémových zpráv selhalo: ' + e); }
 		smyckaOkna(stav);
-		log('okno zavřeno');
-		win.orderOut(null);
-		// procesy na pozadí po zavření nenecháváme běžet
-		(stav.prace || []).forEach(function (p) { try { if (p.task.isRunning) p.task.terminate; } catch (e) { } try { sh('rm -f ' + q(p.vstup) + ' ' + q(p.vystup)); } catch (e) { } });
-		stav.prace = [];
-		if (stav.casovac) { try { stav.casovac.invalidate; } catch (e) { } stav.casovac = null; }
+		dokonci();
 		return stav;
 	}
 
@@ -2819,7 +2843,7 @@ function mavebHub(ctx) {
 			if (!jmeno && N.freeloEmail && klicCti('freelo')) {
 				try { var ja = freelo('GET', '/users/me'); jmeno = (ja.user && ja.user.fullname) || ''; N.jmeno = jmeno; MOJE_ID = ja.user && ja.user.id; ulozNastaveni(); } catch (e) { }
 			}
-			return { verze: verze(), email: N.freeloEmail || '', jmeno: jmeno, avatar: avatarUrl(jmeno), chybi: chybi(), msPrihlasen: msPrihlasen(), tema: N.tema || 'auto', menuSbalene: !!N.menuSbalene };
+			return { verze: verze(), email: N.freeloEmail || '', jmeno: jmeno, avatar: avatarUrl(jmeno), chybi: chybi(), msPrihlasen: msPrihlasen(), tema: N.tema || 'auto', menuSbalene: !!N.menuSbalene, spoustecPrestaven: SPOUSTEC_PRESTAVEN };
 		}
 		if (akce === 'volby') {
 			if (d.tema !== undefined) N.tema = d.tema;
@@ -2863,6 +2887,39 @@ function mavebHub(ctx) {
 		} catch (e) { log('ikona: ' + e); }
 	}
 
+	/* ── Přestavba spouštěče ──
+	   Starý spouštěč (applet, který čeká, dokud okno běží) drží systémové požadavky ve frontě – Ukončit z Docku
+	   a klik na ikonu nefungují. Nový spouštěč je „stále běžící“ applet; aplikace si ho sama přeloží a vymění
+	   (starý se zálohuje do DIR/zaloha-spoustece.app, při chybě se vrátí). Projeví se po dalším spuštění. */
+	var SPOUSTEC_JS = /*TXT:launcher.js*/ null;
+	var SPOUSTEC_PRESTAVEN = false;
+	function prestavSpoustec() {
+		if (ctx.stayOpen || ctx.worker || !SPOUSTEC_JS) return false;
+		var appCesta = $.NSBundle.mainBundle.bundlePath.js;
+		if (!/\.app$/.test(appCesta)) return false;
+		try { sh('test -f ' + q(appCesta + '/Contents/Resources/Scripts/main.scpt')); } catch (e) { log('spouštěč: není applet (' + appCesta + ')'); return false; }
+		var znacka = DIR + '/spoustec-pokusy.txt', pokusy = parseInt(cti(znacka) || '0', 10) || 0;
+		if (pokusy >= 3) return false;
+		zapis(znacka, String(pokusy + 1));
+		var tmp = String(sh('/usr/bin/mktemp -d')).trim(), nova = tmp + '/' + appCesta.split('/').pop(), zaloha = DIR + '/zaloha-spoustece.app';
+		try {
+			zapis(tmp + '/launcher.js', SPOUSTEC_JS);
+			sh('/usr/bin/osacompile -l JavaScript -s -o ' + q(nova) + ' ' + q(tmp + '/launcher.js'));
+			try { sh('cp -f ' + q(appCesta + '/Contents/Resources/applet.icns') + ' ' + q(nova + '/Contents/Resources/applet.icns')); } catch (e) { }
+			sh('rm -rf ' + q(zaloha) + ' && mv ' + q(appCesta) + ' ' + q(zaloha));
+			try { sh('mv ' + q(nova) + ' ' + q(appCesta) + ' && touch ' + q(appCesta)); }
+			catch (e) { sh('rm -rf ' + q(appCesta) + '; mv ' + q(zaloha) + ' ' + q(appCesta)); throw e; }
+			N.ikonaVerze = 0; ulozNastaveni(); nastavIkonu();
+			sh('rm -f ' + q(znacka));
+			log('spouštěč přestavěn na stále běžící applet – projeví se po dalším spuštění');
+			SPOUSTEC_PRESTAVEN = true;
+			return true;
+		} catch (e) {
+			log('přestavba spouštěče selhala: ' + ((e && e.message) || e));
+			return false;
+		} finally { try { sh('rm -rf ' + q(tmp)); } catch (e) { } }
+	}
+
 	/* ── Spuštění ── */
 
 	if (!N.excel) N.excel = VYCHOZI_EXCEL;
@@ -2879,6 +2936,8 @@ function mavebHub(ctx) {
 	ObjC.import('AppKit');
 	nastavIkonu();
 	if (!UI_APLIKACE) throw new Error('Chybí rozhraní aplikace. Spusť aplikaci znovu, stáhne se aktualizace.');
+	prestavSpoustec();
 	var vysledek = okno(UI_APLIKACE, NAZEV, 1240, 840, obsluhaAplikace);
+	if (ctx.stayOpen) return vysledek;
 	return vysledek && vysledek.restart ? 'restart' : undefined;
 }

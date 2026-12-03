@@ -3,6 +3,7 @@
 // Samotnou aplikaci (hub.js) stahuje z GitHubu a sám ji aktualizuje.
 
 ObjC.import('Foundation');
+ObjC.import('AppKit');
 
 var app = Application.currentApplication();
 app.includeStandardAdditions = true;
@@ -90,36 +91,52 @@ function centrum(lokal, vzdal, jenKdyzJeNova) {
 	return false;
 }
 
+// Spouštěč verze 2: „stále běžící“ applet. Skript jen otevře okno a skončí, aplikace pak běží jako běžná
+// macOS aplikace – Ukončit z Docku, klik na ikonu i ⌘Q vyřizuje systém sám (dřív je applet držel ve frontě).
+var SPOUSTEC = 2;
+var HUB_ZIVY = null; // drží okno a jeho objekty naživu
+
+function spustHub(lokal) {
+	lokal = lokal || json(DIR + '/manifest.json') || { verze: '?' };
+	var kod = cti(DIR + '/hub.js');
+	var hub = eval('(function(){\n' + kod + '\nreturn mavebHub;\n})()');
+	HUB_ZIVY = hub({
+		app: app,
+		verze: lokal.verze,
+		dir: DIR,
+		stayOpen: true,
+		spoustec: SPOUSTEC,
+		restart: function () { HUB_ZIVY = null; spustHub(null); },
+		konec: function () { ObjC.import('AppKit'); $.NSApp.terminate(null); },
+		centrum: function () {
+			var v = vzdalenyManifest();
+			var nova = centrum(lokal, v, false);
+			if (nova) lokal = v;
+			return nova;
+		}
+	});
+}
+
 function run() {
 	try {
 		sh('mkdir -p ' + q(DIR));
 		// Aktualizace řeší Centrum aktualizací uvnitř aplikace; spouštěč jen poprvé stáhne aplikaci.
 		var lokal = json(DIR + '/manifest.json');
-		var vzdal = null;
 		if (!lokal || !cti(DIR + '/hub.js')) {
-			vzdal = vzdalenyManifest();
+			var vzdal = vzdalenyManifest();
 			if (!vzdal) throw new Error('Nepodařilo se stáhnout aplikaci. Zkontroluj připojení k internetu a zkus to znovu.');
 			nainstaluj(vzdal);
 			lokal = vzdal;
 		}
-		for (var i = 0; i < 5; i++) {
-			var kod = cti(DIR + '/hub.js');
-			var hub = eval('(function(){\n' + kod + '\nreturn mavebHub;\n})()');
-			var vysledek = hub({
-				app: app,
-				verze: lokal.verze,
-				dir: DIR,
-				centrum: function () {
-					var v = vzdalenyManifest();
-					var nova = centrum(lokal, v, false);
-					if (nova) lokal = v;
-					return nova;
-				}
-			});
-			if (vysledek !== 'restart') return;
-		}
+		spustHub(lokal);
 	} catch (e) {
-		if (e && e.errorNumber === -128) return;
+		if (e && e.errorNumber === -128) { ObjC.import('AppKit'); $.NSApp.terminate(null); return; }
 		app.displayAlert(NAZEV, { message: String((e && e.message) || e), as: 'critical' });
+		ObjC.import('AppKit'); $.NSApp.terminate(null);
 	}
+}
+
+// klik na ikonu v Docku, když aplikace už běží
+function reopen() {
+	try { if (HUB_ZIVY && HUB_ZIVY.zobraz) HUB_ZIVY.zobraz(); } catch (e) { }
 }
