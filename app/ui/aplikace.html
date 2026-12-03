@@ -250,6 +250,22 @@ html.tmavy .pp-stav.dnes { background: #3a2a1c; color: #ffb27a; } html.tmavy .pp
 .tk-radky .r b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .tk-radky .r span:first-child { white-space: nowrap; }
 .tk-radky .r b.zle { color: var(--cervena); }
+.tk-radky .tm-bezpozn { cursor: pointer; }
+.tk-radky .tm-bezpozn:hover span:first-child { color: var(--text); }
+.tm-sipka { font-size: 16px; vertical-align: -3px; }
+.tm-bp-seznam { margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.tm-bp { border: 1px solid var(--linka); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; }
+.tm-bp-hlava { display: flex; justify-content: space-between; gap: 8px; }
+.tm-bp-hlava span { color: var(--sede); white-space: nowrap; }
+.tm-bp-ukol { margin: 3px 0 7px; }
+.tm-bp-ukol a { color: var(--sede); text-decoration: none; }
+.tm-bp-ukol a:hover { color: var(--text); text-decoration: underline; }
+.tm-bp-pole { display: flex; gap: 6px; }
+.tm-bp-pole input { flex: 1; min-width: 0; font: 13px inherit; font-family: inherit; padding: 6px 9px; border: 1px solid var(--linka); border-radius: 8px; background: var(--pole); color: var(--text); }
+.tm-bp-pole input:focus { outline: 2px solid var(--hl-bg); outline-offset: -1px; }
+.tm-bp-pole .tlacitko { padding: 6px 12px; font-size: 12.5px; }
+.tm-bp-info { color: var(--sede); font-size: 12px; margin-top: 4px; }
+.tm-bp-info:empty { display: none; }
 .tk-proj { font-size: 12px; margin-top: 8px; }
 .tk-proj .p { display: flex; gap: 8px; padding: 3px 0; }
 .tk-proj .p span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1785,18 +1801,47 @@ html.tmavy .oko i { background: #3a3d44; }
 			'<div class="karta"><label class="popis">Projekty v měsíci</label><table class="tabulka" id="tmProjekty">' + (l.projekty.map(proj).join('') || '<tr><td class="pr" style="text-align:left">Žádné záznamy.</td></tr>') + '</table></div>' +
 			'<div class="karta"><label class="popis">Náklady a marže</label><div class="tk-radky">' + naklady + '</div>' +
 			'<label class="popis" style="margin-top:16px">Přehled</label><div class="tk-radky">' +
-			radek('Záznamy bez poznámky', l.bezPoznamky, l.bezPoznamky > 0) + radek('Dokončené projekty Grafiky', l.dokoncene) + radek('Přetažené budgety', l.pretazene.length, l.pretazene.length > 0) +
+			(l.bezPoznamky > 0 && l.bezPozn
+				? '<div class="r tm-bezpozn" id="tmBezPozn"><span>Záznamy bez poznámky <span class="ms tm-sipka">' + (TM.bezPoznOtev ? '&#xe5ce;' : '&#xe5cf;') + '</span></span><b class="zle">' + l.bezPoznamky + '</b></div>' +
+					(TM.bezPoznOtev ? '<div class="tm-bp-seznam">' + l.bezPozn.map(function (z) {
+						var d = new Date(z.od), k = new Date(d.getTime() + z.min * 60000);
+						return '<div class="tm-bp" data-bp="' + z.id + '"><div class="tm-bp-hlava"><b>' + DNY_TYDNE[d.getDay()] + ' ' + kratkeDatum(denIso(d)) + ' · ' + casText(d) + '–' + casText(k) + '</b><span>' + hodinyText(z.min) + '</span></div>' +
+							'<div class="tm-bp-ukol"><a href="#" data-bp-ukol="' + (z.ukolId || '') + '" data-bp-proj="' + (z.projektId || '') + '">' + esc((z.klient ? z.klient + ' – ' : '') + z.projekt) + (z.ukol ? ' · ' + esc(z.ukol) : '') + '</a></div>' +
+							'<div class="tm-bp-pole"><input type="text" placeholder="Co se dělalo…" data-bp-text="' + z.id + '"><button class="tlacitko" data-bp-ulozit="' + z.id + '">Uložit do Freela</button></div><div class="tm-bp-info" data-bp-info="' + z.id + '"></div></div>';
+					}).join('') + '</div>' : '')
+				: radek('Záznamy bez poznámky', l.bezPoznamky, l.bezPoznamky > 0)) +
+			radek('Dokončené projekty Grafiky', l.dokoncene) + radek('Přetažené budgety', l.pretazene.length, l.pretazene.length > 0) +
 			'</div>' +
 			(l.pretazene.length ? '<table class="tabulka" style="margin-top:6px">' + l.pretazene.map(function (p) { return '<tr class="klik" data-freelo="' + p.id + '"><td>' + esc(p.klient + ' – ' + p.nazev) + '</td><td class="vpravo" style="color:var(--cervena);font-weight:600">' + p.cerpani + ' %</td></tr>'; }).join('') + '</table>' : '') +
 			'</div></div>';
 		window.scrollTo(0, 0);
 	}
 	$('tmKarty').addEventListener('click', function (e) {
-		if (e.target.closest('#tmZpet')) { TM.osoba = null; vykresliTymSekci(); return; }
+		if (e.target.closest('#tmZpet')) { TM.osoba = null; TM.bezPoznOtev = false; vykresliTymSekci(); return; }
+		if (e.target.closest('#tmBezPozn')) { TM.bezPoznOtev = !TM.bezPoznOtev; var sy = window.scrollY; vykresliTymSekci(); window.scrollTo(0, sy); return; }
+		var bu = e.target.closest('[data-bp-ukol]');
+		if (bu) { e.preventDefault(); var ui = bu.getAttribute('data-bp-ukol'); hub('otevri', { url: ui ? 'https://app.freelo.io/task/' + ui : 'https://app.freelo.io/project/' + bu.getAttribute('data-bp-proj') }); return; }
+		var bs = e.target.closest('[data-bp-ulozit]');
+		if (bs) { ulozBezPozn(bs.getAttribute('data-bp-ulozit')); return; }
 		var f = e.target.closest('[data-freelo]'); if (f) { hub('otevri', { url: 'https://app.freelo.io/project/' + f.getAttribute('data-freelo') }); return; }
 		var o = e.target.closest('[data-osoba]'); if (o) { TM.osoba = Number(o.getAttribute('data-osoba')); vykresliTymSekci(); }
 	});
 
+	function ulozBezPozn(id) {
+		var vstup = document.querySelector('[data-bp-text="' + id + '"]'), inf = document.querySelector('[data-bp-info="' + id + '"]'), tl = document.querySelector('[data-bp-ulozit="' + id + '"]');
+		var text = vstup ? vstup.value.trim() : '';
+		if (!text) { if (inf) inf.textContent = 'Napiš poznámku.'; if (vstup) vstup.focus(); return; }
+		tl.disabled = true; vstup.disabled = true; if (inf) inf.textContent = 'Ukládám do Freela…';
+		hub('vykazPoznamka', { id: Number(id), pozn: text }).then(function () {
+			var l = TM.data && TM.data.lide.filter(function (x) { return x.id === TM.osoba; })[0];
+			if (l) { l.bezPozn = l.bezPozn.filter(function (z) { return String(z.id) !== String(id); }); l.bezPoznamky = Math.max(0, l.bezPoznamky - 1); }
+			var sy = window.scrollY; vykresliTymSekci(); window.scrollTo(0, sy);
+		}, function (er) { tl.disabled = false; vstup.disabled = false; if (inf) inf.textContent = 'Nepodařilo se uložit: ' + er.chyba; });
+	}
+	$('tmKarty').addEventListener('keydown', function (e) {
+		if (e.key !== 'Enter') return;
+		var v = e.target.closest('[data-bp-text]'); if (v) { e.preventDefault(); ulozBezPozn(v.getAttribute('data-bp-text')); }
+	});
 	$('tmPred').addEventListener('click', function () { TM.mesic--; if (TM.mesic < 0) { TM.mesic = 11; TM.rok--; } nactiTym(); });
 	$('tmDalsi').addEventListener('click', function () { TM.mesic++; if (TM.mesic > 11) { TM.mesic = 0; TM.rok++; } nactiTym(); });
 	$('mTym').addEventListener('click', function () { ukaz('tym'); TM.osoba = null; if (TM.data) vykresliTymSekci(); sekce('tym', function () { nactiTym(); }); });

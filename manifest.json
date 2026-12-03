@@ -1,9 +1,27 @@
 {
-	"verze": "1.28.3",
+	"verze": "1.28.4",
 	"soubor": "dist/hub.js",
-	"sha256": "f79d65d20209bcf600da9097c6e935c6857425d11e7e920644ddf9a61b809f5d",
-	"podpis": "MEQCIFZK1fjzId+KHRPnmVKXDBIsxpgSAJkkuyFITkjtceuMAiAoLhd7rc9Nl05USJp79MLZCjoo09KySbtWBuyTDgKhjg==",
+	"sha256": "2f6dea9fe343a7632d53d2c743593202a0045a0a6f1b6d56a31e1385721fc4ef",
+	"podpis": "MEQCIF9/BHL7vLt3YpGd5236zLSI8EgdWi/F7KwNjrE1d7rIAiAs1FJg7XZd+xIu7M+v4AWp596U3wyvlADobVuJK/2NhA==",
 	"historie": [
+		{
+			"verze": "1.28.4",
+			"datum": "2026-12-03",
+			"zmeny": [
+				[
+					"pridano",
+					"Tým: v kartě člověka jde rozkliknout Záznamy bez poznámky a poznámku doplnit rovnou do Freela"
+				],
+				[
+					"opraveno",
+					"Okno se samo obnoví, když ho systém po dlouhé nečinnosti přestane vykreslovat; Ukončit (⌘Q) funguje i bez viditelného okna"
+				],
+				[
+					"pridano",
+					"Menu Okno → Zobrazit Eyes Hub (⌘0); klik na ikonu v Docku vrátí okno na aktuální plochu"
+				]
+			]
+		},
 		{
 			"verze": "1.28.3",
 			"datum": "2026-12-01",

@@ -910,12 +910,14 @@ function mavebHub(ctx) {
 
 	/* ── Okno aplikace (WebKit) ── */
 
-	function hlavniMenu() {
+	function hlavniMenu(most) {
 		var hlavni = $.NSMenu.alloc.init;
 		var aplikace = $.NSMenuItem.alloc.init;
 		hlavni.addItem(aplikace);
 		var am = $.NSMenu.alloc.init;
-		am.addItemWithTitleActionKeyEquivalent('Ukončit ' + NAZEV, 'performClose:', 'q');
+		// Ukončit míří přímo na aplikaci (ne na okno), takže funguje i bez viditelného okna
+		var konec = am.addItemWithTitleActionKeyEquivalent('Ukončit ' + NAZEV, most ? 'ukoncitAplikaci:' : 'performClose:', 'q');
+		if (most) konec.target = most;
 		aplikace.submenu = am;
 		var upravy = $.NSMenuItem.alloc.init;
 		hlavni.addItem(upravy);
@@ -923,6 +925,16 @@ function mavebHub(ctx) {
 		[['Zpět', 'undo:', 'z'], ['Vyjmout', 'cut:', 'x'], ['Kopírovat', 'copy:', 'c'], ['Vložit', 'paste:', 'v'], ['Vybrat vše', 'selectAll:', 'a']]
 			.forEach(function (i) { um.addItemWithTitleActionKeyEquivalent(i[0], i[1], i[2]); });
 		upravy.submenu = um;
+		if (most) {
+			var okna = $.NSMenuItem.alloc.init;
+			hlavni.addItem(okna);
+			var om = $.NSMenu.alloc.initWithTitle('Okno');
+			var zobraz = om.addItemWithTitleActionKeyEquivalent('Zobrazit ' + NAZEV, 'zobrazOkno:', '0');
+			zobraz.target = most;
+			om.addItemWithTitleActionKeyEquivalent('Minimalizovat', 'performMiniaturize:', 'm');
+			okna.submenu = om;
+			$.NSApp.windowsMenu = om;
+		}
 		$.NSApp.mainMenu = hlavni;
 	}
 
@@ -1025,7 +1037,7 @@ function mavebHub(ctx) {
 		ObjC.registerSubclass({
 			name: trida,
 			superclass: 'NSObject',
-			protocols: ['WKScriptMessageHandler', 'NSWindowDelegate'],
+			protocols: ['WKScriptMessageHandler', 'NSWindowDelegate', 'WKNavigationDelegate'],
 			methods: {
 				'userContentController:didReceiveScriptMessage:': {
 					types: ['void', ['id', 'id']],
@@ -1079,7 +1091,27 @@ function mavebHub(ctx) {
 				// klik na ikonu v Docku nebo přepnutí do aplikace: okno vždy dopředu
 				'handleReopen:withReply:': {
 					types: ['void', ['id', 'id']],
-					implementation: function () { if (!stav.zavreno) { $.NSApp.activateIgnoringOtherApps(true); stav.win.makeKeyAndOrderFront(null); } }
+					implementation: function () { zobrazOkno(); }
+				},
+				'zobrazOkno:': {
+					types: ['void', ['id']],
+					implementation: function () { zobrazOkno(); }
+				},
+				'ukoncitAplikaci:': {
+					types: ['void', ['id']],
+					implementation: function () { log('ukončení z menu'); ukoncit(); }
+				},
+				'tvrdeUkonceni:': {
+					types: ['void', ['id']],
+					implementation: function () { log('aplikace se sama neukončila – ukončuji natvrdo'); ObjC.import('stdlib'); $.exit(0); }
+				},
+				// systém ukončil proces, který vykresluje obsah okna (paměť, dlouhý spánek) – okno se načte znovu
+				'webViewWebContentProcessDidTerminate:': {
+					types: ['void', ['id']],
+					implementation: function () {
+						log('obsah okna spadl – načítám znovu');
+						try { stav.web.loadHTMLStringBaseURL(stav.html, $()); } catch (e) { log('znovunačtení okna: ' + e); }
+					}
 				},
 				'aplikaceAktivni:': {
 					types: ['void', ['id']],
@@ -1089,9 +1121,7 @@ function mavebHub(ctx) {
 					types: ['void', ['id', 'id']],
 					implementation: function () {
 						log('ukončení z Docku / ⌘Q');
-						stav.zavreno = true;
-						$.NSApp.stopModal;
-						try { stav.win.orderOut(null); } catch (e) { }
+						ukoncit();
 					}
 				},
 				'windowWillEnterFullScreen:': {
@@ -1120,6 +1150,33 @@ function mavebHub(ctx) {
 				}
 			}
 		});
+		function ukoncit() {
+			if (!stav.pojistka) {
+				// pojistka: kdyby se aplikace do 5 s neukončila (např. visí v dialogu), skončí natvrdo
+				stav.pojistka = $.NSTimer.timerWithTimeIntervalTargetSelectorUserInfoRepeats(5, stav.most, 'tvrdeUkonceni:', $(), false);
+				$.NSRunLoop.currentRunLoop.addTimerForMode(stav.pojistka, $.NSRunLoopCommonModes);
+			}
+			stav.zavreno = true;
+			$.NSApp.stopModal;
+			try { stav.win.orderOut(null); } catch (e) { }
+		}
+		function zobrazOkno() {
+			if (stav.zavreno || !stav.win) return;
+			try {
+				var w = stav.win;
+				if (w.isMiniaturized) w.deminiaturize(null);
+				// okno mimo všechny obrazovky (odpojený monitor apod.) → zpět na střed
+				var f = w.frame, vidi = false, obr = $.NSScreen.screens;
+				for (var i = 0; i < obr.count; i++) {
+					var v = obr.objectAtIndex(i).visibleFrame;
+					if (f.origin.x < v.origin.x + v.size.width - 60 && f.origin.x + f.size.width > v.origin.x + 60 &&
+						f.origin.y < v.origin.y + v.size.height - 30 && f.origin.y + f.size.height > v.origin.y + 30) { vidi = true; break; }
+				}
+				if (!vidi) w.center;
+				$.NSApp.activateIgnoringOtherApps(true);
+				w.makeKeyAndOrderFront(null);
+			} catch (e) { log('zobrazení okna: ' + e); }
+		}
 		var most = $[trida].alloc.init;
 		stav.most = most;
 		var cfg = $.WKWebViewConfiguration.alloc.init;
@@ -1164,13 +1221,14 @@ function mavebHub(ctx) {
 		}
 		stav.win = win;
 		pridejListu();
-		win.collectionBehavior = 128; // podpora režimu celé obrazovky
+		win.collectionBehavior = 128 | 2; // celá obrazovka + okno přejde na aktuální plochu
 		win.setFrameAutosaveName('EyesHubOkno');
 		win.releasedWhenClosed = false;
 		win.minSize = $.NSMakeSize(980, 660);
 		win.delegate = most;
 		var web = $.WKWebView.alloc.initWithFrameConfiguration(ramec, cfg);
 		web.autoresizingMask = 2 | 16;
+		web.navigationDelegate = most;
 		// kontejner: webview + průhledný pruh nahoře (52 px), za který jde okno táhnout a dvojklikem maximalizovat
 		var obal = $.NSView.alloc.initWithFrame(ramec);
 		obal.autoresizesSubviews = true;
@@ -1203,7 +1261,7 @@ function mavebHub(ctx) {
 		stav.web = web;
 		stav.most = most;
 		OKNO = stav;
-		hlavniMenu();
+		hlavniMenu(most);
 		try {
 			$.NSAppleEventManager.sharedAppleEventManager.setEventHandlerAndSelectorForEventClassAndEventID(most, 'handleQuit:withReply:', 0x61657674, 0x71756974);
 			$.NSAppleEventManager.sharedAppleEventManager.setEventHandlerAndSelectorForEventClassAndEventID(most, 'handleReopen:withReply:', 0x61657674, 0x72617070);
@@ -2444,7 +2502,7 @@ function mavebHub(ctx) {
 		var projektyInfo = {};
 		try { projektyFreeloCache(false).forEach(function (p) { projektyInfo[p.id] = p; }); } catch (e) { }
 		var lide = {};
-		ids.forEach(function (i) { lide[i] = { id: i, jmeno: '', celkem: 0, fakt: 0, interni: 0, ostatni: 0, bezPoznamky: 0, dny: {}, projekty: {} }; });
+		ids.forEach(function (i) { lide[i] = { id: i, jmeno: '', celkem: 0, fakt: 0, interni: 0, ostatni: 0, bezPoznamky: 0, bezPozn: [], dny: {}, projekty: {} }; });
 		if (od <= dnes) zaznamyTymu(ids, od, doD).forEach(function (z) {
 			var w = z.worker || z.author || {}, c = lide[w.id];
 			if (!c) return;
@@ -2456,7 +2514,12 @@ function mavebHub(ctx) {
 			if (stitky.indexOf(STITEK_PROJEKTU) >= 0) c.fakt += min;
 			else if (/^mavebáci/i.test(String(p.name || ''))) c.interni += min;
 			else c.ostatni += min;
-			if (!String(z.note || '').trim()) c.bezPoznamky++;
+			if (!String(z.note || '').trim()) {
+				c.bezPoznamky++;
+				var cp = String(p.name || '').split(' / ');
+				c.bezPozn.push({ id: z.id, od: z.date_reported, min: min, ukol: (z.task && z.task.name) || '', ukolId: (z.task && z.task.id) || 0,
+					projekt: cp.length > 1 ? cp[1] : (p.name || ''), klient: cp.length > 1 ? cp[0] : '', projektId: p.id || 0 });
+			}
 			var pr = c.projekty[p.id] || (c.projekty[p.id] = { id: p.id, name: p.name || '', min: 0, grafika: stitky.indexOf(STITEK_PROJEKTU) >= 0 });
 			pr.min += min;
 		});
@@ -2505,7 +2568,7 @@ function mavebHub(ctx) {
 					dny: c.dny,
 					hodnotaFakt: Math.round(c.fakt * sazbaMin), hodnotaCelkem: Math.round(c.celkem * sazbaMin),
 					id: i, jmeno: c.jmeno, ja: i === ja, avatar: avatarUrl(c.jmeno), celkem: c.celkem, fakt: c.fakt, interni: c.interni, ostatni: c.ostatni,
-					bezPoznamky: c.bezPoznamky, dnySTrackem: Object.keys(c.dny).length,
+					bezPoznamky: c.bezPoznamky, bezPozn: c.bezPozn.sort(function (a, b) { return a.od < b.od ? -1 : 1; }), dnySTrackem: Object.keys(c.dny).length,
 					dnyBez: seznamDnu.filter(function (den) { return !c.dny[den]; }),
 					projekty: projekty,
 					pretazene: projekty.filter(function (p) { return p.grafika && p.cerpani !== null && p.cerpani > 100; }),
