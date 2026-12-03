@@ -1,9 +1,19 @@
 {
-	"verze": "1.29.0",
+	"verze": "1.29.1",
 	"soubor": "dist/hub.js",
-	"sha256": "2f229919cc0bdb18ad18a1e44f2eee459551bbc7e48efc3b1362ad9d4021b435",
-	"podpis": "MEUCIFRB0/qWxTTNtn1uzoWqKOXx14Q3DzP+aSo5tngOZpE6AiEAhmxEctx2TX2+phE7f+jDmSNlN/7iKIM706+g7FNdGWI=",
+	"sha256": "156ad1149cb9f55641f091576038fd9b18ecb7a89104187c25eedd428988b01b",
+	"podpis": "MEUCIDunwxyUNfGK8gaLjhcCdpMno3j5xBhfH+0teGp9GljaAiEA1KOSVf1yZFxEJnCXpNFOdOYss80BL0QQwAgGKHPVz04=",
 	"historie": [
+		{
+			"verze": "1.29.1",
+			"datum": "2026-12-03",
+			"zmeny": [
+				[
+					"upraveno",
+					"Tým: fakturovatelné = čas s hodinovkou v projektu a jen do výše budgetu; nově se ukazuje čas přes budget a bez hodinovky (i v grafu po dnech), hodnota práce se počítá ze skutečných cen záznamů"
+				]
+			]
+		},
 		{
 			"verze": "1.29.0",
 			"datum": "2026-12-03",

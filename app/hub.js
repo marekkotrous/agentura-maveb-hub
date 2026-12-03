@@ -2524,6 +2524,37 @@ function mavebHub(ctx) {
 		for (; d <= k; d.setDate(d.getDate() + 1)) if (d.getDay() > 0 && d.getDay() < 6) n++;
 		return n;
 	}
+	// u projektů s budgetem, které jsou přes budget: podíl každého záznamu, který se ještě vešel do budgetu (0–1).
+	// Záznamy projektu se seřadí od nejstaršího a sčítá se jejich cena; výsledek se drží v mezipaměti, dokud se
+	// u projektu nezmění natrackovaná částka nebo budget.
+	function podilyNadBudgetem(zaznamy, projektyInfo) {
+		var cesta = DIR + '/budget-hranice.json', mp = {};
+		try { mp = JSON.parse(cti(cesta) || '{}') || {}; } catch (e) { mp = {}; }
+		var vysl = {}, zmena = false, videno = {};
+		zaznamy.forEach(function (z) {
+			var pid = z.project && z.project.id, info = projektyInfo[pid];
+			if (!pid || videno[pid] || !info || !info.budget || !(info.naklad > info.budget)) return;
+			videno[pid] = 1;
+			var klic = Math.round(info.naklad) + '/' + Math.round(info.budget);
+			if (!mp[pid] || mp[pid].k !== klic) {
+				try {
+					var vse = zaznamyProjektu(pid).sort(function (a, b) { var x = String(a.date_reported), y = String(b.date_reported); return x < y ? -1 : x > y ? 1 : (a.id || 0) - (b.id || 0); });
+					var suma = 0, mapa = {};
+					vse.forEach(function (x) {
+						var c = castka(x.cost) || 0;
+						if (c <= 0) return;
+						if (suma >= info.budget) mapa[x.id] = 0;
+						else if (suma + c > info.budget) mapa[x.id] = Math.round((info.budget - suma) / c * 1000) / 1000;
+						suma += c;
+					});
+					mp[pid] = { k: klic, m: mapa }; zmena = true;
+				} catch (e) { log('budget projektu ' + pid + ': ' + e.message); return; }
+			}
+			var m = mp[pid].m; Object.keys(m).forEach(function (id) { vysl[id] = m[id]; });
+		});
+		if (zmena) zapis(cesta, JSON.stringify(mp));
+		return vysl;
+	}
 	function tymMesic(rok, mesic) {
 		var ted = new Date();
 		rok = rok || ted.getFullYear(); mesic = mesic === undefined || mesic === null ? ted.getMonth() : mesic;
@@ -2533,26 +2564,32 @@ function mavebHub(ctx) {
 		var projektyInfo = {};
 		try { projektyFreeloCache(false).forEach(function (p) { projektyInfo[p.id] = p; }); } catch (e) { }
 		var lide = {};
-		ids.forEach(function (i) { lide[i] = { id: i, jmeno: '', celkem: 0, fakt: 0, interni: 0, ostatni: 0, bezPoznamky: 0, bezPozn: [], dny: {}, projekty: {} }; });
-		if (od <= dnes) zaznamyTymu(ids, od, doD).forEach(function (z) {
+		ids.forEach(function (i) { lide[i] = { id: i, jmeno: '', celkem: 0, fakt: 0, pres: 0, nefakt: 0, hodnota: 0, hodnotaPres: 0, bezPoznamky: 0, bezPozn: [], dny: {}, dnyKat: {}, projekty: {} }; });
+		var zaznamy = od <= dnes ? zaznamyTymu(ids, od, doD) : [];
+		// fakturovatelné = záznam s cenou (člověk má v projektu hodinovku) v rámci budgetu projektu;
+		// u projektů přes budget se podle pořadí všech záznamů projektu určí, co už je nad budgetem
+		var podil = podilyNadBudgetem(zaznamy, projektyInfo);
+		zaznamy.forEach(function (z) {
 			var w = z.worker || z.author || {}, c = lide[w.id];
 			if (!c) return;
 			var den = isoDen(new Date(z.date_reported));
 			if (den < od || den > doD) return;
 			if (!c.jmeno) c.jmeno = w.fullname || '';
 			var min = z.minutes || 0, p = z.project || {}, stitky = (p.labels || []).map(function (l) { return typeof l === 'string' ? l : l.name; });
+			var cena = castka(z.cost) || 0, f = cena > 0 ? (podil[z.id] !== undefined ? podil[z.id] : 1) : 0;
+			var mF = cena > 0 ? min * f : 0, mP = cena > 0 ? min - mF : 0, mN = cena > 0 ? 0 : min;
 			c.celkem += min; c.dny[den] = (c.dny[den] || 0) + min;
-			if (stitky.indexOf(STITEK_PROJEKTU) >= 0) c.fakt += min;
-			else if (/^mavebáci/i.test(String(p.name || ''))) c.interni += min;
-			else c.ostatni += min;
+			c.fakt += mF; c.pres += mP; c.nefakt += mN; c.hodnota += cena * f; c.hodnotaPres += cena * (1 - f);
+			var dk = c.dnyKat[den] || (c.dnyKat[den] = { f: 0, p: 0, n: 0 });
+			dk.f += mF; dk.p += mP; dk.n += mN;
 			if (!String(z.note || '').trim()) {
 				c.bezPoznamky++;
 				var cp = String(p.name || '').split(' / ');
 				c.bezPozn.push({ id: z.id, od: z.date_reported, min: min, ukol: (z.task && z.task.name) || '', ukolId: (z.task && z.task.id) || 0,
 					projekt: cp.length > 1 ? cp[1] : (p.name || ''), klient: cp.length > 1 ? cp[0] : '', projektId: p.id || 0 });
 			}
-			var pr = c.projekty[p.id] || (c.projekty[p.id] = { id: p.id, name: p.name || '', min: 0, grafika: stitky.indexOf(STITEK_PROJEKTU) >= 0 });
-			pr.min += min;
+			var pr = c.projekty[p.id] || (c.projekty[p.id] = { id: p.id, name: p.name || '', min: 0, fakt: 0, pres: 0, nefakt: 0, grafika: stitky.indexOf(STITEK_PROJEKTU) >= 0 });
+			pr.min += min; pr.fakt += mF; pr.pres += mP; pr.nefakt += mN;
 		});
 		var prac = pracovniDny(od, doD), seznamDnu = [];
 		for (var d = new Date(od + 'T00:00:00'); isoDen(d) <= doD; d.setDate(d.getDate() + 1)) if (d.getDay() > 0 && d.getDay() < 6) seznamDnu.push(isoDen(d));
@@ -2586,6 +2623,7 @@ function mavebHub(ctx) {
 				var projekty = Object.keys(c.projekty).map(function (k) {
 					var p = c.projekty[k], info = projektyInfo[k] || {}, cast = String(p.name).split(' / ');
 					return { id: p.id, nazev: cast.length > 1 ? cast[1] : p.name, klient: cast.length > 1 ? cast[0] : '', min: p.min, grafika: p.grafika,
+						fakt: Math.round(p.fakt), pres: Math.round(p.pres), nefakt: Math.round(p.nefakt),
 						aktivni: info.aktivni !== false, budget: info.budget || null, cerpani: info.budget ? Math.round((info.naklad || 0) / info.budget * 100) : null };
 				}).sort(function (a, b) { return b.min - a.min; });
 				var jk = jmenoKlic(c.jmeno);
@@ -2596,9 +2634,9 @@ function mavebHub(ctx) {
 				return {
 					vyplata: Math.round(vyplata), faktury: faktury.map(function (f) { return { c: f.c, d: f.d, z: Math.round(f.z) }; }),
 					maFaktury: jehoFaktury.length > 0, posledniFaktura: posledni ? { c: posledni.c, d: posledni.d, z: Math.round(posledni.z), mesic: mesicNakladu(posledni) } : null,
-					dny: c.dny,
-					hodnotaFakt: Math.round(c.fakt * sazbaMin), hodnotaCelkem: Math.round(c.celkem * sazbaMin),
-					id: i, jmeno: c.jmeno, ja: i === ja, avatar: avatarUrl(c.jmeno), celkem: c.celkem, fakt: c.fakt, interni: c.interni, ostatni: c.ostatni,
+					dny: c.dny, dnyKat: c.dnyKat,
+					hodnotaFakt: Math.round(c.hodnota), hodnotaPres: Math.round(c.hodnotaPres),
+					id: i, jmeno: c.jmeno, ja: i === ja, avatar: avatarUrl(c.jmeno), celkem: c.celkem, fakt: Math.round(c.fakt), pres: Math.round(c.pres), nefakt: Math.round(c.nefakt),
 					bezPoznamky: c.bezPoznamky, bezPozn: c.bezPozn.sort(function (a, b) { return a.od < b.od ? -1 : 1; }), dnySTrackem: Object.keys(c.dny).length,
 					dnyBez: seznamDnu.filter(function (den) { return !c.dny[den]; }),
 					projekty: projekty,

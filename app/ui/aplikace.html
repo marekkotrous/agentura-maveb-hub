@@ -252,6 +252,8 @@ html.tmavy .pp-stav.dnes { background: #3a2a1c; color: #ffb27a; } html.tmavy .pp
 .tk-radky .r b.zle { color: var(--cervena); }
 .tk-radky .tm-bezpozn { cursor: pointer; }
 .tk-radky .tm-bezpozn:hover span:first-child { color: var(--text); }
+.tm-legenda { display: flex; gap: 14px; font-size: 11.5px; color: var(--sede); margin: -4px 0 8px; }
+.tm-legenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .tm-sipka { font-size: 16px; vertical-align: -3px; }
 .tm-bp-seznam { margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; }
 .tm-bp { border: 1px solid var(--linka); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; }
@@ -790,7 +792,7 @@ html.tmavy .oko i { background: #3a3d44; }
 <section id="vTym" class="skryte">
 	<div class="obal">
 		<header><h2>Tým</h2><span class="tym-mesic"><span class="kal-sipka" id="tmPred">‹</span><b id="tmMesic">–</b><span class="kal-sipka" id="tmDalsi">›</span></span><span class="verze" id="tmStav" style="margin-left:auto"></span></header>
-		<div class="napoveda" style="margin:-8px 0 14px">Měsíční přehled pro 1:1. Fakturovatelné = projekty se štítkem Grafika, interní = projekty Mavebáci, ostatní = zbytek.</div>
+		<div class="napoveda" style="margin:-8px 0 14px">Měsíční přehled pro 1:1. Fakturovatelné = čas na projektech, kde má člověk ve Freelu hodinovku, a jen do výše budgetu projektu. Čas nad budgetem a bez hodinovky se nefakturuje.</div>
 		<div class="chyba" id="tmChyba"></div>
 		<div class="tym-karty" id="tmKarty"></div>
 	</div>
@@ -1725,28 +1727,31 @@ html.tmavy .oko i { background: #3a3d44; }
 		}, function (e) { $('tmKarty').innerHTML = ''; $('tmStav').textContent = ''; var c = $('tmChyba'); c.textContent = 'Přehled týmu se nepodařilo načíst: ' + e.chyba; c.classList.add('vid'); });
 	}
 
-	var BARVY_TYM = { fakt: 'var(--graf)', interni: '#FFDE66', ostatni: '#b9c2cf' };
+	var BARVY_TYM = { fakt: 'var(--graf)', pres: '#F59E8B', nefakt: '#b9c2cf' };
+	function legendaTym() {
+		return '<div class="tm-legenda"><span><i style="background:' + BARVY_TYM.fakt + '"></i>fakturovatelné</span><span><i style="background:' + BARVY_TYM.pres + '"></i>přes budget</span><span><i style="background:' + BARVY_TYM.nefakt + '"></i>bez hodinovky</span></div>';
+	}
 	function marzeL(l) { return l.faktury && l.faktury.length ? l.hodnotaFakt - l.vyplata : null; }
 	function vykresliTymSekci() {
 		var r = TM.data; if (!r) return;
 		if (TM.osoba) { vykresliOsobu(r.lide.filter(function (l) { return l.id === TM.osoba; })[0], r); return; }
 		$('drobek').textContent = 'Tým';
 		var sum = { celkem: 0, fakt: 0, vyplata: 0, marze: 0, maMarzi: false };
-		r.lide.forEach(function (l) { sum.celkem += l.celkem; sum.fakt += l.fakt; sum.vyplata += l.vyplata || 0; var m = marzeL(l); if (m !== null) { sum.marze += m; sum.maMarzi = true; } });
+		r.lide.forEach(function (l) { sum.celkem += l.celkem; sum.fakt += l.fakt; sum.pres = (sum.pres || 0) + (l.pres || 0); sum.vyplata += l.vyplata || 0; var m = marzeL(l); if (m !== null) { sum.marze += m; sum.maMarzi = true; } });
 		var pct = function (a, b) { return b ? Math.round(a / b * 100) : 0; };
 		var hlava = '<div class="tm-radek tm-hlava"><span>Člověk</span><span class="vpravo">Odpracováno</span><span class="vpravo">Fakturovatelné</span><span class="vpravo">Ø na den</span><span class="vpravo">Dny bez trackování</span><span class="vpravo">Bez poznámky</span><span class="vpravo">Výplata</span><span class="vpravo">Marže</span></div>';
 		$('tmKarty').innerHTML =
 			'<div class="mrizka ctyri">' +
 			'<div class="karta kpi"><div class="popisek">Tým odpracoval</div><div class="hodnota mensi">' + hhmm(sum.celkem) + ' h</div><div class="trend stejne">' + r.pracovnichDnu + ' pracovních dní</div></div>' +
-			'<div class="karta kpi"><div class="popisek">Fakturovatelné</div><div class="hodnota mensi">' + pct(sum.fakt, sum.celkem) + ' %</div><div class="trend stejne">' + hhmm(sum.fakt) + ' h na projektech Grafiky</div></div>' +
+			'<div class="karta kpi"><div class="popisek">Fakturovatelné</div><div class="hodnota mensi">' + pct(sum.fakt, sum.celkem) + ' %</div><div class="trend stejne">' + hhmm(sum.fakt) + ' h s hodinovkou v rámci budgetu' + (sum.pres ? ' · přes budget ' + hhmm(sum.pres) + ' h' : '') + '</div></div>' +
 			'<div class="karta kpi"><div class="popisek">Výplaty (faktury)</div><div class="hodnota mensi">' + (sum.vyplata ? kc(sum.vyplata) : '—') + '</div><div class="trend stejne">' + (sum.vyplata ? 'bez DPH' : 'faktury za tento měsíc zatím nejsou') + '</div></div>' +
 			'<div class="karta kpi"><div class="popisek">Marže na lidech</div><div class="hodnota mensi"' + (sum.maMarzi && sum.marze < 0 ? ' style="color:var(--cervena)"' : '') + '>' + (sum.maMarzi ? kc(sum.marze) : '—') + '</div><div class="trend stejne">hodnota fakturovatelné práce − výplaty</div></div>' +
 			'</div>' +
-			'<div class="seznam">' + hlava + r.lide.map(function (l) {
+			legendaTym() + '<div class="seznam">' + hlava + r.lide.map(function (l) {
 				var m = marzeL(l);
 				return '<div class="pr-radek tm-radek" data-osoba="' + l.id + '">' +
 					'<div class="tm-osoba">' + avatarHtml(l.jmeno || '?', l.avatar, 28) + '<div style="min-width:0"><div class="pr-nazev">' + esc(l.jmeno || '?') + (l.ja ? ' <span style="color:var(--sede);font-weight:400">(já)</span>' : '') + '</div>' +
-					'<div class="tk-pruh" style="margin:5px 0 0;height:5px;width:140px"><i style="width:' + pct(l.fakt, l.celkem) + '%;background:' + BARVY_TYM.fakt + '"></i><i style="width:' + pct(l.interni, l.celkem) + '%;background:' + BARVY_TYM.interni + '"></i><i style="width:' + pct(l.ostatni, l.celkem) + '%;background:' + BARVY_TYM.ostatni + '"></i></div></div></div>' +
+					'<div class="tk-pruh" style="margin:5px 0 0;height:5px;width:140px"><i style="width:' + pct(l.fakt, l.celkem) + '%;background:' + BARVY_TYM.fakt + '"></i><i style="width:' + pct(l.pres, l.celkem) + '%;background:' + BARVY_TYM.pres + '"></i><i style="width:' + pct(l.nefakt, l.celkem) + '%;background:' + BARVY_TYM.nefakt + '"></i></div></div></div>' +
 					'<div class="kl-castka">' + hhmm(l.celkem) + ' h</div>' +
 					'<div class="kl-castka" style="font-weight:500">' + pct(l.fakt, l.celkem) + ' %</div>' +
 					'<div class="kl-castka" style="font-weight:500">' + hhmm(r.pracovnichDnu ? Math.round(l.celkem / r.pracovnichDnu) : 0) + ' h</div>' +
@@ -1766,13 +1771,17 @@ html.tmavy .oko i { background: #3a3d44; }
 		// denní graf
 		var max = 1; (r.pracovniDny || []).forEach(function (d) { max = Math.max(max, (l.dny || {})[d] || 0); });
 		var graf = (r.pracovniDny || []).map(function (d) {
-			var min = (l.dny || {})[d] || 0;
-			return '<div class="sl"><div class="dvojice"><div class="bar" style="height:' + (min / max * 100) + '%;' + (min ? '' : 'min-height:2px;background:var(--cervena)') + '" title="' + kratkeDatum(d) + ': ' + hhmm(min) + ' h"></div></div><div class="mes">' + parseInt(d.slice(8), 10) + '</div></div>';
+			var min = (l.dny || {})[d] || 0, k = (l.dnyKat || {})[d] || { f: min, p: 0, n: 0 };
+			var a = min ? k.f / min * 100 : 0, b = min ? (k.f + k.p) / min * 100 : 0;
+			var pozadi = min ? 'background:linear-gradient(to top,' + BARVY_TYM.fakt + ' 0 ' + a + '%,' + BARVY_TYM.pres + ' ' + a + '% ' + b + '%,' + BARVY_TYM.nefakt + ' ' + b + '% 100%)' : 'min-height:2px;background:var(--cervena)';
+			var tip = kratkeDatum(d) + ': ' + hhmm(min) + ' h' + (min ? ' (fakturovatelné ' + hhmm(Math.round(k.f)) + (k.p ? ', přes budget ' + hhmm(Math.round(k.p)) : '') + (k.n ? ', bez hodinovky ' + hhmm(Math.round(k.n)) : '') + ')' : '');
+			return '<div class="sl"><div class="dvojice"><div class="bar" style="height:' + (min / max * 100) + '%;' + pozadi + '" title="' + tip + '"></div></div><div class="mes">' + parseInt(d.slice(8), 10) + '</div></div>';
 		}).join('');
 		var naklady;
 		if (l.faktury && l.faktury.length) {
 			naklady = radek('Výplata (bez DPH)', kc(l.vyplata)) + radek('Náklad na hodinu', l.celkem ? kc(Math.round(l.vyplata / (l.celkem / 60))) : '—') +
-				radek('Hodnota fakturovatelné práce', kc(l.hodnotaFakt) + (r.sazba ? ' <span style="color:var(--sede);font-weight:400">· ' + r.sazba.toLocaleString('cs-CZ') + ' Kč/h</span>' : '')) +
+				radek('Hodnota fakturovatelné práce', kc(l.hodnotaFakt) + (l.fakt ? ' <span style="color:var(--sede);font-weight:400">· ' + Math.round(l.hodnotaFakt / l.fakt * 60).toLocaleString('cs-CZ') + ' Kč/h</span>' : '')) +
+				(l.hodnotaPres ? radek('Práce přes budget (nefakturovaná)', kc(l.hodnotaPres), true) : '') +
 				radek('Marže', kc(m) + (l.hodnotaFakt ? ' · ' + Math.round(m / l.hodnotaFakt * 100) + ' %' : ''), m < 0) +
 				radek('Faktury', l.faktury.map(function (f) { return esc(f.c || '') + ' (' + kratkeDatum(f.d) + ', ' + kc(f.z) + ')'; }).join('<br>'));
 		} else if (l.maFaktury) {
@@ -1782,7 +1791,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			naklady = '<div class="napoveda" style="margin:0">Ve Fakturoidu jsem v nákladech nenašel dodavatele „' + esc(l.jmeno) + '“.' + (r.dodavatele && r.dodavatele.length ? ' Dodavatelé v nákladech: ' + r.dodavatele.slice(0, 12).map(esc).join(', ') + '.' : '') + '</div>';
 		}
 		var proj = function (p) {
-			return '<tr class="klik" data-freelo="' + p.id + '"><td>' + esc((p.klient ? p.klient + ' – ' : '') + p.nazev) + (p.grafika ? '' : ' <span class="znacka-mala spi">' + (/^mavebáci/i.test(p.klient || '') ? 'interní' : 'ostatní') + '</span>') + (!p.aktivni ? ' <span class="znacka-mala spi">archiv</span>' : '') + '</td>' +
+			return '<tr class="klik" data-freelo="' + p.id + '"><td>' + esc((p.klient ? p.klient + ' – ' : '') + p.nazev) + (!p.fakt && !p.pres ? ' <span class="znacka-mala spi">bez hodinovky</span>' : '') + (p.pres ? ' <span class="znacka-mala" style="color:var(--cervena)">přes budget ' + hhmm(p.pres) + ' h</span>' : '') + (!p.aktivni ? ' <span class="znacka-mala spi">archiv</span>' : '') + '</td>' +
 				'<td class="vpravo" style="color:var(--sede)">' + (p.cerpani !== null && p.cerpani !== undefined ? '<span style="color:' + (p.cerpani > 100 ? 'var(--cervena)' : p.cerpani >= 75 ? '#EA7B2C' : 'var(--sede)') + '">' + p.cerpani + ' %</span>' : '') + '</td>' +
 				'<td class="vpravo"><b>' + hhmm(p.min) + ' h</b></td></tr>';
 		};
@@ -1791,11 +1800,11 @@ html.tmavy .oko i { background: #3a3d44; }
 			'<div class="tk-hlava" style="margin:4px 0 16px">' + avatarHtml(l.jmeno || '?', l.avatar, 44) + '<div><div class="jm" style="font-size:20px">' + esc(l.jmeno || '?') + '</div><div class="sub">' + MESICE_PLNE[r.mesic] + ' ' + r.rok + ' · ' + l.projekty.length + ' projektů · ' + l.dnySTrackem + ' dní s trackováním</div></div></div>' +
 			'<div class="mrizka ctyri">' +
 			'<div class="karta kpi"><div class="popisek">Odpracováno</div><div class="hodnota mensi">' + hhmm(l.celkem) + ' h</div><div class="trend stejne">Ø ' + hhmm(r.pracovnichDnu ? Math.round(l.celkem / r.pracovnichDnu) : 0) + ' h na pracovní den</div></div>' +
-			'<div class="karta kpi"><div class="popisek">Fakturovatelné</div><div class="hodnota mensi">' + pct(l.fakt, l.celkem) + ' %</div><div class="trend stejne">' + hhmm(l.fakt) + ' h · interní ' + hhmm(l.interni) + ' h' + (l.ostatni ? ' · ostatní ' + hhmm(l.ostatni) + ' h' : '') + '</div></div>' +
+			'<div class="karta kpi"><div class="popisek">Fakturovatelné</div><div class="hodnota mensi">' + pct(l.fakt, l.celkem) + ' %</div><div class="trend stejne">' + hhmm(l.fakt) + ' h fakturovatelné' + (l.pres ? ' · přes budget ' + hhmm(l.pres) + ' h' : '') + (l.nefakt ? ' · bez hodinovky ' + hhmm(l.nefakt) + ' h' : '') + '</div></div>' +
 			'<div class="karta kpi"><div class="popisek">Výplata</div><div class="hodnota mensi">' + (l.faktury && l.faktury.length ? kc(l.vyplata) : '—') + '</div><div class="trend stejne">' + (l.faktury && l.faktury.length ? 'bez DPH' : 'faktura zatím není') + '</div></div>' +
 			'<div class="karta kpi"><div class="popisek">Marže</div><div class="hodnota mensi"' + (m !== null && m < 0 ? ' style="color:var(--cervena)"' : '') + '>' + (m !== null ? kc(m) : '—') + '</div><div class="trend stejne">' + (m !== null && l.hodnotaFakt ? Math.round(m / l.hodnotaFakt * 100) + ' % z hodnoty práce' : 'hodnota práce ' + kc(l.hodnotaFakt)) + '</div></div>' +
 			'</div>' +
-			'<div class="karta"><label class="popis">Odpracováno po dnech</label><div class="graf tm-graf">' + graf + '</div>' +
+			'<div class="karta"><label class="popis">Odpracováno po dnech</label>' + legendaTym() + '<div class="graf tm-graf">' + graf + '</div>' +
 			(l.dnyBez.length ? '<div class="napoveda" style="margin:8px 0 0;color:var(--cervena)">Bez trackování: ' + l.dnyBez.map(kratkeDatum).join(', ') + '</div>' : '') + '</div>' +
 			'<div class="dva">' +
 			'<div class="karta"><label class="popis">Projekty v měsíci</label><table class="tabulka" id="tmProjekty">' + (l.projekty.map(proj).join('') || '<tr><td class="pr" style="text-align:left">Žádné záznamy.</td></tr>') + '</table></div>' +
