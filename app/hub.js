@@ -1273,6 +1273,13 @@ function mavebHub(ctx) {
 		win.makeKeyAndOrderFront(null);
 		rozmistiTlacitka();
 		log('okno otevřeno: ' + titulek + ' (verze ' + ctx.verze + ')');
+		// Aplikace běží uvnitř vyřizování úvodní systémové zprávy „otevři se“ a do jejího dokončení macOS další zprávy
+		// (Ukončit z Docku, klik na ikonu) jen řadí do fronty. Odložením úvodní zprávy se fronta uvolní.
+		try {
+			var odlozeno = $.NSAppleEventManager.sharedAppleEventManager.suspendCurrentAppleEvent;
+			var prazdne = !odlozeno; try { if (odlozeno && typeof odlozeno.isNil === 'function') prazdne = odlozeno.isNil(); } catch (e) { }
+			log(prazdne ? 'systémové zprávy: není co uvolňovat' : 'systémové zprávy uvolněny (Dock)');
+		} catch (e) { log('uvolnění systémových zpráv selhalo: ' + e); }
 		smyckaOkna(stav);
 		log('okno zavřeno');
 		win.orderOut(null);

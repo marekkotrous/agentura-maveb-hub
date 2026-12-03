@@ -1,9 +1,19 @@
 {
-	"verze": "1.28.4",
+	"verze": "1.28.5",
 	"soubor": "dist/hub.js",
-	"sha256": "2f6dea9fe343a7632d53d2c743593202a0045a0a6f1b6d56a31e1385721fc4ef",
-	"podpis": "MEQCIF9/BHL7vLt3YpGd5236zLSI8EgdWi/F7KwNjrE1d7rIAiAs1FJg7XZd+xIu7M+v4AWp596U3wyvlADobVuJK/2NhA==",
+	"sha256": "aca4b0a6e30f6e861e5e3b52371a41ae7d742ed1f7a160329589e78332004322",
+	"podpis": "MEUCICgFSgbkqitBR3bdXiZFXWI2LR0K2xhjocLeOec7wNNVAiEA7mKJK3sXqsXW26ac78S0i2XLYeB63DdTq+fRPCSiWQg=",
 	"historie": [
+		{
+			"verze": "1.28.5",
+			"datum": "2026-12-03",
+			"zmeny": [
+				[
+					"opraveno",
+					"Ukončit z Docku (pravé tlačítko) i klik na ikonu v Docku fungují hned – aplikace už systémové požadavky nedrží ve frontě"
+				]
+			]
+		},
 		{
 			"verze": "1.28.4",
 			"datum": "2026-12-03",
