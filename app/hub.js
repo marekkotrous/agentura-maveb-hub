@@ -1387,8 +1387,22 @@ function mavebHub(ctx) {
 			// projekt patří majiteli šablony (firemní tarif), ne osobnímu účtu toho, kdo ho zakládá
 			tp.project_owner_id = N.freeloMajitel || VYCHOZI_MAJITEL || (sablona.owner && sablona.owner.id);
 			var p;
+			// Freelo při zakládání přes API zobrazení šablony nepřebírá – výchozí zobrazení (tabulka) se posílá výslovně
+			tp.layout = 'table';
 			try {
-				p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, tp);
+				try {
+					p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, tp);
+				} catch (e1) {
+					if (e1.kod !== 400 && e1.kod !== 422) throw e1;
+					log('zobrazení tabulka odmítnuto (' + e1.kod + ': ' + JSON.stringify(e1.data) + ') – zakládám bez něj');
+					delete tp.layout;
+					p = freelo('POST', '/project/create-from-template/' + N.freeloSablona, tp);
+				}
+				try {
+					var kontrola = freelo('GET', '/project/' + p.id), pole = [];
+					Object.keys(kontrola || {}).forEach(function (k) { if (/layout|view/i.test(k)) pole.push(k + '=' + JSON.stringify(kontrola[k])); });
+					log('nový projekt ' + p.id + ': zobrazení ' + (tp.layout ? 'posláno (table)' : 'neposláno') + (pole.length ? ', Freelo hlásí ' + pole.join(', ') : ''));
+				} catch (e2) { }
 			} catch (e) {
 				log('create-from-template ' + e.kod + ': ' + JSON.stringify(e.data));
 				if (e.kod === 402) throw new Error('Freelo odmítlo projekt založit – tarif majitele projektu nedovoluje další projekt (402). ' + e.message);

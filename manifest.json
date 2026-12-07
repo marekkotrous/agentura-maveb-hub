@@ -1,9 +1,19 @@
 {
-	"verze": "1.29.1",
+	"verze": "1.29.2",
 	"soubor": "dist/hub.js",
-	"sha256": "156ad1149cb9f55641f091576038fd9b18ecb7a89104187c25eedd428988b01b",
-	"podpis": "MEUCIDunwxyUNfGK8gaLjhcCdpMno3j5xBhfH+0teGp9GljaAiEA1KOSVf1yZFxEJnCXpNFOdOYss80BL0QQwAgGKHPVz04=",
+	"sha256": "c156a5e0adda499f5b1cbe37d3133414c3e5985e5b551fb2ba8b625d4cf610c0",
+	"podpis": "MEQCIB8YE16WVDtwNHQALJZ07Be/AHTmCPCMZoyA/Z4ZdG9rAiBMw7GNcdeNZpKRLoDjuzMMSKMgUkCn9BwPO92T9pMnvQ==",
 	"historie": [
+		{
+			"verze": "1.29.2",
+			"datum": "2026-12-07",
+			"zmeny": [
+				[
+					"upraveno",
+					"Nové projekty se ve Freelu zakládají s tabulkovým zobrazením úkolů"
+				]
+			]
+		},
 		{
 			"verze": "1.29.1",
 			"datum": "2026-12-03",
