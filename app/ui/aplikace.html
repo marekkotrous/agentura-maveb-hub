@@ -1406,7 +1406,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		});
 	}
 	$('kdObsah').addEventListener('click', function (e) {
-		var p = e.target.closest('[data-freelo]'); if (p) { hub('otevri', { url: 'https://app.freelo.io/project/' + p.getAttribute('data-freelo') }); return; }
+		var p = e.target.closest('[data-freelo]'); if (p) { hub('otevri', { url: 'https://app.freelo.io/project/' + p.getAttribute('data-freelo') + '/table' }); return; }
 		var f = e.target.closest('[data-url]'); if (f && f.getAttribute('data-url')) hub('otevri', { url: f.getAttribute('data-url') });
 	});
 	$('kdFakturoid').addEventListener('click', function () { if (K.detail && K.detail.fakturoidUrl) hub('otevri', { url: K.detail.fakturoidUrl }); });
@@ -1502,7 +1502,7 @@ html.tmavy .oko i { background: #3a3d44; }
 	$('pbSeznam').addEventListener('click', function (e) {
 		var h = e.target.closest('[data-razeni]');
 		if (h) { var k = h.getAttribute('data-razeni'); if (PB.razeni === k) PB.smer = -PB.smer; else { PB.razeni = k; PB.smer = k === 'nazev' ? 1 : -1; } vykresliPalubovku(); return; }
-		var r = e.target.closest('[data-freelo]'); if (r) hub('otevri', { url: 'https://app.freelo.io/project/' + r.getAttribute('data-freelo') });
+		var r = e.target.closest('[data-freelo]'); if (r) hub('otevri', { url: 'https://app.freelo.io/project/' + r.getAttribute('data-freelo') + '/table' });
 	});
 
 	/* ── notifikace ── */
@@ -1564,7 +1564,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		hub('notifikaceOznac', { id: n.getAttribute('data-id') }).then(vykresliNotifikace);
 		if (n.getAttribute('data-tym')) { ukaz('tym'); nactiTym(); return; }
 		if (n.getAttribute('data-pripominka')) { ukaz('pripominky'); PP.filtr = 'dnes'; nactiPripominky(false); return; }
-		hub('otevri', { url: n.getAttribute('data-ukol') ? 'https://app.freelo.io/task/' + n.getAttribute('data-ukol') : 'https://app.freelo.io/project/' + n.getAttribute('data-freelo') });
+		hub('otevri', { url: n.getAttribute('data-ukol') ? 'https://app.freelo.io/task/' + n.getAttribute('data-ukol') : 'https://app.freelo.io/project/' + n.getAttribute('data-freelo') + '/table' });
 	});
 	// kontrola čerpání na pozadí: chvíli po startu a pak každých 20 minut
 	function kontrolaCerpani() {
@@ -1829,10 +1829,10 @@ html.tmavy .oko i { background: #3a3d44; }
 		if (e.target.closest('#tmZpet')) { TM.osoba = null; TM.bezPoznOtev = false; vykresliTymSekci(); return; }
 		if (e.target.closest('#tmBezPozn')) { TM.bezPoznOtev = !TM.bezPoznOtev; var sy = window.scrollY; vykresliTymSekci(); window.scrollTo(0, sy); return; }
 		var bu = e.target.closest('[data-bp-ukol]');
-		if (bu) { e.preventDefault(); var ui = bu.getAttribute('data-bp-ukol'); hub('otevri', { url: ui ? 'https://app.freelo.io/task/' + ui : 'https://app.freelo.io/project/' + bu.getAttribute('data-bp-proj') }); return; }
+		if (bu) { e.preventDefault(); var ui = bu.getAttribute('data-bp-ukol'); hub('otevri', { url: ui ? 'https://app.freelo.io/task/' + ui : 'https://app.freelo.io/project/' + bu.getAttribute('data-bp-proj') + '/table' }); return; }
 		var bs = e.target.closest('[data-bp-ulozit]');
 		if (bs) { ulozBezPozn(bs.getAttribute('data-bp-ulozit')); return; }
-		var f = e.target.closest('[data-freelo]'); if (f) { hub('otevri', { url: 'https://app.freelo.io/project/' + f.getAttribute('data-freelo') }); return; }
+		var f = e.target.closest('[data-freelo]'); if (f) { hub('otevri', { url: 'https://app.freelo.io/project/' + f.getAttribute('data-freelo') + '/table' }); return; }
 		var o = e.target.closest('[data-osoba]'); if (o) { TM.osoba = Number(o.getAttribute('data-osoba')); vykresliTymSekci(); }
 	});
 
@@ -1895,7 +1895,7 @@ html.tmavy .oko i { background: #3a3d44; }
 			if (VK.klienti) otevri(); else hub('vykazyKlienti').then(function (k) { VK.klienti = k; otevri(); });
 			return;
 		}
-		var r = e.target.closest('[data-freelo]'); if (r) hub('otevri', { url: 'https://app.freelo.io/project/' + r.getAttribute('data-freelo') });
+		var r = e.target.closest('[data-freelo]'); if (r) hub('otevri', { url: 'https://app.freelo.io/project/' + r.getAttribute('data-freelo') + '/table' });
 	});
 	$('fkObnovit').addEventListener('click', nactiForecast);
 	$('mFakturace').addEventListener('click', function () { ukaz('fakturace'); sekce('fakturace', function () { nactiForecast(); }); });
@@ -2028,7 +2028,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		if ((x = t.closest('a[data-url]'))) { e.preventDefault(); hub('otevri', { url: x.getAttribute('data-url') }); return; }
 		if ((x = t.closest('[data-freelo-ukol]'))) {
 			var vf = vlakno(x.getAttribute('data-freelo-ukol'));
-			hub('otevri', { url: vf.ukol ? 'https://app.freelo.io/task/' + vf.ukol.id : 'https://app.freelo.io/project/' + vf.projektId }); return;
+			hub('otevri', { url: vf.ukol ? 'https://app.freelo.io/task/' + vf.ukol.id : 'https://app.freelo.io/project/' + vf.projektId + '/table' }); return;
 		}
 		if ((x = t.closest('[data-test]'))) {
 			var vt = vlakno(x.getAttribute('data-test')), inf = document.querySelector('[data-info="' + CSS.escape(vt.conv) + '"]');
@@ -2847,7 +2847,7 @@ html.tmavy .oko i { background: #3a3d44; }
 		if (V.lokal) h += '<button class="tlacitko" id="otLokal">Otevřít ve Finderu</button>';
 		h += '<button class="tlacitko" id="dalsi">Založit další</button><button class="tlacitko hlavni" id="konec">Hotovo</button>';
 		t.innerHTML = h;
-		if (V.projektId) $('otFreelo').onclick = function () { hub('otevri', { url: 'https://app.freelo.io/project/' + V.projektId }); };
+		if (V.projektId) $('otFreelo').onclick = function () { hub('otevri', { url: 'https://app.freelo.io/project/' + V.projektId + '/table' }); };
 		if (V.url) $('otSlozka').onclick = function () { hub('otevri', { url: V.url }); };
 		if (V.lokal) $('otLokal').onclick = function () { hub('otevriSlozku', { cesta: V.lokal }); };
 		$('dalsi').onclick = function () { resetFormular(); nactiFormular(); };

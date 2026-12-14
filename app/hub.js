@@ -1429,6 +1429,9 @@ function mavebHub(ctx) {
 			try {
 				v.kroky.push(stitekProjektu(p.id, STITEK_PROJEKTU));
 			} catch (e) { v.chyby.push('Štítek ' + STITEK_PROJEKTU + ': ' + e.message); }
+			// odkaz na poznámku „Zadání a informace k projektu“ do úkolu se „Zadání projektu:“ v Plánu projektu
+			try { v.kroky.push(odkazNaZadani(p.id)); }
+			catch (e) { log('odkaz na zadání: ' + e.message); v.chyby.push('Odkaz na zadání do úkolu: ' + e.message); }
 			return v;
 		}
 		if (akce === 'nasStav') return { dostupny: nasDostupny(), cesta: N.nasCil || VYCHOZI_NAS_CIL, kam: N.lokalKam || 'mac' };
@@ -2568,6 +2571,56 @@ function mavebHub(ctx) {
 		});
 		if (zmena) zapis(cesta, JSON.stringify(mp));
 		return vysl;
+	}
+	var NAZEV_POZNAMKY_ZADANI = 'Zadání a informace k projektu';
+	// číslo poznámky v projektu podle názvu – Freelo ji při založení ze šablony zkopíruje s novým číslem
+	function poznamkaProjektu(pid, nazev) {
+		var cesty = ['/project/' + pid + '/notes', '/all-docs-and-files?projects_ids[]=' + pid, '/project/' + pid + '/docs-and-files'];
+		var stejne = function (x) { return String(x || '').trim().toLowerCase() === nazev.toLowerCase(); };
+		for (var i = 0; i < cesty.length; i++) {
+			var data;
+			try { data = freelo('GET', cesty[i]); } catch (e) { log('poznámky ' + cesty[i] + ': ' + e.message); continue; }
+			var nalez = null;
+			(function hledej(o, hloubka) {
+				if (nalez || !o || typeof o !== 'object' || hloubka > 6) return;
+				if (!Array.isArray(o) && stejne(o.name || o.title) && (o.id || o.uuid)) { nalez = o; return; }
+				Object.keys(o).forEach(function (k) { hledej(o[k], hloubka + 1); });
+			})(data, 0);
+			if (!nalez) continue;
+			var id = nalez.id && /^\d+$/.test(String(nalez.id)) ? nalez.id : null;
+			if (!id && nalez.uuid) { try { var n = freelo('GET', '/note/' + nalez.uuid); id = n && n.id; } catch (e) { log('poznámka ' + nalez.uuid + ': ' + e.message); } }
+			if (id) return id;
+		}
+		return null;
+	}
+	function odkazNaZadani(pid) {
+		var idPozn = poznamkaProjektu(pid, NAZEV_POZNAMKY_ZADANI);
+		if (!idPozn) throw new Error('v projektu jsem nenašel poznámku „' + NAZEV_POZNAMKY_ZADANI + '“');
+		var url = 'https://app.freelo.io/note/' + idPozn;
+		var detail = freelo('GET', '/project/' + pid);
+		var plan = (detail.tasklists || []).filter(function (t) { return /^pl[aá]n projektu/i.test(String(t.name).trim()); })[0];
+		if (!plan) throw new Error('to-do list „Plán projektu“ v projektu není');
+		var ukoly = freelo('GET', '/all-tasks?projects_ids[]=' + pid + '&tasklists_ids[]=' + plan.id + '&p=0');
+		ukoly = (ukoly && ukoly.data && ukoly.data.tasks) || (ukoly && ukoly.tasks) || [];
+		ukoly = ukoly.filter(function (u) { var tl = u.tasklist && u.tasklist.id; return !u.parent_task_id && (!tl || tl === plan.id); });
+		for (var i = 0; i < ukoly.length; i++) {
+			var popis;
+			try { popis = freelo('GET', '/task/' + ukoly[i].id + '/description'); } catch (e) { continue; }
+			var obsah = String((popis && popis.content) || '');
+			var m = /Zadání projektu:/i.exec(obsah);
+			if (!m) continue;
+			if (obsah.indexOf(url) >= 0) return 'odkaz na zadání už v úkolu je';
+			var odkaz = ' <a href="' + url + '">' + NAZEV_POZNAMKY_ZADANI + '</a>';
+			var novy = obsah.slice(0, m.index + m[0].length) + odkaz + obsah.slice(m.index + m[0].length);
+			try { freelo('POST', '/task/' + ukoly[i].id + '/description', { content: novy }); }
+			catch (e) {
+				if (!popis.id) throw e;
+				freelo('POST', '/comment/' + popis.id, { content: novy });
+			}
+			log('odkaz na zadání (poznámka ' + idPozn + ') vložen do úkolu ' + ukoly[i].id);
+			return 'odkaz na zadání v úkolu „' + (ukoly[i].name || 'Úkol') + '“';
+		}
+		throw new Error('v „' + plan.name + '“ jsem nenašel úkol s textem „Zadání projektu:“');
 	}
 	function tymMesic(rok, mesic) {
 		var ted = new Date();
