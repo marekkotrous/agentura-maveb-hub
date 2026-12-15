@@ -679,6 +679,72 @@ function mavebHub(ctx) {
 		].join('\n'));
 	}
 
+	/* ── Excel přes Microsoft 365 (Graph) – bez otevírání aplikace Excel ──
+	   Tabulka leží na OneDrivu/SharePointu; čte a zapisuje se přímo v cloudu, formátování zůstane.
+	   Když to nejde, použije se původní cesta přes aplikaci Microsoft Excel. */
+	function grafExcelPolozka() {
+		if (N.excelGraph && N.excelGraph.cesta === N.excel) return N.excelGraph;
+		var m = String(N.excel || '').match(/\/Library\/CloudStorage\/[^\/]+\/(.+)$/);
+		if (!m) throw new Error('tabulka neleží ve složce OneDrive/SharePoint (' + N.excel + ')');
+		var rel = m[1].split('/'), enc = function (a) { return a.map(encodeURIComponent).join('/'); };
+		var vysl = null;
+		var it = graph('GET', '/me/drive/root:/' + enc(rel));
+		if (it.kod === 200 && it.data) {
+			var ri = it.data.remoteItem;
+			vysl = ri ? { driveId: ri.parentReference.driveId, id: ri.id } : { driveId: it.data.parentReference.driveId, id: it.data.id };
+		} else {
+			// první složka bývá zástupce sdílené knihovny („Přidat do Mých souborů“)
+			var zkr = graph('GET', '/me/drive/root:/' + enc([rel[0]]));
+			var zr = zkr.kod === 200 && zkr.data && zkr.data.remoteItem;
+			if (!zr) throw new Error('tabulku nejde na OneDrivu najít (' + it.kod + ')');
+			var it2 = graph('GET', '/drives/' + zr.parentReference.driveId + '/items/' + zr.id + ':/' + enc(rel.slice(1)));
+			if (it2.kod !== 200) throw new Error('tabulku nejde ve sdílené složce najít (' + it2.kod + ')');
+			vysl = { driveId: it2.data.parentReference.driveId, id: it2.data.id };
+		}
+		vysl.cesta = N.excel;
+		N.excelGraph = vysl; ulozNastaveni();
+		log('tabulka čísel na Microsoft 365: ' + vysl.driveId + ' / ' + vysl.id);
+		return vysl;
+	}
+	function grafExcel(metoda, cesta, telo) {
+		var x = grafExcelPolozka();
+		var r = graph(metoda, '/drives/' + x.driveId + '/items/' + x.id + '/workbook' + cesta, telo);
+		if (r.kod === 404 && /^\/worksheets/.test(cesta)) return null;
+		if (r.kod < 200 || r.kod >= 300) {
+			if (r.kod === 404) N.excelGraph = null;
+			throw new Error('Microsoft 365 – tabulka vrátila chybu ' + r.kod + '. ' + ((r.data && r.data.error && r.data.error.message) || ''));
+		}
+		return r.data || {};
+	}
+	function sloupecCislo(p) { var n = 0; for (var i = 0; i < p.length; i++) n = n * 26 + (p.charCodeAt(i) - 64); return n; }
+	function grafExcelCti(listy) {
+		var out = {};
+		listy.forEach(function (sn) {
+			var d = grafExcel('GET', '/worksheets/' + encodeURIComponent(sn) + '/usedRange(valuesOnly=true)?$select=address,text');
+			if (!d) return;
+			var m = String(d.address || '').match(/!\$?([A-Z]+)\$?(\d+)/);
+			out[sn] = { r0: m ? parseInt(m[2], 10) : 1, c0: m ? sloupecCislo(m[1]) : 1, radky: (d.text || []).map(function (r) { return r.map(function (b) { return b == null ? '' : String(b); }); }) };
+		});
+		return out;
+	}
+	var ZAPIS_ZACAL = false;
+	function grafExcelZapis(rok, radek, nazev, cislo, klient) {
+		var aktualni = grafExcelCti([rok])[rok];
+		var ws = '/worksheets/' + encodeURIComponent(rok);
+		if (!aktualni) {
+			grafExcel('POST', '/worksheets/add', { name: rok });
+			grafExcel('PATCH', ws + "/range(address='A1:C1')", { values: [['Název zakázky', 'Číslo zakázky', 'Klient']] });
+		}
+		var s = sloupce(aktualni), c0 = aktualni ? aktualni.c0 : 1;
+		var zapis = function (i, hodnota, text) {
+			ZAPIS_ZACAL = true;
+			var telo = { values: [[hodnota]] };
+			if (text) telo.numberFormat = [['@']];
+			grafExcel('PATCH', ws + "/range(address='" + pismeno(c0 + i) + radek + "')", telo);
+		};
+		zapis(s.nazev, nazev); zapis(s.cislo, cislo, true); zapis(s.klient, klient);
+	}
+
 	/* ── Nastavení ── */
 
 	function nastavFreelo() {
@@ -1368,8 +1434,18 @@ function mavebHub(ctx) {
 		}
 		if (akce === 'spKlient') return infoSlozkyKlienta(d.kratky);
 		if (akce === 'excel') {
-			var cerstve = dalsiCislo(excelCti([rok4])[rok4], rok2);
-			excelZapis(rok4, cerstve.radek, d.nazev, cerstve.cislo, d.kratky);
+			var cerstve; ZAPIS_ZACAL = false;
+			try {
+				cerstve = dalsiCislo(grafExcelCti([rok4])[rok4], rok2);
+				grafExcelZapis(rok4, cerstve.radek, d.nazev, cerstve.cislo, d.kratky);
+				log('číslo ' + cerstve.cislo + ' zapsáno přes Microsoft 365');
+			} catch (eg) {
+				// když se už začalo zapisovat, záloha přes Excel by mohla vytvořit druhý řádek s jiným číslem
+				if (ZAPIS_ZACAL) { ZAPIS_ZACAL = false; throw new Error('Zápis čísla do tabulky se nedokončil (' + eg.message + '). Zkontroluj prosím tabulku Čísla projektů a zkus to znovu.'); }
+				log('zápis čísla přes Microsoft 365 selhal (' + eg.message + ') – používám aplikaci Excel');
+				cerstve = dalsiCislo(excelCti([rok4])[rok4], rok2);
+				excelZapis(rok4, cerstve.radek, d.nazev, cerstve.cislo, d.kratky);
+			}
 			N.kratkeNazvy = N.kratkeNazvy || {};
 			N.kratkeNazvy[d.klicKratky] = d.kratky;
 			ulozNastaveni();

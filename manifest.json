@@ -1,9 +1,19 @@
 {
-	"verze": "1.29.3",
+	"verze": "1.29.4",
 	"soubor": "dist/hub.js",
-	"sha256": "40436d0ddf4f23c4468e411e5835ed805cc0ac89074412e6ed5631356794dc92",
-	"podpis": "MEQCIAKXbQLZjlRqp00+Xatt99ODgoM/u+0tEoMY5y2HdO+UAiApxfxnB1OJW8ZoHYdFDmaUqZQUg1hliaDugOpgbsGHoQ==",
+	"sha256": "8b7a16d8dd0a87a970da1577585373eb57bba6f5d96fbdced57741e2f4293569",
+	"podpis": "MEUCIQCkOCuHHJ/nbbrRDO3RGtAeD/s4BGd2sM36rJ91sWJ32wIgGeuQC5rcRT1xuYnJ3JRkiLXNtti6U/9yEg3m0ZdBqY0=",
 	"historie": [
+		{
+			"verze": "1.29.4",
+			"datum": "2026-12-15",
+			"zmeny": [
+				[
+					"upraveno",
+					"Číslo projektu se do tabulky Čísla projektů zapisuje přes Microsoft 365 – Excel se při zakládání už neotevírá (když to nejde, použije se Excel jako dřív)"
+				]
+			]
+		},
 		{
 			"verze": "1.29.3",
 			"datum": "2026-12-14",
